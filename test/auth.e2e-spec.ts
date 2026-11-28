@@ -52,6 +52,8 @@ describe('Auth (e2e)', () => {
 
     await prisma.userSession.deleteMany();
     await prisma.user.deleteMany();
+    await prisma.unit.deleteMany();
+    await prisma.expenseCategory.deleteMany();
     await prisma.boutique.deleteMany();
     const boutique = await prisma.boutique.create({ data: { nom: 'Test' } });
     await prisma.user.create({
