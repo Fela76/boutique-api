@@ -46,7 +46,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - API : `GET/POST /categories`, `PATCH /categories/:id` (CAT-01 à CAT-03).
   - Web : écran Catégories (liste, créer, renommer, désactiver).
 
-- [ ] **C-03 — Produits** · API
+- [x] **C-03 — Produits** · API
   - CRUD (PRD-01, PRD-05, PRD-06), historique des prix, coûts masqués sans `products.read-cost`, `GET /products/by-barcode/:code` qui trouve aussi le code d'un conditionnement.
   - Liste paginée : recherche (nom, code), filtres (catégorie, état du stock, fournisseur dont « sans fournisseur », actif), tri.
   - Unité décimale ou non : `DECIMAL_NOT_ALLOWED` (RG-17).

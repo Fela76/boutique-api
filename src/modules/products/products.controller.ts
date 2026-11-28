@@ -1,0 +1,111 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { PaginatedResult } from '../../common/pagination/paginated-result';
+import type { AuthenticatedUser } from '../../types/auth';
+import {
+  CreateProductDto,
+  ListProductsQueryDto,
+  ProductResponseDto,
+  ScanResultDto,
+  UpdateProductDto,
+} from './dto/product.dto';
+import { ProductsService } from './products.service';
+
+const BARCODE_USED =
+  'BARCODE_ALREADY_USED : ce code appartient déjà à un produit actif (`details.productId`).';
+const DECIMAL =
+  'DECIMAL_NOT_ALLOWED : l’unité se compte en entiers (`details.unit`).';
+
+@ApiTags('products')
+@ApiBearerAuth()
+@Controller('products')
+export class ProductsController {
+  constructor(private readonly products: ProductsService) {}
+
+  @Get()
+  @RequirePermission('products.read')
+  @ApiOkResponse({
+    type: ProductResponseDto,
+    isArray: true,
+    description:
+      'Liste paginée. Filtres : recherche, catégorie, fournisseur (ou sans), état du stock, actif. Les coûts n’apparaissent qu’avec `products.read-cost`.',
+  })
+  list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListProductsQueryDto,
+  ): Promise<PaginatedResult<ProductResponseDto>> {
+    return this.products.list(user, query);
+  }
+
+  /** Déclarée avant `:id` : sinon « by-barcode » serait lu comme un identifiant. */
+  @Get('by-barcode/:code')
+  @RequirePermission('products.read')
+  @ApiOkResponse({
+    type: ScanResultDto,
+    description:
+      'Trouve un produit actif par son code, ou par celui d’un de ses conditionnements (alors `conditionnement` est renseigné).',
+  })
+  @ApiNotFoundResponse({ description: 'Aucun produit actif avec ce code.' })
+  findByBarcode(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('code') code: string,
+  ): Promise<ScanResultDto> {
+    return this.products.findByBarcode(user, code);
+  }
+
+  @Get(':id')
+  @RequirePermission('products.read')
+  @ApiOkResponse({ type: ProductResponseDto })
+  @ApiNotFoundResponse({ description: 'Produit introuvable.' })
+  get(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProductResponseDto> {
+    return this.products.get(user, id);
+  }
+
+  @Post()
+  @RequirePermission('products.write')
+  @ApiCreatedResponse({ type: ProductResponseDto })
+  @ApiConflictResponse({ description: BARCODE_USED })
+  @ApiUnprocessableEntityResponse({ description: DECIMAL })
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateProductDto,
+  ): Promise<ProductResponseDto> {
+    return this.products.create(user, dto);
+  }
+
+  @Patch(':id')
+  @RequirePermission('products.write')
+  @ApiOkResponse({ type: ProductResponseDto })
+  @ApiNotFoundResponse({ description: 'Produit introuvable.' })
+  @ApiConflictResponse({ description: BARCODE_USED })
+  @ApiUnprocessableEntityResponse({ description: DECIMAL })
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateProductDto,
+  ): Promise<ProductResponseDto> {
+    return this.products.update(user, id, dto);
+  }
+}
