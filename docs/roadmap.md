@@ -28,7 +28,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Depuis le dossier `boutik/` : `npm run preparer`, `npm run base:demarrer`, `npm run dev` (API sur 3000, web sur 3001, `BACKEND_URL` dans `boutique-web/.env.local`).
   - Terminé quand : l'admin du seed se connecte, change son mot de passe, crée un vendeur, et le vendeur se connecte.
 
-- [ ] **F-03 — Habillage Boutik v18 / v19** · Web
+- [x] **F-03 — Habillage Boutik v18 / v19** · Web
   - Polices Manrope et Geist Mono par `next/font`.
   - AppShell sur trois largeurs (`docs/design/README.md`) : barre du bas + scan au centre sur téléphone, rail de 92 px sur tablette, menu latéral de 236 px sur ordinateur ; menus différents pour l'admin et le vendeur. Écran `/plus` sur téléphone.
   - Mode sombre : classe `dark` sur `<html>`, choix gardé sur l'appareil, sinon celui du système ; bouton clair / sombre dans le menu latéral et dans Réglages ; pas de flash au chargement.
