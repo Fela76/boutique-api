@@ -17,11 +17,12 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 
 ## Étape 0 — Mise en route
 
-- [ ] **F-01 — Base Neon et première migration** · API
+- [x] **F-01 — Base Neon et première migration** · API
   - Créer le projet Neon, remplir `.env` (`DATABASE_URL` poolée, `DIRECT_URL` directe).
   - `npx prisma migrate dev --create-only --name init`, coller `prisma/sql/contraintes-manuelles.sql` à la fin de la migration, puis `npx prisma migrate dev`.
   - `npm run seed` : boutique, 15 unités, 8 catégories de dépenses, administrateur.
   - Terminé quand : `npm run test:e2e` passe sur la base locale Docker et la migration s'applique sur Neon.
+  - Reste à faire : appliquer la migration sur Neon avant la mise en service (voir D-05). Reporté, la base Neon n'existe pas encore.
 
 - [ ] **F-02 — Tout lancer en local** · API + Web
   - Depuis le dossier `boutik/` : `npm run preparer`, `npm run base:demarrer`, `npm run dev` (API sur 3000, web sur 3001, `BACKEND_URL` dans `boutique-web/.env.local`).
@@ -140,7 +141,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [ ] **D-02 — Accueil et rapports** · API + Web — Accueil admin (ventes, encaissé, bénéfice estimé, à surveiller) ; rapports ventes, stock (valeur, pertes par motif, produits qui dorment), dépenses, dettes.
 - [ ] **D-03 — Exports** · API — PDF et Excel des rapports.
 - [ ] **D-04 — Journal d'audit** · API — écrit dans la transaction des opérations sensibles.
-- [ ] **D-05 — Mise en service** · API + Web — déploiement, PWA installable, sauvegardes, test en boutique, formation.
+- [ ] **D-05 — Mise en service** · API + Web — déploiement (dont la migration sur Neon, reportée de F-01), PWA installable, sauvegardes, test en boutique, formation.
 
 ## Décisions à confirmer avec le commerçant
 
