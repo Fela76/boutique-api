@@ -1,0 +1,125 @@
+import type { StockState } from '../../stock/stock-rules';
+
+export const PRODUCTS_REPOSITORY = Symbol('PRODUCTS_REPOSITORY');
+
+export type ProductSortKey = 'nom' | 'prixVente' | 'createdAt';
+
+/** Un produit tel que le service le manipule, indépendant de Prisma. Montants en GNF (`bigint`). */
+export interface ProductRow {
+  id: string;
+  nom: string;
+  unit: { id: string; nom: string; decimale: boolean };
+  category: { id: string; nom: string } | null;
+  supplierId: string | null;
+  prixVente: bigint;
+  prixAchat: bigint;
+  coutRevient: bigint;
+  seuilAlerte: number;
+  datePeremption: Date | null;
+  codeBarres: string | null;
+  codeInterne: boolean;
+  actif: boolean;
+  /** Stock en unité de base : la somme des mouvements (0 si aucun). */
+  stock: number;
+  createdAt: Date;
+}
+
+/** Conditionnement trouvé en scannant son code-barres. */
+export interface ScannedPackaging {
+  id: string;
+  nom: string;
+  quantiteBase: number;
+  prixVente: bigint | null;
+}
+
+export interface ProductListFilters {
+  search?: string;
+  categoryId?: string;
+  supplierId?: string;
+  withoutSupplier?: boolean;
+  stockState?: StockState;
+  actif?: boolean;
+  sortBy: ProductSortKey;
+  sortOrder: 'asc' | 'desc';
+  skip: number;
+  take: number;
+}
+
+export interface NewProduct {
+  nom: string;
+  unitId: string;
+  categoryId: string | null;
+  supplierId: string | null;
+  prixVente: bigint;
+  prixAchat: bigint;
+  seuilAlerte: number;
+  datePeremption: Date | null;
+  codeBarres: string | null;
+}
+
+/** L'unité ne change jamais : le stock est tenu dans cette unité (ADR 0007). */
+export interface ProductChanges {
+  nom?: string;
+  categoryId?: string | null;
+  supplierId?: string | null;
+  prixVente?: bigint;
+  prixAchat?: bigint;
+  seuilAlerte?: number;
+  datePeremption?: Date | null;
+  codeBarres?: string | null;
+  actif?: boolean;
+}
+
+/** Toutes les méthodes prennent `boutiqueId` : isolation par boutique (RG-20). */
+export interface IProductsRepository {
+  list(
+    boutiqueId: string,
+    filters: ProductListFilters,
+  ): Promise<{ items: ProductRow[]; total: number }>;
+  findById(id: string, boutiqueId: string): Promise<ProductRow | null>;
+  /** Produit actif trouvé par son code-barres ou par celui d'un de ses conditionnements. */
+  findActiveByBarcode(
+    boutiqueId: string,
+    code: string,
+  ): Promise<{
+    product: ProductRow;
+    packaging: ScannedPackaging | null;
+  } | null>;
+  /** RG-15 : qui porte déjà ce code (produit ou conditionnement actifs) ? */
+  findBarcodeOwner(
+    boutiqueId: string,
+    code: string,
+    excludeProductId?: string,
+  ): Promise<{ productId: string; nom: string } | null>;
+  findUnit(
+    id: string,
+    boutiqueId: string,
+  ): Promise<{
+    id: string;
+    nom: string;
+    decimale: boolean;
+    actif: boolean;
+  } | null>;
+  findCategory(
+    id: string,
+    boutiqueId: string,
+  ): Promise<{ id: string; actif: boolean } | null>;
+  findSupplier(
+    id: string,
+    boutiqueId: string,
+  ): Promise<{ id: string; actif: boolean } | null>;
+  /** Crée le produit et la première ligne de l'historique des prix, ensemble. */
+  create(
+    boutiqueId: string,
+    userId: string,
+    data: NewProduct,
+  ): Promise<ProductRow>;
+  /** Met à jour ; avec `recordPrice`, ajoute une ligne à l'historique des prix. */
+  update(
+    id: string,
+    boutiqueId: string,
+    userId: string,
+    changes: ProductChanges,
+    recordPrice: boolean,
+  ): Promise<ProductRow | null>;
+}

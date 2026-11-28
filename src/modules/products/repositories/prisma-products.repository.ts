@@ -1,0 +1,279 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { PrismaService } from '../../../prisma/prisma.service';
+import type { StockState } from '../../stock/stock-rules';
+import type {
+  IProductsRepository,
+  NewProduct,
+  ProductChanges,
+  ProductListFilters,
+  ProductRow,
+  ScannedPackaging,
+} from './products-repository.interface';
+
+const INCLUDE = {
+  unit: { select: { id: true, nom: true, decimale: true } },
+  category: { select: { id: true, nom: true } },
+  stock: { select: { quantite: true } },
+} satisfies Prisma.ProductInclude;
+
+type ProductWithRelations = Prisma.ProductGetPayload<{
+  include: typeof INCLUDE;
+}>;
+
+const toNumber = (value: Prisma.Decimal): number => Number(value.toString());
+
+function toRow(product: ProductWithRelations): ProductRow {
+  return {
+    id: product.id,
+    nom: product.nom,
+    unit: product.unit,
+    category: product.category,
+    supplierId: product.supplierId,
+    prixVente: product.prixVente,
+    prixAchat: product.prixAchat,
+    coutRevient: product.coutRevient,
+    seuilAlerte: toNumber(product.seuilAlerte),
+    datePeremption: product.datePeremption,
+    codeBarres: product.codeBarres,
+    codeInterne: product.codeInterne,
+    actif: product.actif,
+    stock: product.stock === null ? 0 : toNumber(product.stock.quantite),
+    createdAt: product.createdAt,
+  };
+}
+
+/** Même règle que `stockState()` de `stock-rules.ts`, exprimée en SQL pour filtrer la liste. */
+function stockCondition(state: StockState): Prisma.Sql {
+  const quantite = Prisma.sql`COALESCE(s."quantite", 0)`;
+  switch (state) {
+    case 'NEGATIF':
+      return Prisma.sql`${quantite} < 0`;
+    case 'EPUISE':
+      return Prisma.sql`${quantite} = 0`;
+    case 'FAIBLE':
+      return Prisma.sql`${quantite} > 0 AND ${quantite} <= p."seuil_alerte"`;
+    case 'NORMAL':
+      return Prisma.sql`${quantite} > p."seuil_alerte"`;
+  }
+}
+
+@Injectable()
+export class PrismaProductsRepository implements IProductsRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(
+    boutiqueId: string,
+    filters: ProductListFilters,
+  ): Promise<{ items: ProductRow[]; total: number }> {
+    const ids =
+      filters.stockState === undefined
+        ? undefined
+        : await this.idsByStockState(boutiqueId, filters.stockState);
+    const search = filters.search?.trim();
+    const where: Prisma.ProductWhereInput = {
+      boutiqueId,
+      ...(ids !== undefined ? { id: { in: ids } } : {}),
+      ...(filters.actif !== undefined ? { actif: filters.actif } : {}),
+      ...(filters.categoryId !== undefined
+        ? { categoryId: filters.categoryId }
+        : {}),
+      ...(filters.supplierId !== undefined
+        ? { supplierId: filters.supplierId }
+        : filters.withoutSupplier === true
+          ? { supplierId: null }
+          : {}),
+      ...(search !== undefined && search !== ''
+        ? {
+            OR: [
+              { nom: { contains: search, mode: 'insensitive' } },
+              { codeBarres: { contains: search } },
+              {
+                packagings: {
+                  some: { boutiqueId, codeBarres: { contains: search } },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+    const [items, total] = await this.prisma.$transaction([
+      // eslint-disable-next-line boutique/require-boutique-id-filter -- `where` construit plus haut, il contient boutiqueId
+      this.prisma.product.findMany({
+        where,
+        include: INCLUDE,
+        orderBy: [{ [filters.sortBy]: filters.sortOrder }, { id: 'asc' }],
+        skip: filters.skip,
+        take: filters.take,
+      }),
+      // eslint-disable-next-line boutique/require-boutique-id-filter -- même `where`, avec boutiqueId
+      this.prisma.product.count({ where }),
+    ]);
+    return { items: items.map(toRow), total };
+  }
+
+  async findById(id: string, boutiqueId: string): Promise<ProductRow | null> {
+    const product = await this.prisma.product.findFirst({
+      where: { id, boutiqueId },
+      include: INCLUDE,
+    });
+    return product === null ? null : toRow(product);
+  }
+
+  async findActiveByBarcode(
+    boutiqueId: string,
+    code: string,
+  ): Promise<{
+    product: ProductRow;
+    packaging: ScannedPackaging | null;
+  } | null> {
+    const direct = await this.prisma.product.findFirst({
+      where: { boutiqueId, actif: true, codeBarres: code },
+      include: INCLUDE,
+    });
+    if (direct !== null) {
+      return { product: toRow(direct), packaging: null };
+    }
+    const packaging = await this.prisma.productPackaging.findFirst({
+      where: {
+        boutiqueId,
+        actif: true,
+        codeBarres: code,
+        product: { boutiqueId, actif: true },
+      },
+      include: { product: { include: INCLUDE } },
+    });
+    if (packaging === null) {
+      return null;
+    }
+    return {
+      product: toRow(packaging.product),
+      packaging: {
+        id: packaging.id,
+        nom: packaging.nom,
+        quantiteBase: toNumber(packaging.quantiteBase),
+        prixVente: packaging.prixVente,
+      },
+    };
+  }
+
+  async findBarcodeOwner(
+    boutiqueId: string,
+    code: string,
+    excludeProductId?: string,
+  ): Promise<{ productId: string; nom: string } | null> {
+    const notExcluded =
+      excludeProductId === undefined ? {} : { id: { not: excludeProductId } };
+    const product = await this.prisma.product.findFirst({
+      where: { boutiqueId, actif: true, codeBarres: code, ...notExcluded },
+      select: { id: true, nom: true },
+    });
+    if (product !== null) {
+      return { productId: product.id, nom: product.nom };
+    }
+    const packaging = await this.prisma.productPackaging.findFirst({
+      where: {
+        boutiqueId,
+        actif: true,
+        codeBarres: code,
+        product: { boutiqueId, actif: true, ...notExcluded },
+      },
+      select: { product: { select: { id: true, nom: true } } },
+    });
+    return packaging === null
+      ? null
+      : { productId: packaging.product.id, nom: packaging.product.nom };
+  }
+
+  findUnit(id: string, boutiqueId: string) {
+    return this.prisma.unit.findFirst({
+      where: { id, boutiqueId },
+      select: { id: true, nom: true, decimale: true, actif: true },
+    });
+  }
+
+  findCategory(id: string, boutiqueId: string) {
+    return this.prisma.category.findFirst({
+      where: { id, boutiqueId },
+      select: { id: true, actif: true },
+    });
+  }
+
+  findSupplier(id: string, boutiqueId: string) {
+    return this.prisma.supplier.findFirst({
+      where: { id, boutiqueId },
+      select: { id: true, actif: true },
+    });
+  }
+
+  create(
+    boutiqueId: string,
+    userId: string,
+    data: NewProduct,
+  ): Promise<ProductRow> {
+    return this.prisma.$transaction(async (tx) => {
+      const id = randomUUID();
+      await tx.product.create({ data: { id, boutiqueId, ...data } });
+      await tx.productPriceHistory.create({
+        data: {
+          productId: id,
+          prixVente: data.prixVente,
+          prixAchat: data.prixAchat,
+          userId,
+        },
+      });
+      const created = await tx.product.findFirstOrThrow({
+        where: { id, boutiqueId },
+        include: INCLUDE,
+      });
+      return toRow(created);
+    });
+  }
+
+  update(
+    id: string,
+    boutiqueId: string,
+    userId: string,
+    changes: ProductChanges,
+    recordPrice: boolean,
+  ): Promise<ProductRow | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.product.updateMany({
+        where: { id, boutiqueId },
+        data: { ...changes, version: { increment: 1 } },
+      });
+      if (count !== 1) {
+        return null;
+      }
+      const updated = await tx.product.findFirstOrThrow({
+        where: { id, boutiqueId },
+        include: INCLUDE,
+      });
+      if (recordPrice) {
+        await tx.productPriceHistory.create({
+          data: {
+            productId: id,
+            prixVente: updated.prixVente,
+            prixAchat: updated.prixAchat,
+            userId,
+          },
+        });
+      }
+      return toRow(updated);
+    });
+  }
+
+  private async idsByStockState(
+    boutiqueId: string,
+    state: StockState,
+  ): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT p."id"
+      FROM "products" p
+      LEFT JOIN "product_stock" s ON s."product_id" = p."id"
+      WHERE p."boutique_id" = ${boutiqueId}::uuid AND ${stockCondition(state)}
+    `);
+    return rows.map((row) => row.id);
+  }
+}
