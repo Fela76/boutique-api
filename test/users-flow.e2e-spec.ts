@@ -18,6 +18,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { resetDatabase } from './helpers/reset-database';
 
 const ADMIN_ID = '622000088';
 const ADMIN_PROVISOIRE = 'provisoire1';
@@ -67,12 +68,7 @@ describe('Parcours administrateur et vendeur (e2e)', () => {
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
-
-    await prisma.userSession.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.unit.deleteMany();
-    await prisma.expenseCategory.deleteMany();
-    await prisma.boutique.deleteMany();
+    await resetDatabase(prisma);
     const boutique = await prisma.boutique.create({ data: { nom: 'Test' } });
     await prisma.user.create({
       data: {

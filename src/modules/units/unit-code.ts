@@ -1,18 +1,10 @@
-/**
- * Noms et codes d'unités. Le code (`PIECE`, `KG`…) identifie l'unité dans la
- * base ; il est déduit du nom à la création et ne change plus ensuite, même si
- * l'unité est renommée.
- */
+import { normalizeName } from '../../common/text/normalize-name';
 
-/** Forme comparable d'un nom : sans accent, sans majuscule, espaces simplifiés. */
-export function normalizeName(nom: string): string {
-  return nom
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLowerCase();
-}
+/**
+ * Codes d'unités. Le code (`PIECE`, `KG`…) identifie l'unité dans la base ; il
+ * est déduit du nom à la création et ne change plus ensuite, même si l'unité
+ * est renommée.
+ */
 
 /** « boîte » → `BOITE`, « fût de 20 l » → `FUT_DE_20_L`. Vide si le nom n'a ni lettre ni chiffre. */
 export function toBaseCode(nom: string): string {

@@ -1,9 +1,18 @@
 import { Module } from '@nestjs/common';
+import { CategoriesController } from './categories.controller';
+import { CategoriesService } from './categories.service';
+import { PrismaCategoriesRepository } from './repositories/prisma-categories.repository';
+import { CATEGORIES_REPOSITORY } from './repositories/categories-repository.interface';
 
 /**
- * Catégories — coquille, étape 2 (tâche C-02 de docs/roadmap.md). Stories CAT-01 à CAT-03.
- * À implémenter sur le modèle de `users` : controller, service, dto/,
- * repositories/ (port + adapter Prisma) et tests.
+ * Catégories de produits (CAT-01 à CAT-03) : une seule liste, sans
+ * sous-catégories. Créer, renommer, désactiver ; jamais supprimer.
  */
-@Module({})
+@Module({
+  controllers: [CategoriesController],
+  providers: [
+    CategoriesService,
+    { provide: CATEGORIES_REPOSITORY, useClass: PrismaCategoriesRepository },
+  ],
+})
 export class CategoriesModule {}
