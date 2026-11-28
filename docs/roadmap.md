@@ -17,7 +17,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 
 ## Étape 0 — Mise en route
 
-- [ ] **F-01 — Base Neon et première migration** · API
+- [x] **F-01 — Base Neon et première migration** · API
   - Créer le projet Neon, remplir `.env` (`DATABASE_URL` poolée, `DIRECT_URL` directe).
   - `npx prisma migrate dev --create-only --name init`, coller `prisma/sql/contraintes-manuelles.sql` à la fin de la migration, puis `npx prisma migrate dev`.
   - `npm run seed` : boutique, 15 unités, 8 catégories de dépenses, administrateur.
