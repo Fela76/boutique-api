@@ -24,7 +24,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Terminé quand : `npm run test:e2e` passe sur la base locale Docker et la migration s'applique sur Neon.
   - Reste à faire : appliquer la migration sur Neon avant la mise en service (voir D-05). Reporté, la base Neon n'existe pas encore.
 
-- [ ] **F-02 — Tout lancer en local** · API + Web
+- [x] **F-02 — Tout lancer en local** · API + Web
   - Depuis le dossier `boutik/` : `npm run preparer`, `npm run base:demarrer`, `npm run dev` (API sur 3000, web sur 3001, `BACKEND_URL` dans `boutique-web/.env.local`).
   - Terminé quand : l'admin du seed se connecte, change son mot de passe, crée un vendeur, et le vendeur se connecte.
 
