@@ -16,6 +16,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { resetDatabase } from './helpers/reset-database';
 
 const MOT_DE_PASSE = 'definitif-2';
 const ADMIN_ID = '622000011';
@@ -67,12 +68,7 @@ describe('Unités (e2e)', () => {
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
-
-    await prisma.userSession.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.unit.deleteMany();
-    await prisma.expenseCategory.deleteMany();
-    await prisma.boutique.deleteMany();
+    await resetDatabase(prisma);
     const boutique = await prisma.boutique.create({ data: { nom: 'Test' } });
     const passwordHash = await bcrypt.hash(MOT_DE_PASSE, 4);
     await prisma.user.createMany({

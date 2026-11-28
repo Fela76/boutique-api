@@ -19,7 +19,8 @@ import {
   type IUnitsRepository,
   type UnitChanges,
 } from './repositories/units-repository.interface';
-import { normalizeName, toBaseCode, uniqueCode } from './unit-code';
+import { normalizeName } from '../../common/text/normalize-name';
+import { toBaseCode, uniqueCode } from './unit-code';
 
 @Injectable()
 export class UnitsService {

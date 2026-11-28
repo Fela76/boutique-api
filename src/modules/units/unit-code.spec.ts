@@ -1,12 +1,4 @@
-import { normalizeName, toBaseCode, uniqueCode } from './unit-code';
-
-describe('normalizeName', () => {
-  it('ignore la casse, les accents et les espaces en trop', () => {
-    expect(normalizeName('  Boîte  ')).toBe('boite');
-    expect(normalizeName('MÈTRE')).toBe(normalizeName('metre'));
-    expect(normalizeName('fût   de  20 l')).toBe('fut de 20 l');
-  });
-});
+import { toBaseCode, uniqueCode } from './unit-code';
 
 describe('toBaseCode', () => {
   it('met en majuscules sans accent', () => {

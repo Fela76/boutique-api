@@ -11,7 +11,11 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_UNITS } from './default-data';
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  DEFAULT_PRODUCT_CATEGORIES,
+  DEFAULT_UNITS,
+} from './default-data';
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -27,7 +31,7 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
     const identifiant = required('SEED_ADMIN_IDENTIFIANT');
-    // eslint-disable-next-line boutique/require-boutique-id-filter -- amorçage, avant toute boutique
+
     const existing = await prisma.user.findUnique({ where: { identifiant } });
     if (existing !== null) {
       console.warn(`Le compte ${identifiant} existe déjà : rien à faire.`);
@@ -41,6 +45,13 @@ async function main(): Promise<void> {
         id: randomUUID(),
         boutiqueId: boutique.id,
         ...unit,
+      })),
+    });
+    await prisma.category.createMany({
+      data: DEFAULT_PRODUCT_CATEGORIES.map((nom) => ({
+        id: randomUUID(),
+        boutiqueId: boutique.id,
+        nom,
       })),
     });
     await prisma.expenseCategory.createMany({

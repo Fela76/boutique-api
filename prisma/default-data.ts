@@ -28,6 +28,19 @@ export const DEFAULT_UNITS: readonly DefaultUnit[] = [
   { code: 'LOT', nom: 'lot', decimale: false },
 ];
 
+/**
+ * Catégories de produits courantes proposées au premier lancement (CAT-02).
+ * L'admin peut tout renommer ou désactiver.
+ */
+export const DEFAULT_PRODUCT_CATEGORIES: readonly string[] = [
+  'Alimentation',
+  'Boissons',
+  'Hygiène et beauté',
+  'Entretien',
+  'Quincaillerie',
+  'Divers',
+];
+
 export const DEFAULT_EXPENSE_CATEGORIES: readonly string[] = [
   'Loyer',
   'Électricité',

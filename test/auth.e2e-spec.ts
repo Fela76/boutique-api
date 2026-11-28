@@ -17,6 +17,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { resetDatabase } from './helpers/reset-database';
 
 const IDENTIFIANT = '622000099';
 const MOT_DE_PASSE = 'provisoire1';
@@ -49,12 +50,7 @@ describe('Auth (e2e)', () => {
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
-
-    await prisma.userSession.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.unit.deleteMany();
-    await prisma.expenseCategory.deleteMany();
-    await prisma.boutique.deleteMany();
+    await resetDatabase(prisma);
     const boutique = await prisma.boutique.create({ data: { nom: 'Test' } });
     await prisma.user.create({
       data: {

@@ -42,7 +42,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Module `units` : `GET/POST /units`, `PATCH /units/:id` (renommer, désactiver). Nom unique par boutique (`NAME_ALREADY_USED`).
   - Terminé quand : tests du service et du repository, route documentée dans Swagger.
 
-- [ ] **C-02 — Catégories** · API + Web
+- [x] **C-02 — Catégories** · API + Web
   - API : `GET/POST /categories`, `PATCH /categories/:id` (CAT-01 à CAT-03).
   - Web : écran Catégories (liste, créer, renommer, désactiver).
 
