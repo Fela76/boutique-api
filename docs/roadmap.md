@@ -38,7 +38,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 
 ## Étape 2 — Catalogue
 
-- [ ] **C-01 — Unités** · API
+- [x] **C-01 — Unités** · API
   - Module `units` : `GET/POST /units`, `PATCH /units/:id` (renommer, désactiver). Nom unique par boutique (`NAME_ALREADY_USED`).
   - Terminé quand : tests du service et du repository, route documentée dans Swagger.
 
