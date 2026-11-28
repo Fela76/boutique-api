@@ -10,3 +10,6 @@ openapi.json
 
 # Claude Code : réglages personnels (les réglages partagés sont dans .claude/settings.json)
 .claude/settings.local.json
+
+# Cache de compilation TypeScript
+*.tsbuildinfo
