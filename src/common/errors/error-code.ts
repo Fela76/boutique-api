@@ -1,0 +1,57 @@
+/**
+ * Registre des codes d'erreur métier (repris de SmartSMS).
+ *
+ * Le code est centralisé, le message ne l'est pas : le message est écrit là où
+ * l'erreur se produit, avec ses chiffres (« Ce code-barres est déjà utilisé par
+ * Savon Lux 125 g »).
+ *
+ * N'ajouter un code que si l'interface réagit autrement grâce à lui. Un code
+ * publié devient un contrat avec le web : on ne le renomme pas.
+ * Documentation pour le web : docs/error-codes.md.
+ */
+export const ErrorCode = {
+  // ── Authentification ──
+  /** Trop d'échecs de connexion. `details.retryAfter` en secondes. */
+  LOGIN_TEMPORARILY_LOCKED: 'LOGIN_TEMPORARILY_LOCKED',
+  /** Mot de passe provisoire à changer avant toute autre action. */
+  MUST_CHANGE_PASSWORD: 'MUST_CHANGE_PASSWORD',
+  /** Appareil inconnu ou désactivé pour cette boutique. */
+  DEVICE_NOT_REGISTERED: 'DEVICE_NOT_REGISTERED',
+  /** Identifiant de connexion déjà pris. */
+  IDENTIFIANT_ALREADY_USED: 'IDENTIFIANT_ALREADY_USED',
+
+  // ── Catalogue ──
+  /** `details.productId` : produit qui porte déjà ce code-barres. */
+  BARCODE_ALREADY_USED: 'BARCODE_ALREADY_USED',
+  /** Un conditionnement contient un nombre entier d'unités, > 1 (RG-21). */
+  PACKAGING_INVALID_QUANTITY: 'PACKAGING_INVALID_QUANTITY',
+  /** `details.unit` : l'unité n'accepte pas de quantité décimale (RG-17). */
+  DECIMAL_NOT_ALLOWED: 'DECIMAL_NOT_ALLOWED',
+  /** Nom d'unité, de catégorie ou de conditionnement déjà pris. */
+  NAME_ALREADY_USED: 'NAME_ALREADY_USED',
+
+  // ── Stock et inventaires ──
+  /** « Autre » choisi sans précision, ou motif inadapté (RG-24). */
+  REASON_INVALID: 'REASON_INVALID',
+  /** `details.reversedById` : le mouvement a déjà été annulé (RG-25). */
+  MOVEMENT_ALREADY_REVERSED: 'MOVEMENT_ALREADY_REVERSED',
+  /** Mouvement de vente : passer par l'annulation de la vente. */
+  MOVEMENT_NOT_REVERSIBLE: 'MOVEMENT_NOT_REVERSIBLE',
+  /** Session d'inventaire validée ou abandonnée : plus modifiable. */
+  INVENTORY_CLOSED: 'INVENTORY_CLOSED',
+  /** `details.inventoryId` : une autre session est déjà en cours. */
+  INVENTORY_ALREADY_OPEN: 'INVENTORY_ALREADY_OPEN',
+
+  // ── Achats ──
+  /** `details.restant` : quantité encore attendue sur la ligne (RG-14). */
+  RECEPTION_EXCEEDS_ORDERED: 'RECEPTION_EXCEEDS_ORDERED',
+
+  // ── Ventes et dettes ──
+  /** `details.plafondPct` : plafond de remise autorisé. */
+  DISCOUNT_ABOVE_LIMIT: 'DISCOUNT_ABOVE_LIMIT',
+  SALE_ALREADY_CANCELLED: 'SALE_ALREADY_CANCELLED',
+  /** `details.resteDu` : montant dû exact. */
+  PAYMENT_EXCEEDS_DEBT: 'PAYMENT_EXCEEDS_DEBT',
+} as const;
+
+export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];

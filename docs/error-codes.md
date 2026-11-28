@@ -1,0 +1,49 @@
+# Codes d'erreur métier
+
+Référence pour `boutique-web`. Source : `src/common/errors/error-code.ts`.
+
+## Le contrat
+
+```json
+{
+  "success": false,
+  "error": {
+    "statusCode": 422,
+    "code": "PAYMENT_EXCEEDS_DEBT",
+    "message": "Le client doit 15 000 GNF, pas 20 000 GNF.",
+    "details": { "resteDu": 15000 },
+    "error": "AppException",
+    "path": "/api/v1/customers/…/payments",
+    "timestamp": "2026-11-23T10:42:05.000Z"
+  }
+}
+```
+
+- `message` est une chaîne, ou un tableau pour une erreur de validation.
+- `code` et `details` n'existent que lorsque l'interface peut agir grâce à eux. Brancher le comportement sur `code`, jamais sur le texte de `message`.
+
+## Codes
+
+| Code                         | Statut | `details`        | Réaction attendue de l'interface             |
+| ---------------------------- | ------ | ---------------- | -------------------------------------------- |
+| `LOGIN_TEMPORARILY_LOCKED`   | 429    | `retryAfter` (s) | Afficher le temps d'attente                  |
+| `MUST_CHANGE_PASSWORD`       | 403    | —                | Ouvrir l'écran de changement de mot de passe |
+| `DEVICE_NOT_REGISTERED`      | 403    | —                | Proposer d'enregistrer l'appareil (admin)    |
+| `IDENTIFIANT_ALREADY_USED`   | 409    | —                | Surligner le champ identifiant               |
+| `BARCODE_ALREADY_USED`       | 409    | `productId`      | Lien vers le produit qui porte le code       |
+| `PACKAGING_INVALID_QUANTITY` | 422    | —                | Surligner la quantité du conditionnement     |
+| `DECIMAL_NOT_ALLOWED`        | 422    | `unit`           | Rappeler que l'unité se compte en entiers    |
+| `NAME_ALREADY_USED`          | 409    | —                | Surligner le champ nom                       |
+| `REASON_INVALID`             | 422    | —                | Rendre la précision obligatoire              |
+| `MOVEMENT_ALREADY_REVERSED`  | 409    | `reversedById`   | Lien vers le mouvement d'annulation          |
+| `MOVEMENT_NOT_REVERSIBLE`    | 422    | —                | Proposer d'annuler la vente liée             |
+| `INVENTORY_CLOSED`           | 409    | —                | Rafraîchir la session                        |
+| `INVENTORY_ALREADY_OPEN`     | 409    | `inventoryId`    | Ouvrir la session en cours                   |
+| `RECEPTION_EXCEEDS_ORDERED`  | 422    | `restant`        | Proposer la quantité restante                |
+| `DISCOUNT_ABOVE_LIMIT`       | 403    | `plafondPct`     | Rappeler le plafond de remise                |
+| `SALE_ALREADY_CANCELLED`     | 409    | —                | Rafraîchir la vente                          |
+| `PAYMENT_EXCEEDS_DEBT`       | 422    | `resteDu`        | Proposer le montant dû exact                 |
+
+Un code publié est un contrat : on ne le renomme pas.
+
+`SUPPLIER_REQUIRED_FOR_CREDIT` a été retiré avant toute publication : le fournisseur est facultatif partout (RG-23), un achat non soldé sans fournisseur reçoit un simple avertissement côté interface.

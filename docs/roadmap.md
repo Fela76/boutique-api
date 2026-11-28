@@ -1,0 +1,148 @@
+# Feuille de route V1 — tâches pour Claude Code
+
+Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-web`). Chaque tâche a une partie API et/ou une partie Web : dans un dépôt, on ne fait que la partie de ce dépôt.
+
+**Règles**
+
+- Une tâche = une branche `feature/<id>-<mot>` (ex. `feature/S-08-reception`), une session Claude Code, une merge request.
+- On suit l'ordre. Une tâche Web commence quand sa partie API est fusionnée et que `openapi.json` est copié dans le web (`pnpm api:types`).
+- Claude Code se lance dans le dossier `boutik/` qui contient les deux dépôts : `/tache S-08` fait la partie API puis la partie web ; `/verifier` vérifie les deux. (Lancé dans un seul dépôt, `/tache` ne fait que la partie de ce dépôt.)
+- Une tâche finie : tests verts, documentation à jour, case cochée ici **dans les deux dépôts**.
+- Références : `docs/reference/` (cahier des charges, PRD, architecture), `docs/design/` (web : Boutik v18, v18 sombre, v19 desktop), règles RG-xx et stories du PRD.
+- Chaque écran web se fait en clair et en sombre, et sur les trois largeurs (téléphone, tablette, ordinateur).
+
+**Légende** : `[ ]` à faire, `[x]` fait. Les stories (PRD-01, STK-05…) et règles (RG-21…) renvoient au PRD.
+
+---
+
+## Étape 0 — Mise en route
+
+- [ ] **F-01 — Base Neon et première migration** · API
+  - Créer le projet Neon, remplir `.env` (`DATABASE_URL` poolée, `DIRECT_URL` directe).
+  - `npx prisma migrate dev --create-only --name init`, coller `prisma/sql/contraintes-manuelles.sql` à la fin de la migration, puis `npx prisma migrate dev`.
+  - `npm run seed` : boutique, 15 unités, 8 catégories de dépenses, administrateur.
+  - Terminé quand : `npm run test:e2e` passe sur la base locale Docker et la migration s'applique sur Neon.
+
+- [ ] **F-02 — Tout lancer en local** · API + Web
+  - Depuis le dossier `boutik/` : `npm run preparer`, `npm run base:demarrer`, `npm run dev` (API sur 3000, web sur 3001, `BACKEND_URL` dans `boutique-web/.env.local`).
+  - Terminé quand : l'admin du seed se connecte, change son mot de passe, crée un vendeur, et le vendeur se connecte.
+
+- [ ] **F-03 — Habillage Boutik v18 / v19** · Web
+  - Polices Manrope et Geist Mono par `next/font`.
+  - AppShell sur trois largeurs (`docs/design/README.md`) : barre du bas + scan au centre sur téléphone, rail de 92 px sur tablette, menu latéral de 236 px sur ordinateur ; menus différents pour l'admin et le vendeur. Écran `/plus` sur téléphone.
+  - Mode sombre : classe `dark` sur `<html>`, choix gardé sur l'appareil, sinon celui du système ; bouton clair / sombre dans le menu latéral et dans Réglages ; pas de flash au chargement.
+  - Connexion sur grand écran : carte centrée sur fond dégradé bleu nuit.
+  - Composants partagés dans `components/shared/` : en-tête d'écran, carte de résumé, badge d'état, feuille plein écran.
+  - Terminé quand : les écrans existants ressemblent au design en clair et en sombre, à 360 px, 820 px et 1280 px de large.
+
+## Étape 2 — Catalogue
+
+- [ ] **C-01 — Unités** · API
+  - Module `units` : `GET/POST /units`, `PATCH /units/:id` (renommer, désactiver). Nom unique par boutique (`NAME_ALREADY_USED`).
+  - Terminé quand : tests du service et du repository, route documentée dans Swagger.
+
+- [ ] **C-02 — Catégories** · API + Web
+  - API : `GET/POST /categories`, `PATCH /categories/:id` (CAT-01 à CAT-03).
+  - Web : écran Catégories (liste, créer, renommer, désactiver).
+
+- [ ] **C-03 — Produits** · API
+  - CRUD (PRD-01, PRD-05, PRD-06), historique des prix, coûts masqués sans `products.read-cost`, `GET /products/by-barcode/:code` qui trouve aussi le code d'un conditionnement.
+  - Liste paginée : recherche (nom, code), filtres (catégorie, état du stock, fournisseur dont « sans fournisseur », actif), tri.
+  - Unité décimale ou non : `DECIMAL_NOT_ALLOWED` (RG-17).
+
+- [ ] **C-04 — Conditionnements** · API
+  - `PUT /products/:id/packagings` (remplace la liste) ; quantité entière > 1 (`PACKAGING_INVALID_QUANTITY`), nom unique par produit, code-barres unique (RG-15, RG-21). Utiliser `products/packaging.ts`.
+
+- [ ] **C-05 — Écrans produits** · Web
+  - Composant de liste partagé : recherche, bouton Filtres avec badge, tri, « 8 sur 20 », « Voir plus », états vide et chargement. Il servira à toutes les listes.
+  - Composant liste déroulante avec recherche et « + Créer » (unités, catégories ; fournisseurs en S-06).
+  - Écrans Produits, Fiche produit (stock « 34 pcs = 2 cartons + 10 pcs » avec `lib/domain/packaging.ts`), Nouveau / Modifier le produit avec conditionnements.
+
+- [ ] **C-06 — Codes internes, étiquettes, import** · API + Web
+  - Code EAN-13 interne (`products/ean13.ts`), `GET /products/:id/labels` (PDF A4), `POST /products/import` (CSV/Excel, lignes en erreur listées) — PRD-03, PRD-04, PRD-07.
+
+- [ ] **C-07 — Catalogue hors ligne et scan** · Web
+  - Pull du catalogue dans Dexie (produits, conditionnements, unités, catégories), recherche locale < 300 ms sur 5 000 produits, lecteur USB/Bluetooth (mode clavier) et caméra.
+  - Terminé quand : un produit ou son carton scanné est trouvé hors ligne.
+
+## Étape 3 — Stock et approvisionnement
+
+- [ ] **S-01 — Grand livre du stock** · API
+  - Service interne `StockLedger` (seul à écrire dans `stock_movements`) : verrouille `product_stock`, écrit `stock_avant`, `stock_apres`, `cout_unitaire`, met à jour le cache, dans la transaction de l'appelant (RG-02).
+  - `GET /stock` (états avec `stock/stock-rules.ts`), `GET /stock/summary` (valeur totale et par catégorie).
+  - Terminé quand : test e2e de deux mouvements concurrents sur le même produit sans perte.
+
+- [ ] **S-02 — Mouvements** · API + Web
+  - `GET /stock/movements` (filtres produit, type, utilisateur, période ; pagination), `GET /stock/movements/:id`, `POST /stock/movements/:id/reverse` (RG-25 : `MOVEMENT_ALREADY_REVERSED`, `MOVEMENT_NOT_REVERSIBLE`) — STK-03, STK-07, STK-08.
+  - Web : écrans Mouvements et Détail du mouvement.
+
+- [ ] **S-03 — Sorties et corrections** · API + Web
+  - `POST /stock/exits`, `POST /stock/corrections` (quantité comptée → écart) ; motifs neutres et précision pour « Autre » (RG-24, `REASON_INVALID`) — STK-02, STK-05.
+  - Web : écran Sortie hors vente (perte estimée en GNF) et correction depuis la fiche produit.
+
+- [ ] **S-04 — Écran Stock et « À commander »** · API + Web
+  - `GET /stock/reorder` : sous le seuil, groupé par fournisseur principal, quantité proposée (`suggestedOrderQuantity`) — STK-01, STK-04, STK-09.
+  - Web : écrans Stock (valeur, par catégorie, raccourcis) et À commander.
+
+- [ ] **S-05 — Inventaires** · API + Web
+  - Module `inventories` (STK-06) : une session en cours à la fois (`INVENTORY_ALREADY_OPEN`), comptages, validation qui fige le théorique et crée les mouvements INVENTAIRE, abandon ; `INVENTORY_CLOSED` après.
+  - Web : liste des inventaires et session (recherche ou scan, quantité comptée, écarts, Valider).
+
+- [ ] **S-06 — Fournisseurs** · API + Web
+  - Module `suppliers` (FRN-01, FRN-02) : liste avec dette, fiche, création, modification, désactivation.
+  - Web : écrans Fournisseurs, Fiche, Nouveau ; brancher la liste déroulante fournisseur du formulaire produit.
+
+- [ ] **S-07 — Achats** · API + Web
+  - `POST /purchases` (numéro ACH-0001, lignes au conditionnement, fournisseur facultatif : fiche, nom libre ou rien — RG-23), paiement initial ; `GET /purchases` (filtres période, fournisseur, état de paiement, état de réception), `GET /purchases/:id` — ACH-01, ACH-02, ACH-05, ACH-07, ACH-08.
+  - Web : écrans Achats, Nouvel achat (avertissement doux si non soldé sans fournisseur), Détail d'un achat ; « Créer l'achat » depuis À commander préremplit les lignes.
+
+- [ ] **S-08 — Réceptions** · API + Web
+  - `POST /purchases/:id/receptions` : lignes reçues (`assertReceivable`, `RECEPTION_EXCEEDS_ORDERED`), frais répartis (`allocateReceptionFees`), date de péremption, mouvements RECEPTION par le `StockLedger`, `cout_revient` des produits, `statut_reception` — ACH-03, ACH-06 ; RG-06, RG-14, RG-22.
+  - Web : écran Réceptionner (« Ligne complète » en un geste).
+  - Terminé quand : test e2e — 10 cartons commandés, 6 puis 4 reçus avec frais : stock, coût de revient et valeur exacts.
+
+- [ ] **S-09 — Paiements fournisseurs** · API + Web
+  - `POST /purchases/:id/payments`, `POST /suppliers/:id/payments` (montant ≤ reste dû) — ACH-04.
+
+## Étape 4 — Ventes et crédit
+
+- [ ] **V-01 — Service de vente** · API
+  - Un seul service appelé par `POST /sales` et plus tard par la synchronisation : lignes à la pièce ou au conditionnement (`packaging.ts`), totaux (`sale-totals.ts`), remise plafonnée (le propriétaire peut dépasser), numéro A1-000042, mouvements VENTE par le `StockLedger` au coût de revient du moment (RG-04 à RG-12, RG-21).
+
+- [ ] **V-02 — Écran Vendre et Encaisser** · Web
+  - Panier (pièce ou carton, quantités décimales selon l'unité), écriture dans Dexie et la file d'attente en une transaction, paiement partagé, monnaie, client pour le crédit.
+
+- [ ] **V-03 — Reçu** · API + Web
+  - Reçu avec QR code de la vente, impression, PDF, partage WhatsApp ; `GET /sales/by-number/:numero`.
+
+- [ ] **V-04 — Clients et dettes** · API + Web
+  - Module `customers` (CLI-01 à CLI-04) : liste avec dettes, fiche, création (aussi par le vendeur pendant une vente), modification, désactivation, remboursement (RG-19).
+
+- [ ] **V-05 — Ventes du jour et annulation** · API + Web
+  - Liste du jour avec recherche et scan (produit ou QR du reçu) — HIS-01 ; annulation par l'admin avec motif, stock rendu, dette annulée (RG-11).
+
+- [ ] **V-06 — Historique des ventes** · API + Web
+  - `GET /sales` (périodes, filtres, tri, pagination, résumé), `GET /sales/export` (PDF, Excel) — HIS-02, HIS-03.
+
+- [ ] **V-07 — Ventes à vérifier** · API + Web
+  - Module `anomalies` (OFF-03) et liste des ventes à vérifier : accepter, corriger le stock, annuler.
+
+## Étape 5 — Hors ligne
+
+- [ ] **O-01 — Envoi des opérations** · API — `POST /sync/push`, idempotent par `op_id` (SYN-01 à SYN-15), réutilise les services existants.
+- [ ] **O-02 — Réception des changements** · API — `GET /sync/pull` avec `change_seq` (migration éditée à la main).
+- [ ] **O-03 — Moteur de synchronisation** · Web — envoi en arrière-plan, nouvelles tentatives, écran Synchronisation, connexion hors ligne (7 jours), opérations admin hors ligne.
+- [ ] **O-04 — Tests de coupure** · API + Web — une journée de ventes hors ligne sur deux appareils : 0 perte, 0 doublon.
+
+## Étape 6 — Dépenses, rapports, mise en service
+
+- [ ] **D-01 — Dépenses** · API + Web — dépenses et catégories de dépenses ; modifier, annuler avec motif.
+- [ ] **D-02 — Accueil et rapports** · API + Web — Accueil admin (ventes, encaissé, bénéfice estimé, à surveiller) ; rapports ventes, stock (valeur, pertes par motif, produits qui dorment), dépenses, dettes.
+- [ ] **D-03 — Exports** · API — PDF et Excel des rapports.
+- [ ] **D-04 — Journal d'audit** · API — écrit dans la transaction des opérations sensibles.
+- [ ] **D-05 — Mise en service** · API + Web — déploiement, PWA installable, sauvegardes, test en boutique, formation.
+
+## Décisions à confirmer avec le commerçant
+
+- Quantité proposée dans « À commander » : de quoi remonter à 2 × le seuil (`stock-rules.ts`). À ajuster après essai.
+- « Bientôt périmé » : 30 jours avant la date.

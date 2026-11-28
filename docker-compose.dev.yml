@@ -1,0 +1,21 @@
+# PostgreSQL local pour le développement et les tests e2e.
+# En staging et production, la base est sur Neon (voir docs/architecture.md).
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: boutique
+      POSTGRES_PASSWORD: boutique
+      POSTGRES_DB: boutique
+    ports:
+      - '5432:5432'
+    volumes:
+      - boutique-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U boutique']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  boutique-db:

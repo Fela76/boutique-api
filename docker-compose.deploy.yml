@@ -1,0 +1,19 @@
+# Déploiement de l'API sur le VPS. La base est sur Neon : pas de conteneur `db`.
+# L'API n'expose aucun port public : seul le conteneur `web` (Next.js) la joint,
+# par le réseau Docker `boutique`.
+services:
+  api:
+    image: boutique-api:latest
+    restart: unless-stopped
+    env_file: .env
+    networks:
+      - boutique
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  boutique:
+    external: true

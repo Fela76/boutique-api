@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+openapi.json
+
+# Claude Code : réglages personnels (les réglages partagés sont dans .claude/settings.json)
+.claude/settings.local.json

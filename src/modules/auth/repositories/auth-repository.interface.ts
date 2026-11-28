@@ -1,0 +1,52 @@
+import type { Device, User, UserSession } from '@prisma/client';
+
+export const AUTH_REPOSITORY = Symbol('AUTH_REPOSITORY');
+
+export interface NewSession {
+  id: string;
+  userId: string;
+  deviceId: string | null;
+  refreshHash: string;
+  expireAt: Date;
+}
+
+/**
+ * Port du module auth : le service ne connaît que cette interface.
+ * Les tables `users` et `user_sessions` sont lues ici sans filtre boutique,
+ * car la connexion intervient avant de connaître la boutique.
+ */
+export interface IAuthRepository {
+  findUserByIdentifiant(identifiant: string): Promise<User | null>;
+  findUserById(userId: string): Promise<User | null>;
+  findActiveDevice(
+    deviceId: string,
+    boutiqueId: string,
+  ): Promise<Device | null>;
+
+  /** Enregistre un échec ; `bloqueJusqua` non nul bloque le compte. */
+  recordFailedLogin(
+    userId: string,
+    echecs: number,
+    bloqueJusqua: Date | null,
+  ): Promise<void>;
+  resetFailedLogins(userId: string): Promise<void>;
+
+  createSession(session: NewSession): Promise<void>;
+  findSession(sessionId: string): Promise<UserSession | null>;
+  /**
+   * Remplace le jeton de renouvellement seulement si l'ancien est toujours
+   * celui en base et la session non révoquée. `false` = un autre appel a déjà
+   * fait la rotation.
+   */
+  rotateSession(
+    sessionId: string,
+    previousHash: string,
+    nextHash: string,
+    expireAt: Date,
+  ): Promise<boolean>;
+  revokeSession(sessionId: string): Promise<void>;
+  revokeAllSessions(userId: string): Promise<void>;
+
+  /** Nouveau mot de passe ; lève l'obligation de le changer. */
+  updatePassword(userId: string, passwordHash: string): Promise<void>;
+}

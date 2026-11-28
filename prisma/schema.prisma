@@ -1,0 +1,750 @@
+// Schéma de la base — PostgreSQL 17 hébergé sur Neon.
+//
+// Conventions (docs/architecture.md, section « Modèle de données ») :
+// - identifiants UUID, générés par l'appareil pour tout ce qui peut être créé
+//   hors ligne (le `@default(uuid())` ne sert que pour les créations serveur) ;
+// - montants en GNF : `BigInt` (pas de centimes) ; quantités : `Decimal(12,3)` ;
+// - noms de colonnes et de tables en snake_case via `@map` / `@@map` ;
+// - toute table métier porte `boutique_id` (RG-20) ;
+// - rien n'est supprimé : `actif = false` ou `statut = ANNULEE`.
+//
+// Ajouts prévus par migration SQL éditée à la main (`prisma migrate dev
+// --create-only`), car Prisma ne sait pas les déclarer :
+// - index unique partiel `products (boutique_id, code_barres) WHERE actif` (RG-15),
+//   et le même sur `product_packagings` ;
+// - CHECK `product_packagings.quantite_base > 1` et entier (RG-21) ;
+// - CHECK `purchase_items.quantite_recue <= quantite` (RG-14) ;
+// - séquence `change_seq` et colonnes `change_seq` pour le pull (étape 4).
+
+datasource db {
+  provider  = "postgresql"
+  // Neon : URL poolée (PgBouncer, mode transaction) pour l'application.
+  url       = env("DATABASE_URL")
+  // Neon : URL directe pour `prisma migrate`, qui ne passe pas par le pool.
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  // `linux-musl-openssl-3.0.x` : image Docker node:24-alpine.
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+// ─── Énumérations ────────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  VENDEUR
+}
+
+enum StockMovementType {
+  VENTE
+  ANNULATION_VENTE
+  RECEPTION
+  SORTIE
+  CORRECTION
+  INVENTAIRE
+  ANNULATION_MOUVEMENT
+}
+
+/// Motifs neutres (RG-24) : on constate, on n'accuse pas.
+enum StockReason {
+  PRODUIT_ENDOMMAGE
+  DATE_DEPASSEE
+  PRODUIT_MANQUANT
+  CONSOMMATION_BOUTIQUE
+  RETOUR_FOURNISSEUR
+  ERREUR_SAISIE
+  COMPTAGE
+  AUTRE
+}
+
+enum InventoryStatus {
+  EN_COURS
+  VALIDE
+  ABANDONNE
+}
+
+enum ReceptionStatus {
+  EN_ATTENTE
+  PARTIEL
+  RECU
+}
+
+enum SaleStatus {
+  VALIDEE
+  ANNULEE
+}
+
+enum PaymentMethod {
+  ESPECES
+  ORANGE_MONEY
+  MTN_MOMO
+}
+
+enum SyncOperationStatus {
+  APPLIQUEE
+  A_VERIFIER
+  REJETEE
+}
+
+enum AnomalyType {
+  STOCK_NEGATIF
+  PRIX_DIFFERENT
+  PRODUIT_DESACTIVE
+  DETTE_NEGATIVE
+  CODE_BARRES_EN_DOUBLE
+  MODIFICATION_CONCURRENTE
+  TELEPHONE_EN_DOUBLE
+  HORLOGE_DECALEE
+}
+
+// ─── Boutique et comptes ─────────────────────────────────────────────────────
+
+model Boutique {
+  id               String   @id @default(uuid()) @db.Uuid
+  nom              String
+  adresse          String?
+  telephone        String?
+  logoUrl          String?  @map("logo_url")
+  messageRecu      String?  @map("message_recu")
+  plafondRemisePct Int      @default(0) @map("plafond_remise_pct")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  users             User[]
+  devices           Device[]
+  units             Unit[]
+  categories        Category[]
+  products          Product[]
+  customers         Customer[]
+  suppliers         Supplier[]
+  sales             Sale[]
+  purchases         Purchase[]
+  inventories       Inventory[]
+  expenseCategories ExpenseCategory[]
+  expenses          Expense[]
+
+  @@map("boutiques")
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  boutiqueId      String    @map("boutique_id") @db.Uuid
+  nom             String
+  /// Identifiant de connexion (souvent le téléphone). Unique sur toute la
+  /// plateforme, pour que la connexion n'ait pas à demander la boutique (SaaS).
+  identifiant     String    @unique
+  passwordHash    String    @map("password_hash")
+  role            Role
+  actif           Boolean   @default(true)
+  doitChangerMdp  Boolean   @default(false) @map("doit_changer_mdp")
+  echecsConnexion Int       @default(0) @map("echecs_connexion")
+  bloqueJusqua    DateTime? @map("bloque_jusqua")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  boutique Boutique      @relation(fields: [boutiqueId], references: [id])
+  sessions UserSession[]
+
+  @@index([boutiqueId])
+  @@map("users")
+}
+
+model Device {
+  id            String    @id @default(uuid()) @db.Uuid
+  boutiqueId    String    @map("boutique_id") @db.Uuid
+  /// Code court imprimé dans les numéros de reçu : A1, A2… (RG-18).
+  code          String
+  nom           String
+  actif         Boolean   @default(true)
+  revoqueLe     DateTime? @map("revoque_le")
+  dernierSyncAt DateTime? @map("dernier_sync_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  boutique Boutique      @relation(fields: [boutiqueId], references: [id])
+  sessions UserSession[]
+
+  @@unique([boutiqueId, code])
+  @@map("devices")
+}
+
+/// Une session par connexion. Le jeton de renouvellement est haché et change
+/// à chaque usage (rotation) ; un ancien jeton qui revient révoque la session.
+model UserSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  deviceId       String?   @map("device_id") @db.Uuid
+  refreshHash    String    @map("refresh_hash")
+  expireAt       DateTime  @map("expire_at")
+  revoqueAt      DateTime? @map("revoque_at")
+  dernierUsageAt DateTime  @default(now()) @map("dernier_usage_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  user   User    @relation(fields: [userId], references: [id])
+  device Device? @relation(fields: [deviceId], references: [id])
+
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+// ─── Catalogue et stock ──────────────────────────────────────────────────────
+
+/// Unité de base d'un produit. 15 unités créées avec la boutique (pièce, kg…),
+/// l'admin peut en ajouter. `decimale` autorise 2,5 kg (RG-17).
+model Unit {
+  id         String   @id @db.Uuid
+  boutiqueId String   @map("boutique_id") @db.Uuid
+  code       String
+  nom        String
+  decimale   Boolean  @default(false)
+  actif      Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  boutique Boutique  @relation(fields: [boutiqueId], references: [id])
+  products Product[]
+
+  @@unique([boutiqueId, code])
+  @@map("units")
+}
+
+model Category {
+  id         String   @id @db.Uuid
+  boutiqueId String   @map("boutique_id") @db.Uuid
+  nom        String
+  actif      Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  boutique Boutique  @relation(fields: [boutiqueId], references: [id])
+  products Product[]
+
+  @@unique([boutiqueId, nom])
+  @@map("categories")
+}
+
+model Product {
+  id             String    @id @db.Uuid
+  boutiqueId     String    @map("boutique_id") @db.Uuid
+  categoryId     String?   @map("category_id") @db.Uuid
+  unitId         String    @map("unit_id") @db.Uuid
+  /// Fournisseur principal, facultatif (RG-23) : sert à « À commander ».
+  supplierId     String?   @map("supplier_id") @db.Uuid
+  nom            String
+  /// Prix de vente de l'unité de base.
+  prixVente      BigInt    @map("prix_vente")
+  /// Prix d'achat de référence saisi par l'admin.
+  prixAchat      BigInt    @default(0) @map("prix_achat")
+  /// Coût unitaire de la dernière réception, frais compris (RG-06, RG-22).
+  coutRevient    BigInt    @default(0) @map("cout_revient")
+  seuilAlerte    Decimal   @default(0) @map("seuil_alerte") @db.Decimal(12, 3)
+  datePeremption DateTime? @map("date_peremption") @db.Date
+  codeBarres     String?   @map("code_barres")
+  codeInterne    Boolean   @default(false) @map("code_interne")
+  actif          Boolean   @default(true)
+  /// Incrémenté à chaque modification (SYN-14 : dernière modification gagne).
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  boutique       Boutique                @relation(fields: [boutiqueId], references: [id])
+  category       Category?               @relation(fields: [categoryId], references: [id])
+  unit           Unit                    @relation(fields: [unitId], references: [id])
+  supplier       Supplier?               @relation(fields: [supplierId], references: [id])
+  packagings     ProductPackaging[]
+  stock          ProductStock?
+  priceHistory   ProductPriceHistory[]
+  movements      StockMovement[]
+  saleItems      SaleItem[]
+  purchaseItems  PurchaseItem[]
+  receptionItems PurchaseReceptionItem[]
+  inventoryItems InventoryItem[]
+
+  @@index([boutiqueId, codeBarres])
+  @@index([boutiqueId, nom])
+  @@map("products")
+}
+
+/// Conditionnement d'un produit : Carton = 24 pièces, Pack = 6 (RG-21).
+/// Le stock reste dans l'unité de base ; ceci n'est qu'un multiplicateur.
+model ProductPackaging {
+  id           String   @id @db.Uuid
+  boutiqueId   String   @map("boutique_id") @db.Uuid
+  productId    String   @map("product_id") @db.Uuid
+  nom          String
+  /// Nombre d'unités de base, entier > 1 (contrainte CHECK dans la migration).
+  quantiteBase Decimal  @map("quantite_base") @db.Decimal(12, 3)
+  /// Prix de gros du conditionnement ; vide = quantiteBase × prix unitaire.
+  prixVente    BigInt?  @map("prix_vente")
+  codeBarres   String?  @map("code_barres")
+  actif        Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  product       Product        @relation(fields: [productId], references: [id])
+  saleItems     SaleItem[]
+  purchaseItems PurchaseItem[]
+
+  @@unique([productId, nom])
+  @@index([boutiqueId, codeBarres])
+  @@map("product_packagings")
+}
+
+model ProductPriceHistory {
+  id          String   @id @default(uuid()) @db.Uuid
+  productId   String   @map("product_id") @db.Uuid
+  /// Vide = prix de l'unité de base ; sinon prix de ce conditionnement.
+  packagingId String?  @map("packaging_id") @db.Uuid
+  prixVente   BigInt   @map("prix_vente")
+  prixAchat   BigInt   @map("prix_achat")
+  userId      String   @map("user_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@map("product_price_history")
+}
+
+/// Le stock est la somme des mouvements (RG-02). Jamais modifié ni supprimé :
+/// une erreur s'annule par un mouvement inverse lié (RG-25).
+model StockMovement {
+  id                String            @id @db.Uuid
+  boutiqueId        String            @map("boutique_id") @db.Uuid
+  productId         String            @map("product_id") @db.Uuid
+  type              StockMovementType
+  /// Signée, en unité de base : négative pour une sortie.
+  quantite          Decimal           @db.Decimal(12, 3)
+  stockAvant        Decimal           @map("stock_avant") @db.Decimal(12, 3)
+  stockApres        Decimal           @map("stock_apres") @db.Decimal(12, 3)
+  /// Coût de revient unitaire au moment du mouvement (valeur = quantite × coût).
+  coutUnitaire      BigInt            @default(0) @map("cout_unitaire")
+  motif             StockReason?
+  /// Obligatoire quand motif = AUTRE.
+  precision         String?
+  refType           String?           @map("ref_type")
+  refId             String?           @map("ref_id") @db.Uuid
+  /// Mouvement que celui-ci annule (type ANNULATION_MOUVEMENT). Unique :
+  /// un mouvement ne s'annule qu'une fois.
+  annuleMouvementId String?           @unique @map("annule_mouvement_id") @db.Uuid
+  /// Fournisseur d'un retour, facultatif.
+  supplierId        String?           @map("supplier_id") @db.Uuid
+  userId            String            @map("user_id") @db.Uuid
+  deviceId          String?           @map("device_id") @db.Uuid
+  occurredAt        DateTime          @map("occurred_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+
+  product         Product        @relation(fields: [productId], references: [id])
+  annuleMouvement StockMovement? @relation("Annulation", fields: [annuleMouvementId], references: [id])
+  annulePar       StockMovement? @relation("Annulation")
+
+  @@index([boutiqueId, productId, occurredAt])
+  @@index([boutiqueId, occurredAt])
+  @@index([refType, refId])
+  @@map("stock_movements")
+}
+
+/// Cache du total des mouvements, mis à jour dans la même transaction.
+model ProductStock {
+  productId  String   @id @map("product_id") @db.Uuid
+  boutiqueId String   @map("boutique_id") @db.Uuid
+  quantite   Decimal  @default(0) @db.Decimal(12, 3)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([boutiqueId])
+  @@map("product_stock")
+}
+
+/// Session d'inventaire (STK-06). Validée : chaque écart devient un
+/// mouvement INVENTAIRE, et la session ne change plus.
+model Inventory {
+  id          String          @id @db.Uuid
+  boutiqueId  String          @map("boutique_id") @db.Uuid
+  /// INV-003
+  numero      String
+  statut      InventoryStatus @default(EN_COURS)
+  note        String?
+  creeParId   String          @map("cree_par_id") @db.Uuid
+  valideParId String?         @map("valide_par_id") @db.Uuid
+  valideLe    DateTime?       @map("valide_le")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  boutique Boutique        @relation(fields: [boutiqueId], references: [id])
+  items    InventoryItem[]
+
+  @@unique([boutiqueId, numero])
+  @@index([boutiqueId, statut])
+  @@map("inventories")
+}
+
+model InventoryItem {
+  id                String   @id @db.Uuid
+  inventoryId       String   @map("inventory_id") @db.Uuid
+  productId         String   @map("product_id") @db.Uuid
+  /// Stock connu au moment de la validation (figé à ce moment-là).
+  quantiteTheorique Decimal? @map("quantite_theorique") @db.Decimal(12, 3)
+  quantiteComptee   Decimal  @map("quantite_comptee") @db.Decimal(12, 3)
+  ecart             Decimal? @db.Decimal(12, 3)
+  valeurEcart       BigInt?  @map("valeur_ecart")
+  compteLe          DateTime @default(now()) @map("compte_le")
+
+  inventory Inventory @relation(fields: [inventoryId], references: [id])
+  product   Product   @relation(fields: [productId], references: [id])
+
+  @@unique([inventoryId, productId])
+  @@map("inventory_items")
+}
+
+// ─── Ventes et clients ───────────────────────────────────────────────────────
+
+model Customer {
+  id           String   @id @db.Uuid
+  boutiqueId   String   @map("boutique_id") @db.Uuid
+  nom          String
+  telephone    String?
+  quartier     String?
+  adresse      String?
+  observations String?
+  actif        Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  boutique Boutique          @relation(fields: [boutiqueId], references: [id])
+  sales    Sale[]
+  payments CustomerPayment[]
+
+  @@index([boutiqueId, telephone])
+  @@map("customers")
+}
+
+model Sale {
+  id              String     @id @db.Uuid
+  boutiqueId      String     @map("boutique_id") @db.Uuid
+  /// `<code appareil>-<compteur>`, ex. A1-000042 (RG-18).
+  numero          String
+  deviceId        String?    @map("device_id") @db.Uuid
+  userId          String     @map("user_id") @db.Uuid
+  customerId      String?    @map("customer_id") @db.Uuid
+  statut          SaleStatus @default(VALIDEE)
+  sousTotal       BigInt     @map("sous_total")
+  remise          BigInt     @default(0)
+  total           BigInt
+  montantRegle    BigInt     @map("montant_regle")
+  monnaieRendue   BigInt     @default(0) @map("monnaie_rendue")
+  resteDu         BigInt     @default(0) @map("reste_du")
+  annuleeLe       DateTime?  @map("annulee_le")
+  annuleeParId    String?    @map("annulee_par_id") @db.Uuid
+  motifAnnulation String?    @map("motif_annulation")
+  occurredAt      DateTime   @map("occurred_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  boutique Boutique      @relation(fields: [boutiqueId], references: [id])
+  customer Customer?     @relation(fields: [customerId], references: [id])
+  items    SaleItem[]
+  payments SalePayment[]
+
+  @@unique([boutiqueId, numero])
+  @@index([boutiqueId, occurredAt])
+  @@map("sales")
+}
+
+/// Prix et coût figés au moment de la vente (RG-05). Une ligne peut être
+/// saisie au conditionnement : `quantite` est toujours en unité de base.
+model SaleItem {
+  id                     String  @id @db.Uuid
+  saleId                 String  @map("sale_id") @db.Uuid
+  productId              String  @map("product_id") @db.Uuid
+  packagingId            String? @map("packaging_id") @db.Uuid
+  nomProduit             String  @map("nom_produit")
+  /// « pièce », « Carton de 24 »…
+  libelleConditionnement String  @map("libelle_conditionnement")
+  /// Quantité dans l'unité choisie (1 carton).
+  quantiteSaisie         Decimal @map("quantite_saisie") @db.Decimal(12, 3)
+  /// Quantité en unité de base (24 pièces) : c'est elle qui sort du stock.
+  quantite               Decimal @db.Decimal(12, 3)
+  /// Prix de l'unité choisie (prix du carton).
+  prixUnitaireSaisi      BigInt  @map("prix_unitaire_saisi")
+  /// Coût de revient de l'unité de base au moment de la vente.
+  coutUnitaire           BigInt  @map("cout_unitaire")
+  totalLigne             BigInt  @map("total_ligne")
+
+  sale      Sale              @relation(fields: [saleId], references: [id])
+  product   Product           @relation(fields: [productId], references: [id])
+  packaging ProductPackaging? @relation(fields: [packagingId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
+  @@map("sale_items")
+}
+
+model SalePayment {
+  id        String        @id @db.Uuid
+  saleId    String        @map("sale_id") @db.Uuid
+  moyen     PaymentMethod
+  montant   BigInt
+  reference String?
+
+  sale Sale @relation(fields: [saleId], references: [id])
+
+  @@index([saleId])
+  @@map("sale_payments")
+}
+
+/// Remboursement d'une dette client.
+model CustomerPayment {
+  id         String        @id @db.Uuid
+  boutiqueId String        @map("boutique_id") @db.Uuid
+  customerId String        @map("customer_id") @db.Uuid
+  montant    BigInt
+  moyen      PaymentMethod
+  reference  String?
+  userId     String        @map("user_id") @db.Uuid
+  deviceId   String?       @map("device_id") @db.Uuid
+  occurredAt DateTime      @map("occurred_at")
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@index([boutiqueId, customerId])
+  @@map("customer_payments")
+}
+
+// ─── Achats, fournisseurs, dépenses ──────────────────────────────────────────
+
+model Supplier {
+  id         String   @id @db.Uuid
+  boutiqueId String   @map("boutique_id") @db.Uuid
+  nom        String
+  contact    String?
+  telephone  String?
+  quartier   String?
+  adresse    String?
+  email      String?
+  actif      Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  boutique  Boutique          @relation(fields: [boutiqueId], references: [id])
+  products  Product[]
+  purchases Purchase[]
+  payments  SupplierPayment[]
+
+  @@index([boutiqueId])
+  @@map("suppliers")
+}
+
+model Purchase {
+  id               String          @id @db.Uuid
+  boutiqueId       String          @map("boutique_id") @db.Uuid
+  /// ACH-0012
+  numero           String
+  /// Facultatif partout (RG-23) : fiche, nom libre ou rien.
+  supplierId       String?         @map("supplier_id") @db.Uuid
+  fournisseurLibre String?         @map("fournisseur_libre")
+  date             DateTime        @db.Date
+  /// Valeur de la marchandise commandée (sans les frais de réception).
+  totalMarchandise BigInt          @map("total_marchandise")
+  statutReception  ReceptionStatus @default(EN_ATTENTE) @map("statut_reception")
+  notes            String?
+  userId           String          @map("user_id") @db.Uuid
+  deviceId         String?         @map("device_id") @db.Uuid
+  occurredAt       DateTime        @map("occurred_at")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  boutique   Boutique            @relation(fields: [boutiqueId], references: [id])
+  supplier   Supplier?           @relation(fields: [supplierId], references: [id])
+  items      PurchaseItem[]
+  receptions PurchaseReception[]
+  payments   SupplierPayment[]
+
+  @@unique([boutiqueId, numero])
+  @@index([boutiqueId, date])
+  @@map("purchases")
+}
+
+/// Une ligne se saisit dans un conditionnement (RG-13) :
+/// quantite = nbConditionnements × quantiteBaseParCond, en unité de base.
+model PurchaseItem {
+  id                  String  @id @db.Uuid
+  purchaseId          String  @map("purchase_id") @db.Uuid
+  productId           String  @map("product_id") @db.Uuid
+  packagingId         String? @map("packaging_id") @db.Uuid
+  nbConditionnements  Decimal @map("nb_conditionnements") @db.Decimal(12, 3)
+  /// Copié du conditionnement au moment de l'achat (1 pour l'unité de base).
+  quantiteBaseParCond Decimal @map("quantite_base_par_cond") @db.Decimal(12, 3)
+  quantite            Decimal @db.Decimal(12, 3)
+  /// ≤ quantite (RG-14) ; mis à jour à chaque réception.
+  quantiteRecue       Decimal @default(0) @map("quantite_recue") @db.Decimal(12, 3)
+  coutTotal           BigInt  @map("cout_total")
+  /// Coût par unité de base, hors frais.
+  coutUnitaire        BigInt  @map("cout_unitaire")
+
+  purchase       Purchase                @relation(fields: [purchaseId], references: [id])
+  product        Product                 @relation(fields: [productId], references: [id])
+  packaging      ProductPackaging?       @relation(fields: [packagingId], references: [id])
+  receptionItems PurchaseReceptionItem[]
+
+  @@index([purchaseId])
+  @@map("purchase_items")
+}
+
+/// Une réception, totale ou partielle (ACH-03). Ses frais sont répartis sur
+/// ses lignes au prorata de leur valeur (RG-22).
+model PurchaseReception {
+  id         String   @id @db.Uuid
+  boutiqueId String   @map("boutique_id") @db.Uuid
+  purchaseId String   @map("purchase_id") @db.Uuid
+  date       DateTime @db.Date
+  frais      BigInt   @default(0)
+  userId     String   @map("user_id") @db.Uuid
+  deviceId   String?  @map("device_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  purchase Purchase                @relation(fields: [purchaseId], references: [id])
+  items    PurchaseReceptionItem[]
+
+  @@index([boutiqueId, purchaseId])
+  @@map("purchase_receptions")
+}
+
+/// Chaque ligne crée un mouvement RECEPTION.
+model PurchaseReceptionItem {
+  id                  String    @id @db.Uuid
+  receptionId         String    @map("reception_id") @db.Uuid
+  purchaseItemId      String    @map("purchase_item_id") @db.Uuid
+  productId           String    @map("product_id") @db.Uuid
+  /// En unité de base.
+  quantite            Decimal   @db.Decimal(12, 3)
+  datePeremption      DateTime? @map("date_peremption") @db.Date
+  /// coutUnitaire de la ligne d'achat + part des frais.
+  coutRevientUnitaire BigInt    @map("cout_revient_unitaire")
+
+  reception    PurchaseReception @relation(fields: [receptionId], references: [id])
+  purchaseItem PurchaseItem      @relation(fields: [purchaseItemId], references: [id])
+  product      Product           @relation(fields: [productId], references: [id])
+
+  @@index([receptionId])
+  @@index([productId, datePeremption])
+  @@map("purchase_reception_items")
+}
+
+/// Inclut le paiement fait au moment de l'achat.
+model SupplierPayment {
+  id         String        @id @db.Uuid
+  boutiqueId String        @map("boutique_id") @db.Uuid
+  supplierId String?       @map("supplier_id") @db.Uuid
+  purchaseId String?       @map("purchase_id") @db.Uuid
+  montant    BigInt
+  moyen      PaymentMethod
+  userId     String        @map("user_id") @db.Uuid
+  deviceId   String?       @map("device_id") @db.Uuid
+  occurredAt DateTime      @map("occurred_at")
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  supplier Supplier? @relation(fields: [supplierId], references: [id])
+  purchase Purchase? @relation(fields: [purchaseId], references: [id])
+
+  @@index([boutiqueId, supplierId])
+  @@map("supplier_payments")
+}
+
+/// 8 catégories créées avec la boutique ; l'admin en ajoute ou en désactive.
+model ExpenseCategory {
+  id         String   @id @db.Uuid
+  boutiqueId String   @map("boutique_id") @db.Uuid
+  nom        String
+  actif      Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  boutique Boutique  @relation(fields: [boutiqueId], references: [id])
+  expenses Expense[]
+
+  @@unique([boutiqueId, nom])
+  @@map("expense_categories")
+}
+
+/// Annulée, jamais supprimée (RG-03).
+model Expense {
+  id              String        @id @db.Uuid
+  boutiqueId      String        @map("boutique_id") @db.Uuid
+  categoryId      String        @map("category_id") @db.Uuid
+  montant         BigInt
+  moyen           PaymentMethod
+  date            DateTime      @db.Date
+  description     String?
+  annuleeLe       DateTime?     @map("annulee_le")
+  annuleeParId    String?       @map("annulee_par_id") @db.Uuid
+  motifAnnulation String?       @map("motif_annulation")
+  userId          String        @map("user_id") @db.Uuid
+  deviceId        String?       @map("device_id") @db.Uuid
+  occurredAt      DateTime      @map("occurred_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  boutique Boutique        @relation(fields: [boutiqueId], references: [id])
+  category ExpenseCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([boutiqueId, date])
+  @@map("expenses")
+}
+
+// ─── Synchronisation et contrôle ─────────────────────────────────────────────
+
+/// Journal des opérations reçues. `opId` unique = idempotence (SYN-02).
+model SyncOperation {
+  opId       String              @id @map("op_id") @db.Uuid
+  boutiqueId String              @map("boutique_id") @db.Uuid
+  deviceId   String              @map("device_id") @db.Uuid
+  userId     String              @map("user_id") @db.Uuid
+  type       String
+  entityId   String              @map("entity_id") @db.Uuid
+  payload    Json
+  statut     SyncOperationStatus
+  erreur     String?
+  resultat   Json?
+  recuAt     DateTime            @default(now()) @map("recu_at")
+
+  @@index([boutiqueId, deviceId])
+  @@map("sync_operations")
+}
+
+/// Ventes et paiements « à vérifier » (SYN-07, SYN-12 à SYN-14).
+model Anomaly {
+  id          String      @id @default(uuid()) @db.Uuid
+  boutiqueId  String      @map("boutique_id") @db.Uuid
+  type        AnomalyType
+  entityType  String      @map("entity_type")
+  entityId    String      @map("entity_id") @db.Uuid
+  message     String
+  resolu      Boolean     @default(false)
+  resoluParId String?     @map("resolu_par_id") @db.Uuid
+  resoluLe    DateTime?   @map("resolu_le")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  @@index([boutiqueId, resolu])
+  @@map("anomalies")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  boutiqueId String   @map("boutique_id") @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  deviceId   String?  @map("device_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  avant      Json?
+  apres      Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([boutiqueId, createdAt])
+  @@map("audit_logs")
+}

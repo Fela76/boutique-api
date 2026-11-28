@@ -1,0 +1,242 @@
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { User } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { permissionsOf } from '../../common/access/permission-catalog';
+import { AppException } from '../../common/errors/app-exception';
+import { ErrorCode } from '../../common/errors/error-code';
+import type { AuthenticatedUser } from '../../types/auth';
+import type { AuthResponseDto, SessionUserDto } from './dto/auth-response.dto';
+import type { ChangePasswordDto } from './dto/change-password.dto';
+import type { LoginDto } from './dto/login.dto';
+import { PasswordHasher } from './password-hasher';
+import {
+  AUTH_REPOSITORY,
+  type IAuthRepository,
+} from './repositories/auth-repository.interface';
+import { TokenService } from './token.service';
+
+/** Après 5 échecs, le compte est bloqué 10 minutes (CPT-02). */
+export const MAX_FAILED_LOGINS = 5;
+export const LOCK_DURATION_MS = 10 * 60 * 1000;
+
+const INVALID_CREDENTIALS = 'Identifiant ou mot de passe incorrect.';
+const SESSION_EXPIRED = 'Session expirée. Reconnectez-vous.';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    @Inject(AUTH_REPOSITORY) private readonly repository: IAuthRepository,
+    private readonly hasher: PasswordHasher,
+    private readonly tokens: TokenService,
+  ) {}
+
+  async login(dto: LoginDto, now: Date = new Date()): Promise<AuthResponseDto> {
+    const user = await this.repository.findUserByIdentifiant(dto.identifiant);
+    if (user === null || !user.actif) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+    this.assertNotLocked(user, now);
+
+    const valid = await this.hasher.verify(dto.motDePasse, user.passwordHash);
+    if (!valid) {
+      await this.registerFailure(user, now);
+    }
+    if (user.echecsConnexion > 0 || user.bloqueJusqua !== null) {
+      await this.repository.resetFailedLogins(user.id);
+    }
+
+    const deviceId = dto.deviceId ?? null;
+    if (deviceId !== null) {
+      const device = await this.repository.findActiveDevice(
+        deviceId,
+        user.boutiqueId,
+      );
+      if (device === null) {
+        throw new AppException({
+          code: ErrorCode.DEVICE_NOT_REGISTERED,
+          status: HttpStatus.FORBIDDEN,
+          message: "Cet appareil n'est pas enregistré pour la boutique.",
+        });
+      }
+    }
+    return this.openSession(user, deviceId, now);
+  }
+
+  /**
+   * Rotation : chaque renouvellement remplace le jeton. Un ancien jeton déjà
+   * utilisé qui revient est le signe d'un vol : la session est révoquée.
+   */
+  async refresh(
+    refreshToken: string,
+    now: Date = new Date(),
+  ): Promise<AuthResponseDto> {
+    const sessionId = this.tokens.sessionIdOf(refreshToken);
+    const session =
+      sessionId === null ? null : await this.repository.findSession(sessionId);
+    if (
+      session === null ||
+      session.revoqueAt !== null ||
+      session.expireAt <= now
+    ) {
+      throw new UnauthorizedException(SESSION_EXPIRED);
+    }
+    if (!this.tokens.matches(refreshToken, session.refreshHash)) {
+      await this.repository.revokeSession(session.id);
+      throw new UnauthorizedException(SESSION_EXPIRED);
+    }
+
+    const user = await this.repository.findUserById(session.userId);
+    if (user === null || !user.actif) {
+      await this.repository.revokeSession(session.id);
+      throw new UnauthorizedException(SESSION_EXPIRED);
+    }
+
+    const nextToken = this.tokens.createRefreshToken(session.id);
+    const expireAt = this.tokens.refreshExpiry(now);
+    const rotated = await this.repository.rotateSession(
+      session.id,
+      session.refreshHash,
+      this.tokens.hashRefreshToken(nextToken),
+      expireAt,
+    );
+    if (!rotated) {
+      throw new UnauthorizedException(SESSION_EXPIRED);
+    }
+    return this.buildResponse(
+      user,
+      session.id,
+      session.deviceId,
+      nextToken,
+      expireAt,
+    );
+  }
+
+  async logout(current: AuthenticatedUser): Promise<void> {
+    await this.repository.revokeSession(current.sessionId);
+  }
+
+  /** Change le mot de passe, ferme toutes les sessions et en ouvre une neuve. */
+  async changePassword(
+    current: AuthenticatedUser,
+    dto: ChangePasswordDto,
+  ): Promise<AuthResponseDto> {
+    const user = await this.requireActiveUser(current.userId);
+    const valid = await this.hasher.verify(
+      dto.motDePasseActuel,
+      user.passwordHash,
+    );
+    if (!valid) {
+      throw new UnauthorizedException('Mot de passe actuel incorrect.');
+    }
+    const passwordHash = await this.hasher.hash(dto.nouveauMotDePasse);
+    await this.repository.updatePassword(user.id, passwordHash);
+    await this.repository.revokeAllSessions(user.id);
+    return this.openSession(
+      { ...user, passwordHash, doitChangerMdp: false },
+      current.deviceId,
+    );
+  }
+
+  async me(current: AuthenticatedUser): Promise<SessionUserDto> {
+    const user = await this.requireActiveUser(current.userId);
+    return toSessionUser(user, current.deviceId);
+  }
+
+  private assertNotLocked(user: User, now: Date): void {
+    if (user.bloqueJusqua !== null && user.bloqueJusqua > now) {
+      const retryAfter = Math.ceil(
+        (user.bloqueJusqua.getTime() - now.getTime()) / 1000,
+      );
+      throw new AppException({
+        code: ErrorCode.LOGIN_TEMPORARILY_LOCKED,
+        status: HttpStatus.TOO_MANY_REQUESTS,
+        message: `Trop d'essais. Réessayez dans ${Math.ceil(retryAfter / 60)} minute(s).`,
+        details: { retryAfter },
+      });
+    }
+  }
+
+  private async registerFailure(user: User, now: Date): Promise<never> {
+    const echecs = user.echecsConnexion + 1;
+    if (echecs >= MAX_FAILED_LOGINS) {
+      const bloqueJusqua = new Date(now.getTime() + LOCK_DURATION_MS);
+      await this.repository.recordFailedLogin(user.id, 0, bloqueJusqua);
+      this.assertNotLocked({ ...user, bloqueJusqua }, now);
+    }
+    await this.repository.recordFailedLogin(user.id, echecs, null);
+    throw new UnauthorizedException(INVALID_CREDENTIALS);
+  }
+
+  private async requireActiveUser(userId: string): Promise<User> {
+    const user = await this.repository.findUserById(userId);
+    if (user === null || !user.actif) {
+      throw new UnauthorizedException(SESSION_EXPIRED);
+    }
+    return user;
+  }
+
+  private async openSession(
+    user: User,
+    deviceId: string | null,
+    now: Date = new Date(),
+  ): Promise<AuthResponseDto> {
+    const sessionId = randomUUID();
+    const refreshToken = this.tokens.createRefreshToken(sessionId);
+    const expireAt = this.tokens.refreshExpiry(now);
+    await this.repository.createSession({
+      id: sessionId,
+      userId: user.id,
+      deviceId,
+      refreshHash: this.tokens.hashRefreshToken(refreshToken),
+      expireAt,
+    });
+    return this.buildResponse(
+      user,
+      sessionId,
+      deviceId,
+      refreshToken,
+      expireAt,
+    );
+  }
+
+  private async buildResponse(
+    user: User,
+    sessionId: string,
+    deviceId: string | null,
+    refreshToken: string,
+    expireAt: Date,
+  ): Promise<AuthResponseDto> {
+    const accessToken = await this.tokens.signAccessToken({
+      sub: user.id,
+      sid: sessionId,
+      bid: user.boutiqueId,
+      role: user.role,
+      did: deviceId,
+      pwc: user.doitChangerMdp,
+    });
+    return {
+      accessToken,
+      accessTokenExpiresIn: this.tokens.accessTtlSeconds,
+      refreshToken,
+      refreshTokenExpiresAt: expireAt.toISOString(),
+      user: toSessionUser(user, deviceId),
+    };
+  }
+}
+
+function toSessionUser(user: User, deviceId: string | null): SessionUserDto {
+  return {
+    id: user.id,
+    nom: user.nom,
+    role: user.role,
+    boutiqueId: user.boutiqueId,
+    deviceId,
+    mustChangePassword: user.doitChangerMdp,
+    permissions: permissionsOf(user.role),
+  };
+}
