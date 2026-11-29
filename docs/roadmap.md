@@ -51,7 +51,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Liste paginée : recherche (nom, code), filtres (catégorie, état du stock, fournisseur dont « sans fournisseur », actif), tri.
   - Unité décimale ou non : `DECIMAL_NOT_ALLOWED` (RG-17).
 
-- [ ] **C-04 — Conditionnements** · API
+- [x] **C-04 — Conditionnements** · API
   - `PUT /products/:id/packagings` (remplace la liste) ; quantité entière > 1 (`PACKAGING_INVALID_QUANTITY`), nom unique par produit, code-barres unique (RG-15, RG-21). Utiliser `products/packaging.ts`.
 
 - [ ] **C-05 — Écrans produits** · Web
