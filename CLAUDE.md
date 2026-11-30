@@ -7,7 +7,7 @@ API NestJS de **Boutik**, application de gestion d'une boutique générale en Gu
 | But                                    | Commande                                                                    |
 | -------------------------------------- | --------------------------------------------------------------------------- |
 | Tout vérifier (types, lint, tests)     | `npm run check`                                                             |
-| Lancer en développement                | `npm run start:dev` (port 3000, Swagger sur `/api/docs`)                    |
+| Lancer en développement                | `npm run start:dev` (port 3010, Swagger sur `/api/docs`)                    |
 | Tests e2e (PostgreSQL local Docker)    | `docker compose -f docker-compose.dev.yml up -d` puis `npm run test:e2e`    |
 | Après un changement de `schema.prisma` | `npx prisma format && npx prisma generate`, puis migration (demander avant) |
 | Contrat pour le web                    | `npm run openapi:export` → copier `openapi.json` dans `boutique-web`        |
