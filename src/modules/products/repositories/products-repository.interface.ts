@@ -67,6 +67,8 @@ export interface ProductChanges {
   seuilAlerte?: number;
   datePeremption?: Date | null;
   codeBarres?: string | null;
+  /** Faux dès qu'un code saisi à la main remplace un code interne. */
+  codeInterne?: boolean;
   actif?: boolean;
 }
 
@@ -114,6 +116,14 @@ export interface IProductsRepository {
     userId: string,
     data: NewProduct,
   ): Promise<ProductRow>;
+  /**
+   * Donne au produit un code interne EAN-13 (PRD-03, RG-16), le premier libre de la
+   * boutique. Deux demandes en même temps ne reçoivent jamais le même code.
+   */
+  assignInternalCode(
+    id: string,
+    boutiqueId: string,
+  ): Promise<ProductRow | null>;
   /** Met à jour ; avec `recordPrice`, ajoute une ligne à l'historique des prix. */
   update(
     id: string,

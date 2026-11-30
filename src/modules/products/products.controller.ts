@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -93,6 +94,25 @@ export class ProductsController {
     @Body() dto: CreateProductDto,
   ): Promise<ProductResponseDto> {
     return this.products.create(user, dto);
+  }
+
+  @Post(':id/internal-code')
+  @HttpCode(200)
+  @RequirePermission('products.write')
+  @ApiOkResponse({
+    type: ProductResponseDto,
+    description:
+      'Donne au produit un code EAN-13 interne (préfixe 2, clé de contrôle valide, unique dans la boutique).',
+  })
+  @ApiNotFoundResponse({ description: 'Produit introuvable.' })
+  @ApiConflictResponse({
+    description: 'Le produit a déjà un code-barres : il n’est jamais écrasé.',
+  })
+  generateInternalCode(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProductResponseDto> {
+    return this.products.generateInternalCode(user, id);
   }
 
   @Patch(':id')

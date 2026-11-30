@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { internalEan13 } from '../ean13';
 import type { StockState } from '../../stock/stock-rules';
 import type {
   IProductsRepository,
@@ -260,6 +261,46 @@ export class PrismaProductsRepository implements IProductsRepository {
           },
         });
       }
+      return toRow(updated);
+    });
+  }
+
+  assignInternalCode(
+    id: string,
+    boutiqueId: string,
+  ): Promise<ProductRow | null> {
+    return this.prisma.$transaction(async (tx) => {
+      // Un verrou par boutique : le calcul du prochain numéro et l'écriture sont indivisibles.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${boutiqueId}))`;
+      // Le plus grand numéro déjà pris, produits et conditionnements, même désactivés :
+      // un code interne n'est jamais réattribué.
+      const rows = await tx.$queryRaw<{ max: number | null }[]>`
+        SELECT max(sequence)::int AS max FROM (
+          SELECT substring("code_barres" from 4 for 9)::bigint AS sequence
+          FROM "products"
+          WHERE "boutique_id" = ${boutiqueId}::uuid AND "code_barres" ~ '^200[0-9]{10}$'
+          UNION ALL
+          SELECT substring("code_barres" from 4 for 9)::bigint
+          FROM "product_packagings"
+          WHERE "boutique_id" = ${boutiqueId}::uuid AND "code_barres" ~ '^200[0-9]{10}$'
+        ) taken
+      `;
+      const code = internalEan13((rows[0]?.max ?? 0) + 1, 0);
+      const { count } = await tx.product.updateMany({
+        where: { id, boutiqueId },
+        data: {
+          codeBarres: code,
+          codeInterne: true,
+          version: { increment: 1 },
+        },
+      });
+      if (count !== 1) {
+        return null;
+      }
+      const updated = await tx.product.findFirstOrThrow({
+        where: { id, boutiqueId },
+        include: INCLUDE,
+      });
       return toRow(updated);
     });
   }

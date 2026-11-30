@@ -54,7 +54,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **C-04 — Conditionnements** · API
   - `PUT /products/:id/packagings` (remplace la liste) ; quantité entière > 1 (`PACKAGING_INVALID_QUANTITY`), nom unique par produit, code-barres unique (RG-15, RG-21). Utiliser `products/packaging.ts`.
 
-- [ ] **C-05 — Écrans produits** · Web
+- [x] **C-05 — Écrans produits** · Web
   - Composant de liste partagé : recherche, bouton Filtres avec badge, tri, « 8 sur 20 », « Voir plus », états vide et chargement. Il servira à toutes les listes.
   - Composant liste déroulante avec recherche et « + Créer » (unités, catégories ; fournisseurs en S-06).
   - Écrans Produits, Fiche produit (stock « 34 pcs = 2 cartons + 10 pcs » avec `lib/domain/packaging.ts`), Nouveau / Modifier le produit avec conditionnements.
