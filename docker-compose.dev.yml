@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: boutique
       POSTGRES_DB: boutique
     ports:
-      - '5432:5432'
+      - '5433:5432'
     volumes:
       - boutique-db:/var/lib/postgresql/data
     healthcheck:

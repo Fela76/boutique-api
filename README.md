@@ -18,7 +18,7 @@ docker compose -f docker-compose.dev.yml up -d   # PostgreSQL local
 npx prisma migrate dev --create-only --name init  # puis voir ci-dessous
 npx prisma migrate dev                       # crée la base
 npm run seed                                 # boutique, unités, catégories de dépenses, premier admin
-npm run start:dev                            # http://localhost:3000/api/docs
+npm run start:dev                            # http://localhost:3010/api/docs
 ```
 
 Pour travailler sur la branche `dev` de Neon plutôt qu'en local, mettre ses deux URL (poolée et directe) dans `DATABASE_URL` et `DIRECT_URL`.
