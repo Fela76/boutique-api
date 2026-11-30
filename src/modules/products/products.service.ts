@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpStatus,
   Inject,
   Injectable,
@@ -97,6 +98,31 @@ export class ProductsService {
           ? null
           : toScannedPackagingResponse(found.packaging),
     };
+  }
+
+  /**
+   * PRD-03 : un code EAN-13 interne (préfixe 2) pour un produit qui n'en a pas.
+   * Un produit qui a déjà un code le garde : on ne l'écrase jamais.
+   */
+  async generateInternalCode(
+    current: AuthenticatedUser,
+    id: string,
+  ): Promise<ProductResponseDto> {
+    const existing = await this.repository.findById(id, current.boutiqueId);
+    if (existing === null) {
+      throw new NotFoundException('Produit introuvable.');
+    }
+    if (existing.codeBarres !== null) {
+      throw new ConflictException('Ce produit a déjà un code-barres.');
+    }
+    const row = await this.repository.assignInternalCode(
+      id,
+      current.boutiqueId,
+    );
+    if (row === null) {
+      throw new NotFoundException('Produit introuvable.');
+    }
+    return toProductResponse(row, canReadCost(current));
   }
 
   async create(
@@ -313,7 +339,7 @@ function toChanges(
     ...(dto.datePeremption !== undefined
       ? { datePeremption: toDate(dto.datePeremption) }
       : {}),
-    ...(codeBarres !== undefined ? { codeBarres } : {}),
+    ...(codeBarres !== undefined ? { codeBarres, codeInterne: false } : {}),
     ...(dto.actif !== undefined ? { actif: dto.actif } : {}),
   };
 }

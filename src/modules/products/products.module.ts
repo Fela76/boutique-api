@@ -1,7 +1,13 @@
 import { Module } from '@nestjs/common';
+import { ProductsImportController } from './products-import.controller';
+import { ProductsImportService } from './products-import.service';
+import { ProductLabelsController } from './product-labels.controller';
+import { ProductLabelsService } from './product-labels.service';
 import { ProductPackagingsController } from './product-packagings.controller';
 import { ProductPackagingsService } from './product-packagings.service';
+import { IMPORT_REPOSITORY } from './repositories/import-repository.interface';
 import { PACKAGINGS_REPOSITORY } from './repositories/packagings-repository.interface';
+import { PrismaImportRepository } from './repositories/prisma-import.repository';
 import { PrismaPackagingsRepository } from './repositories/prisma-packagings.repository';
 import { PrismaProductsRepository } from './repositories/prisma-products.repository';
 import { PRODUCTS_REPOSITORY } from './repositories/products-repository.interface';
@@ -17,12 +23,20 @@ import { ProductsService } from './products.service';
  * que pour `products.read-cost`.
  */
 @Module({
-  controllers: [ProductsController, ProductPackagingsController],
+  controllers: [
+    ProductsImportController,
+    ProductsController,
+    ProductPackagingsController,
+    ProductLabelsController,
+  ],
   providers: [
     ProductsService,
     ProductPackagingsService,
+    ProductLabelsService,
+    ProductsImportService,
     { provide: PRODUCTS_REPOSITORY, useClass: PrismaProductsRepository },
     { provide: PACKAGINGS_REPOSITORY, useClass: PrismaPackagingsRepository },
+    { provide: IMPORT_REPOSITORY, useClass: PrismaImportRepository },
   ],
 })
 export class ProductsModule {}

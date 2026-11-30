@@ -1,8 +1,13 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import type { AuthenticatedUser } from '../../types/auth';
 import type { CreateProductDto, ListProductsQueryDto } from './dto/product.dto';
+import { internalEan13, isInternalEan13 } from './ean13';
 import { ProductsService } from './products.service';
 import type {
   IProductsRepository,
@@ -128,6 +133,15 @@ class InMemoryProductsRepository implements IProductsRepository {
       prixAchat: row.prixAchat,
       userId,
     });
+    return Promise.resolve(row);
+  }
+
+  assignInternalCode(id: string) {
+    const row = this.rows.find((r) => r.id === id);
+    if (row === undefined) return Promise.resolve(null);
+    const taken = this.rows.filter((r) => r.codeInterne).length;
+    row.codeBarres = internalEan13(taken + 1, 0);
+    row.codeInterne = true;
     return Promise.resolve(row);
   }
 
@@ -412,6 +426,55 @@ describe('ProductsService', () => {
       await expect(
         service.update(admin, 'nope', { actif: false }),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('code interne (PRD-03)', () => {
+    it('donne un EAN-13 interne valide à un produit sans code', async () => {
+      const row = repository.add({ nom: 'Riz en vrac' });
+
+      const product = await service.generateInternalCode(admin, row.id);
+
+      expect(product.codeInterne).toBe(true);
+      expect(product.codeBarres).not.toBeNull();
+      expect(isInternalEan13(product.codeBarres ?? '')).toBe(true);
+    });
+
+    it('donne des codes différents à deux produits', async () => {
+      const a = repository.add({ nom: 'A' });
+      const b = repository.add({ nom: 'B' });
+
+      const first = await service.generateInternalCode(admin, a.id);
+      const second = await service.generateInternalCode(admin, b.id);
+
+      expect(first.codeBarres).not.toBe(second.codeBarres);
+    });
+
+    it("n'écrase jamais un code existant", async () => {
+      const row = repository.add({ nom: 'Eau', codeBarres: '6001234567890' });
+
+      await expect(
+        service.generateInternalCode(admin, row.id),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(row.codeBarres).toBe('6001234567890');
+    });
+
+    it('renvoie « introuvable » pour un produit inconnu', async () => {
+      await expect(
+        service.generateInternalCode(admin, 'nope'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('un code saisi à la main remplace le code interne et lève le drapeau', async () => {
+      const row = repository.add({ nom: 'Riz' });
+      await service.generateInternalCode(admin, row.id);
+
+      const product = await service.update(admin, row.id, {
+        codeBarres: '6009876543210',
+      });
+
+      expect(product.codeBarres).toBe('6009876543210');
+      expect(product.codeInterne).toBe(false);
     });
   });
 
