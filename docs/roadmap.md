@@ -59,7 +59,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Composant liste déroulante avec recherche et « + Créer » (unités, catégories ; fournisseurs en S-06).
   - Écrans Produits, Fiche produit (stock « 34 pcs = 2 cartons + 10 pcs » avec `lib/domain/packaging.ts`), Nouveau / Modifier le produit avec conditionnements.
 
-- [ ] **C-06 — Codes internes, étiquettes, import** · API + Web
+- [x] **C-06 — Codes internes, étiquettes, import** · API + Web
   - Code EAN-13 interne (`products/ean13.ts`), `GET /products/:id/labels` (PDF A4), `POST /products/import` (CSV/Excel, lignes en erreur listées) — PRD-03, PRD-04, PRD-07.
 
 - [ ] **C-07 — Catalogue hors ligne et scan** · Web
