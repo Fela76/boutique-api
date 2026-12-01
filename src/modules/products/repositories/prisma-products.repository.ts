@@ -5,6 +5,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import { internalEan13 } from '../ean13';
 import type { StockState } from '../../stock/stock-rules';
 import type {
+  CatalogRow,
   IProductsRepository,
   NewProduct,
   ProductChanges,
@@ -112,6 +113,54 @@ export class PrismaProductsRepository implements IProductsRepository {
       this.prisma.product.count({ where }),
     ]);
     return { items: items.map(toRow), total };
+  }
+
+  async listCatalog(
+    boutiqueId: string,
+    page: { skip: number; take: number },
+  ): Promise<{ items: CatalogRow[]; total: number }> {
+    const where: Prisma.ProductWhereInput = { boutiqueId, actif: true };
+    const [products, total] = await this.prisma.$transaction([
+      // eslint-disable-next-line boutique/require-boutique-id-filter -- `where` construit plus haut, il contient boutiqueId
+      this.prisma.product.findMany({
+        where,
+        orderBy: { id: 'asc' },
+        skip: page.skip,
+        take: page.take,
+        include: {
+          stock: { select: { quantite: true } },
+          packagings: {
+            where: { actif: true },
+            orderBy: { quantiteBase: 'asc' },
+          },
+        },
+      }),
+      // eslint-disable-next-line boutique/require-boutique-id-filter -- même `where`, avec boutiqueId
+      this.prisma.product.count({ where }),
+    ]);
+    return {
+      items: products.map((product) => ({
+        id: product.id,
+        nom: product.nom,
+        unitId: product.unitId,
+        categoryId: product.categoryId,
+        supplierId: product.supplierId,
+        prixVente: product.prixVente,
+        prixAchat: product.prixAchat,
+        coutRevient: product.coutRevient,
+        seuilAlerte: toNumber(product.seuilAlerte),
+        codeBarres: product.codeBarres,
+        stock: product.stock === null ? 0 : toNumber(product.stock.quantite),
+        packagings: product.packagings.map((packaging) => ({
+          id: packaging.id,
+          nom: packaging.nom,
+          quantiteBase: toNumber(packaging.quantiteBase),
+          prixVente: packaging.prixVente,
+          codeBarres: packaging.codeBarres,
+        })),
+      })),
+      total,
+    };
   }
 
   async findById(id: string, boutiqueId: string): Promise<ProductRow | null> {

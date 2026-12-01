@@ -7,6 +7,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { hasPermission } from '../../common/access/permission-catalog';
+import { toCatalogItem } from './catalog-mapper';
+import type { CatalogItemDto, CatalogQueryDto } from './dto/catalog.dto';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { PaginatedResult } from '../../common/pagination/paginated-result';
@@ -77,6 +79,27 @@ export class ProductsService {
       throw new NotFoundException('Produit introuvable.');
     }
     return toProductResponse(row, canReadCost(current));
+  }
+
+  /**
+   * Le catalogue actif, par pages de 500 : de quoi copier toute la boutique sur un
+   * appareil qui travaillera sans Internet (SYN-03). Sans `products.read-cost`, aucun coût.
+   */
+  async catalog(
+    current: AuthenticatedUser,
+    query: CatalogQueryDto,
+  ): Promise<PaginatedResult<CatalogItemDto>> {
+    const { items, total } = await this.repository.listCatalog(
+      current.boutiqueId,
+      { skip: query.skip, take: query.limit },
+    );
+    const showCost = canReadCost(current);
+    return new PaginatedResult({
+      items: items.map((row) => toCatalogItem(row, showCost)),
+      total,
+      page: query.page,
+      limit: query.limit,
+    });
   }
 
   /** Scan d'un code : celui du produit, ou celui d'un de ses conditionnements. */
