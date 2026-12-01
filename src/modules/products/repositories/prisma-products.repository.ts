@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { internalEan13 } from '../ean13';
 import type { StockState } from '../../stock/stock-rules';
+import { stockStateCondition } from '../../stock/stock-state-sql';
 import type {
   CatalogRow,
   IProductsRepository,
@@ -44,21 +45,6 @@ function toRow(product: ProductWithRelations): ProductRow {
     stock: product.stock === null ? 0 : toNumber(product.stock.quantite),
     createdAt: product.createdAt,
   };
-}
-
-/** Même règle que `stockState()` de `stock-rules.ts`, exprimée en SQL pour filtrer la liste. */
-function stockCondition(state: StockState): Prisma.Sql {
-  const quantite = Prisma.sql`COALESCE(s."quantite", 0)`;
-  switch (state) {
-    case 'NEGATIF':
-      return Prisma.sql`${quantite} < 0`;
-    case 'EPUISE':
-      return Prisma.sql`${quantite} = 0`;
-    case 'FAIBLE':
-      return Prisma.sql`${quantite} > 0 AND ${quantite} <= p."seuil_alerte"`;
-    case 'NORMAL':
-      return Prisma.sql`${quantite} > p."seuil_alerte"`;
-  }
 }
 
 @Injectable()
@@ -362,7 +348,7 @@ export class PrismaProductsRepository implements IProductsRepository {
       SELECT p."id"
       FROM "products" p
       LEFT JOIN "product_stock" s ON s."product_id" = p."id"
-      WHERE p."boutique_id" = ${boutiqueId}::uuid AND ${stockCondition(state)}
+      WHERE p."boutique_id" = ${boutiqueId}::uuid AND ${stockStateCondition(state)}
     `);
     return rows.map((row) => row.id);
   }
