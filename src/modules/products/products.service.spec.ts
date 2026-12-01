@@ -8,8 +8,10 @@ import { ErrorCode } from '../../common/errors/error-code';
 import type { AuthenticatedUser } from '../../types/auth';
 import type { CreateProductDto, ListProductsQueryDto } from './dto/product.dto';
 import { internalEan13, isInternalEan13 } from './ean13';
+import type { CatalogQueryDto } from './dto/catalog.dto';
 import { ProductsService } from './products.service';
 import type {
+  CatalogRow,
   IProductsRepository,
   NewProduct,
   ProductChanges,
@@ -134,6 +136,29 @@ class InMemoryProductsRepository implements IProductsRepository {
       userId,
     });
     return Promise.resolve(row);
+  }
+
+  packagingsOf: Record<string, CatalogRow['packagings']> = {};
+
+  listCatalog(_boutiqueId: string, page: { skip: number; take: number }) {
+    const active = this.rows.filter((row) => row.actif);
+    const items: CatalogRow[] = active
+      .slice(page.skip, page.skip + page.take)
+      .map((row) => ({
+        id: row.id,
+        nom: row.nom,
+        unitId: row.unit.id,
+        categoryId: row.category?.id ?? null,
+        supplierId: row.supplierId,
+        prixVente: row.prixVente,
+        prixAchat: row.prixAchat,
+        coutRevient: row.coutRevient,
+        seuilAlerte: row.seuilAlerte,
+        codeBarres: row.codeBarres,
+        stock: row.stock,
+        packagings: this.packagingsOf[row.id] ?? [],
+      }));
+    return Promise.resolve({ items, total: active.length });
   }
 
   assignInternalCode(id: string) {
@@ -475,6 +500,97 @@ describe('ProductsService', () => {
 
       expect(product.codeBarres).toBe('6009876543210');
       expect(product.codeInterne).toBe(false);
+    });
+  });
+
+  describe('catalogue pour l’appareil (SYN-03)', () => {
+    const query = (page = 1, limit = 500) =>
+      ({ page, limit, skip: (page - 1) * limit }) as CatalogQueryDto;
+
+    it('renvoie les produits actifs avec leurs conditionnements et leur stock', async () => {
+      const riz = repository.add({
+        nom: 'Riz 25 kg',
+        stock: 40,
+        codeBarres: '600',
+      });
+      repository.add({ nom: 'Ancien', actif: false });
+      repository.packagingsOf[riz.id] = [
+        {
+          id: 'k1',
+          nom: 'Sac',
+          quantiteBase: 25,
+          prixVente: 250000n,
+          codeBarres: '601',
+        },
+      ];
+
+      const result = await service.catalog(admin, query());
+
+      expect(result.total).toBe(1);
+      expect(result.items).toEqual([
+        expect.objectContaining({
+          id: riz.id,
+          nom: 'Riz 25 kg',
+          stock: 40,
+          codeBarres: '600',
+          prixVente: 1000,
+          conditionnements: [
+            {
+              id: 'k1',
+              nom: 'Sac',
+              quantiteBase: 25,
+              prixVente: 250000,
+              codeBarres: '601',
+            },
+          ],
+        }),
+      ]);
+    });
+
+    it("l'admin reçoit les coûts, le vendeur jamais : ils ne sont pas copiés sur son appareil (SYN-04)", async () => {
+      repository.add({ nom: 'Riz' });
+
+      const [forAdmin] = (await service.catalog(admin, query())).items;
+      const [forSeller] = (await service.catalog(vendeur, query())).items;
+
+      expect(forAdmin).toMatchObject({ prixAchat: 700, coutRevient: 650 });
+      expect(forSeller).not.toHaveProperty('prixAchat');
+      expect(forSeller).not.toHaveProperty('coutRevient');
+      expect(forSeller?.prixVente).toBe(1000);
+    });
+
+    it('un prix de gros absent reste null', async () => {
+      const eau = repository.add({ nom: 'Eau' });
+      repository.packagingsOf[eau.id] = [
+        {
+          id: 'k2',
+          nom: 'Pack',
+          quantiteBase: 6,
+          prixVente: null,
+          codeBarres: null,
+        },
+      ];
+
+      const [item] = (await service.catalog(admin, query())).items;
+
+      expect(item?.conditionnements[0]).toMatchObject({
+        prixVente: null,
+        codeBarres: null,
+      });
+    });
+
+    it('découpe en pages et garde le total', async () => {
+      for (let i = 1; i <= 5; i += 1) repository.add({ nom: `Produit ${i}` });
+
+      const second = await service.catalog(admin, query(2, 2));
+
+      expect(second.total).toBe(5);
+      expect(second.items.map((item) => item.nom)).toEqual([
+        'Produit 3',
+        'Produit 4',
+      ]);
+      expect(second.page).toBe(2);
+      expect(second.totalPages).toBe(3);
     });
   });
 

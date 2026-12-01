@@ -29,6 +29,7 @@ import {
   ScanResultDto,
   UpdateProductDto,
 } from './dto/product.dto';
+import { CatalogItemDto, CatalogQueryDto } from './dto/catalog.dto';
 import { ProductsService } from './products.service';
 
 const BARCODE_USED =
@@ -55,6 +56,22 @@ export class ProductsController {
     @Query() query: ListProductsQueryDto,
   ): Promise<PaginatedResult<ProductResponseDto>> {
     return this.products.list(user, query);
+  }
+
+  /** Déclarée avant `:id` : sinon « catalog » serait lu comme un identifiant. */
+  @Get('catalog')
+  @RequirePermission('products.read')
+  @ApiOkResponse({
+    type: CatalogItemDto,
+    isArray: true,
+    description:
+      'Le catalogue actif, 500 produits par page au plus, avec conditionnements et stock : de quoi le copier sur l’appareil pour travailler sans Internet. Sans `products.read-cost`, aucun coût (SYN-04).',
+  })
+  catalog(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: CatalogQueryDto,
+  ): Promise<PaginatedResult<CatalogItemDto>> {
+    return this.products.catalog(user, query);
   }
 
   /** Déclarée avant `:id` : sinon « by-barcode » serait lu comme un identifiant. */

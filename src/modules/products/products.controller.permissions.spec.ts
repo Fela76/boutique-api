@@ -15,6 +15,7 @@ describe('ProductsController — permissions', () => {
     expect(permissionOf('list')).toBe('products.read');
     expect(permissionOf('get')).toBe('products.read');
     expect(permissionOf('findByBarcode')).toBe('products.read');
+    expect(permissionOf('catalog')).toBe('products.read');
   });
 
   it("l'écriture exige products.write", () => {

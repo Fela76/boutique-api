@@ -32,6 +32,28 @@ export interface ScannedPackaging {
   prixVente: bigint | null;
 }
 
+/** Un produit actif, avec ses conditionnements actifs et son stock : de quoi le copier sur un appareil. */
+export interface CatalogRow {
+  id: string;
+  nom: string;
+  unitId: string;
+  categoryId: string | null;
+  supplierId: string | null;
+  prixVente: bigint;
+  prixAchat: bigint;
+  coutRevient: bigint;
+  seuilAlerte: number;
+  codeBarres: string | null;
+  stock: number;
+  packagings: {
+    id: string;
+    nom: string;
+    quantiteBase: number;
+    prixVente: bigint | null;
+    codeBarres: string | null;
+  }[];
+}
+
 export interface ProductListFilters {
   search?: string;
   categoryId?: string;
@@ -79,6 +101,11 @@ export interface IProductsRepository {
     filters: ProductListFilters,
   ): Promise<{ items: ProductRow[]; total: number }>;
   findById(id: string, boutiqueId: string): Promise<ProductRow | null>;
+  /** Une page du catalogue actif, dans un ordre stable (par identifiant). */
+  listCatalog(
+    boutiqueId: string,
+    page: { skip: number; take: number },
+  ): Promise<{ items: CatalogRow[]; total: number }>;
   /** Produit actif trouvé par son code-barres ou par celui d'un de ses conditionnements. */
   findActiveByBarcode(
     boutiqueId: string,
