@@ -62,7 +62,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **C-06 — Codes internes, étiquettes, import** · API + Web
   - Code EAN-13 interne (`products/ean13.ts`), `GET /products/:id/labels` (PDF A4), `POST /products/import` (CSV/Excel, lignes en erreur listées) — PRD-03, PRD-04, PRD-07.
 
-- [ ] **C-07 — Catalogue hors ligne et scan** · Web
+- [x] **C-07 — Catalogue hors ligne et scan** · Web
   - Pull du catalogue dans Dexie (produits, conditionnements, unités, catégories), recherche locale < 300 ms sur 5 000 produits, lecteur USB/Bluetooth (mode clavier) et caméra.
   - Terminé quand : un produit ou son carton scanné est trouvé hors ligne.
 
