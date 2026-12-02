@@ -206,6 +206,7 @@ describe('StockService.summary', () => {
       produits: 14,
       etats: { normal: 9, faible: 3, epuise: 1, negatif: 1 },
       bientotPerimes: 1,
+      aCommander: 5,
       parCategorie: [
         { categoryId: 'c1', nom: 'Hygiène', produits: 10, valeur: 500000 },
         {

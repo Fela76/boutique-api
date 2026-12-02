@@ -104,6 +104,7 @@ export class StockService {
         negatif: sum((row) => row.negatif),
       },
       bientotPerimes: sum((row) => row.bientotPerimes),
+      aCommander: sum((row) => row.faible + row.epuise + row.negatif),
       parCategorie: rows.map((row) => ({
         categoryId: row.categoryId,
         nom: row.categoryNom ?? SANS_CATEGORIE,

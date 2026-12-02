@@ -77,7 +77,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - `GET /stock/movements` (filtres produit, type, utilisateur, période ; pagination), `GET /stock/movements/:id`, `POST /stock/movements/:id/reverse` (RG-25 : `MOVEMENT_ALREADY_REVERSED`, `MOVEMENT_NOT_REVERSIBLE`) — STK-03, STK-07, STK-08.
   - Web : écrans Mouvements et Détail du mouvement.
 
-- [ ] **S-03 — Sorties et corrections** · API + Web
+- [x] **S-03 — Sorties et corrections** · API + Web
   - `POST /stock/exits`, `POST /stock/corrections` (quantité comptée → écart) ; motifs neutres et précision pour « Autre » (RG-24, `REASON_INVALID`) — STK-02, STK-05.
   - Web : écran Sortie hors vente (perte estimée en GNF) et correction depuis la fiche produit.
 

@@ -196,6 +196,12 @@ export class StockSummaryDto {
   @ApiProperty({ description: 'Produits en stock bientôt périmés.' })
   bientotPerimes!: number;
 
+  @ApiProperty({
+    description:
+      'Produits à commander : stock au seuil d’alerte ou en dessous (faible, épuisé ou négatif).',
+  })
+  aCommander!: number;
+
   @ApiProperty({ type: StockCategorySummaryDto, isArray: true })
   parCategorie!: StockCategorySummaryDto[];
 }
