@@ -11,6 +11,7 @@ import { SuppliersService } from './suppliers.service';
  */
 @Module({
   controllers: [SuppliersController],
+  exports: [SuppliersService],
   providers: [
     SuppliersService,
     { provide: SUPPLIERS_REPOSITORY, useClass: PrismaSuppliersRepository },
