@@ -77,7 +77,24 @@ export class SalesService {
   ) {}
 
   async get(current: AuthenticatedUser, id: string): Promise<SaleDto> {
-    const row = await this.repository.findById(id, current.boutiqueId);
+    return this.readable(
+      current,
+      await this.repository.findById(id, current.boutiqueId),
+    );
+  }
+
+  /** Ouvre une vente depuis le numéro de son reçu (QR code). */
+  async getByNumero(
+    current: AuthenticatedUser,
+    numero: string,
+  ): Promise<SaleDto> {
+    return this.readable(
+      current,
+      await this.repository.findByNumero(numero, current.boutiqueId),
+    );
+  }
+
+  private readable(current: AuthenticatedUser, row: SaleRow | null): SaleDto {
     if (row === null) {
       throw new NotFoundException('Vente introuvable.');
     }

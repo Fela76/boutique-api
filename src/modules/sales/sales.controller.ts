@@ -53,6 +53,22 @@ export class SalesController {
     return this.sales.create(user, dto);
   }
 
+  @Get('by-number/:numero')
+  @RequirePermission('sales.read-own')
+  @ApiOkResponse({
+    type: SaleDto,
+    description:
+      'La vente dont le reçu porte ce numéro (lu depuis le QR code). Mêmes droits que la lecture par identifiant.',
+  })
+  @ApiNotFoundResponse({ description: 'Aucune vente avec ce numéro.' })
+  @ApiForbiddenResponse({ description: 'Ce n’est pas la vente de ce vendeur.' })
+  getByNumero(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('numero') numero: string,
+  ): Promise<SaleDto> {
+    return this.sales.getByNumero(user, numero);
+  }
+
   @Get(':id')
   @RequirePermission('sales.read-own')
   @ApiOkResponse({

@@ -105,6 +105,10 @@ class FakeRepository implements ISalesRepository {
     );
   }
 
+  findByNumero() {
+    return Promise.resolve(this.stored);
+  }
+
   findProducts(_b: string, ids: string[]) {
     return Promise.resolve(
       [savon, riz, ancien].filter((p) => ids.includes(p.id)),
@@ -478,6 +482,27 @@ describe('SalesService.get', () => {
   it('une vente inconnue : 404', async () => {
     await expect(
       new SalesService(new FakeRepository()).get(vendeur, 'zz'),
+    ).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('SalesService.getByNumero (QR code du reçu)', () => {
+  it('retrouve la vente par son numéro, avec les mêmes droits', async () => {
+    const service = new SalesService(
+      new FakeRepository(sale({ userId: 'u3' })),
+    );
+
+    await expect(service.getByNumero(vendeur, 'W-000001')).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.getByNumero(admin, 'W-000001')).resolves.toMatchObject(
+      { numero: 'W-000001' },
+    );
+  });
+
+  it('un numéro inconnu : 404', async () => {
+    await expect(
+      new SalesService(new FakeRepository()).getByNumero(vendeur, 'W-999999'),
     ).rejects.toThrow(NotFoundException);
   });
 });
