@@ -81,7 +81,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - `POST /stock/exits`, `POST /stock/corrections` (quantité comptée → écart) ; motifs neutres et précision pour « Autre » (RG-24, `REASON_INVALID`) — STK-02, STK-05.
   - Web : écran Sortie hors vente (perte estimée en GNF) et correction depuis la fiche produit.
 
-- [ ] **S-04 — Écran Stock et « À commander »** · API + Web
+- [x] **S-04 — Écran Stock et « À commander »** · API + Web
   - `GET /stock/reorder` : sous le seuil, groupé par fournisseur principal, quantité proposée (`suggestedOrderQuantity`) — STK-01, STK-04, STK-09.
   - Web : écrans Stock (valeur, par catégorie, raccourcis) et À commander.
 
