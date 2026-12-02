@@ -89,7 +89,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Module `inventories` (STK-06) : une session en cours à la fois (`INVENTORY_ALREADY_OPEN`), comptages, validation qui fige le théorique et crée les mouvements INVENTAIRE, abandon ; `INVENTORY_CLOSED` après.
   - Web : liste des inventaires et session (recherche ou scan, quantité comptée, écarts, Valider).
 
-- [ ] **S-06 — Fournisseurs** · API + Web
+- [x] **S-06 — Fournisseurs** · API + Web
   - Module `suppliers` (FRN-01, FRN-02) : liste avec dette, fiche, création, modification, désactivation.
   - Web : écrans Fournisseurs, Fiche, Nouveau ; brancher la liste déroulante fournisseur du formulaire produit.
 
