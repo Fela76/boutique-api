@@ -73,7 +73,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - `GET /stock` (états avec `stock/stock-rules.ts`), `GET /stock/summary` (valeur totale et par catégorie).
   - Terminé quand : test e2e de deux mouvements concurrents sur le même produit sans perte.
 
-- [ ] **S-02 — Mouvements** · API + Web
+- [x] **S-02 — Mouvements** · API + Web
   - `GET /stock/movements` (filtres produit, type, utilisateur, période ; pagination), `GET /stock/movements/:id`, `POST /stock/movements/:id/reverse` (RG-25 : `MOVEMENT_ALREADY_REVERSED`, `MOVEMENT_NOT_REVERSIBLE`) — STK-03, STK-07, STK-08.
   - Web : écrans Mouvements et Détail du mouvement.
 
