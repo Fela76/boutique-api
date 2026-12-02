@@ -85,7 +85,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - `GET /stock/reorder` : sous le seuil, groupé par fournisseur principal, quantité proposée (`suggestedOrderQuantity`) — STK-01, STK-04, STK-09.
   - Web : écrans Stock (valeur, par catégorie, raccourcis) et À commander.
 
-- [ ] **S-05 — Inventaires** · API + Web
+- [x] **S-05 — Inventaires** · API + Web
   - Module `inventories` (STK-06) : une session en cours à la fois (`INVENTORY_ALREADY_OPEN`), comptages, validation qui fige le théorique et crée les mouvements INVENTAIRE, abandon ; `INVENTORY_CLOSED` après.
   - Web : liste des inventaires et session (recherche ou scan, quantité comptée, écarts, Valider).
 
