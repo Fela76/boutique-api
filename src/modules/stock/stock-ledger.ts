@@ -41,6 +41,18 @@ export interface MovementRecord {
   coutUnitaire: bigint;
 }
 
+/** Ce que l'appelant donne pour une correction : la quantité comptée, pas l'écart. */
+export type CountInput = Omit<MovementInput, 'quantite' | 'type'> & {
+  quantiteComptee: number;
+};
+
+export interface CountRecord {
+  /** Absent quand le comptage est égal au stock : rien à corriger. */
+  movement: MovementRecord | null;
+  stockAvant: number;
+  coutUnitaire: bigint;
+}
+
 const MILLI = 1000;
 
 /** Quantité → millièmes entiers, pour additionner sans erreur d'arrondi. */
@@ -66,6 +78,20 @@ export function assertQuantity(quantite: number): void {
   }
 }
 
+/** Une quantité comptée : zéro permis, jamais négative, trois décimales au plus. */
+export function assertCounted(quantite: number): void {
+  const milli = toMilli(quantite);
+  if (
+    !Number.isFinite(quantite) ||
+    milli < 0 ||
+    Math.abs(milli - quantite * MILLI) > 1e-6
+  ) {
+    throw new UnprocessableEntityException(
+      'La quantité comptée ne peut pas être négative, avec trois décimales au plus.',
+    );
+  }
+}
+
 /**
  * Seul écrivain de `stock_movements` (RG-02, ADR 0004).
  *
@@ -82,6 +108,39 @@ export function assertQuantity(quantite: number): void {
 export class StockLedger {
   async record(tx: StockTx, input: MovementInput): Promise<MovementRecord> {
     assertQuantity(input.quantite);
+    const coutRevient = await this.findCost(tx, input);
+    const avant = await this.lockStock(tx, input.boutiqueId, input.productId);
+    return this.write(tx, input, coutRevient, avant, toMilli(input.quantite));
+  }
+
+  /**
+   * Correction de stock (STK-02) : l'appelant donne la quantité comptée, le
+   * grand livre calcule l'écart sous verrou, avec le stock réel du moment.
+   * Écart nul : aucun mouvement n'est écrit.
+   */
+  async recordCount(tx: StockTx, input: CountInput): Promise<CountRecord> {
+    assertCounted(input.quantiteComptee);
+    const coutRevient = await this.findCost(tx, input);
+    const avant = await this.lockStock(tx, input.boutiqueId, input.productId);
+    const coutUnitaire = input.coutUnitaire ?? coutRevient;
+    const ecart = toMilli(input.quantiteComptee) - avant;
+    if (ecart === 0) {
+      return { movement: null, stockAvant: fromMilli(avant), coutUnitaire };
+    }
+    const movement = await this.write(
+      tx,
+      { ...input, type: 'CORRECTION', quantite: fromMilli(ecart) },
+      coutRevient,
+      avant,
+      ecart,
+    );
+    return { movement, stockAvant: fromMilli(avant), coutUnitaire };
+  }
+
+  private async findCost(
+    tx: StockTx,
+    input: { boutiqueId: string; productId: string },
+  ): Promise<bigint> {
     const product = await tx.product.findFirst({
       where: { id: input.productId, boutiqueId: input.boutiqueId },
       select: { coutRevient: true },
@@ -89,10 +148,18 @@ export class StockLedger {
     if (product === null) {
       throw new NotFoundException('Produit introuvable.');
     }
+    return product.coutRevient;
+  }
 
-    const avant = await this.lockStock(tx, input.boutiqueId, input.productId);
-    const apres = avant + toMilli(input.quantite);
-    const coutUnitaire = input.coutUnitaire ?? product.coutRevient;
+  private async write(
+    tx: StockTx,
+    input: MovementInput,
+    coutRevient: bigint,
+    avant: number,
+    delta: number,
+  ): Promise<MovementRecord> {
+    const apres = avant + delta;
+    const coutUnitaire = input.coutUnitaire ?? coutRevient;
     const id = input.id ?? randomUUID();
 
     await tx.stockMovement.create({

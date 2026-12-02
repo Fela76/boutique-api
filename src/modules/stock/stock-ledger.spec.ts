@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import {
   StockLedger,
+  assertCounted,
   assertQuantity,
   fromMilli,
   toMilli,
@@ -134,6 +135,115 @@ describe('StockLedger.record', () => {
 
     await expect(
       new StockLedger().record(tx, { ...base, quantite: 0 }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(created).toEqual([]);
+  });
+});
+
+describe('quantité comptée', () => {
+  it('accepte zéro et les décimales jusqu’à trois', () => {
+    expect(() => assertCounted(0)).not.toThrow();
+    expect(() => assertCounted(30)).not.toThrow();
+    expect(() => assertCounted(2.125)).not.toThrow();
+  });
+
+  it('refuse une quantité négative ou trop précise', () => {
+    for (const quantite of [-1, -0.001, 1.2345, Number.NaN]) {
+      expect(() => assertCounted(quantite)).toThrow(
+        UnprocessableEntityException,
+      );
+    }
+  });
+});
+
+describe('StockLedger.recordCount', () => {
+  const base = {
+    boutiqueId: 'b1',
+    productId: 'p1',
+    userId: 'u1',
+    occurredAt: new Date('2026-12-02T10:00:00Z'),
+    motif: 'COMPTAGE' as const,
+  };
+
+  function fakeTx(stock: string) {
+    const created: Record<string, unknown>[] = [];
+    const updated: Record<string, unknown>[] = [];
+    const tx = {
+      product: {
+        findFirst: jest.fn().mockResolvedValue({ coutRevient: 1000n }),
+      },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn().mockResolvedValue([{ quantite: stock }]),
+      stockMovement: {
+        create: jest.fn((args: { data: Record<string, unknown> }) => {
+          created.push(args.data);
+          return Promise.resolve(args.data);
+        }),
+      },
+      productStock: {
+        update: jest.fn((args: { data: Record<string, unknown> }) => {
+          updated.push(args.data);
+          return Promise.resolve(args.data);
+        }),
+      },
+    };
+    return { tx: tx as unknown as StockTx, created, updated };
+  }
+
+  it('calcule l’écart avec le stock du moment : 34 en stock, 30 comptés, −4', async () => {
+    const { tx, created, updated } = fakeTx('34.000');
+
+    const result = await new StockLedger().recordCount(tx, {
+      ...base,
+      quantiteComptee: 30,
+    });
+
+    expect(result.stockAvant).toBe(34);
+    expect(result.movement).toMatchObject({
+      type: 'CORRECTION',
+      quantite: -4,
+      stockAvant: 34,
+      stockApres: 30,
+    });
+    expect(created[0]).toMatchObject({
+      type: 'CORRECTION',
+      quantite: -4,
+      motif: 'COMPTAGE',
+    });
+    expect(updated).toEqual([{ quantite: 30 }]);
+  });
+
+  it('un stock négatif compté à zéro donne un écart positif', async () => {
+    const { tx } = fakeTx('-2.000');
+
+    const result = await new StockLedger().recordCount(tx, {
+      ...base,
+      quantiteComptee: 0,
+    });
+
+    expect(result.movement?.quantite).toBe(2);
+    expect(result.movement?.stockApres).toBe(0);
+  });
+
+  it('comptage égal au stock : aucun mouvement, rien d’écrit', async () => {
+    const { tx, created, updated } = fakeTx('34.000');
+
+    const result = await new StockLedger().recordCount(tx, {
+      ...base,
+      quantiteComptee: 34,
+    });
+
+    expect(result.movement).toBeNull();
+    expect(result.coutUnitaire).toBe(1000n);
+    expect(created).toEqual([]);
+    expect(updated).toEqual([]);
+  });
+
+  it('refuse une quantité négative avant toute écriture', async () => {
+    const { tx, created } = fakeTx('34.000');
+
+    await expect(
+      new StockLedger().recordCount(tx, { ...base, quantiteComptee: -1 }),
     ).rejects.toThrow(UnprocessableEntityException);
     expect(created).toEqual([]);
   });
