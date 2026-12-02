@@ -87,6 +87,9 @@ export interface NewSale {
 export interface ISalesRepository {
   findById(id: string, boutiqueId: string): Promise<SaleRow | null>;
 
+  /** La vente portant ce numéro de reçu (lu depuis le QR code). */
+  findByNumero(numero: string, boutiqueId: string): Promise<SaleRow | null>;
+
   findProducts(
     boutiqueId: string,
     productIds: string[],

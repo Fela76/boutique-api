@@ -110,7 +110,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **V-01 — Service de vente** · API
   - Un seul service appelé par `POST /sales` et plus tard par la synchronisation : lignes à la pièce ou au conditionnement (`packaging.ts`), totaux (`sale-totals.ts`), remise plafonnée (le propriétaire peut dépasser), numéro A1-000042, mouvements VENTE par le `StockLedger` au coût de revient du moment (RG-04 à RG-12, RG-21).
 
-- [ ] **V-02 — Écran Vendre et Encaisser** · Web
+- [x] **V-02 — Écran Vendre et Encaisser** · Web
   - Panier (pièce ou carton, quantités décimales selon l'unité), écriture dans Dexie et la file d'attente en une transaction, paiement partagé, monnaie, client pour le crédit.
 
 - [ ] **V-03 — Reçu** · API + Web

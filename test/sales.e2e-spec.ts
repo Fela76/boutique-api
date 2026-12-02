@@ -749,6 +749,27 @@ describe('Ventes — service de vente (e2e)', () => {
       await getSale(mine.id, admin).expect(200);
     });
 
+    it('par le numéro du reçu (QR code) : mêmes droits que par identifiant', async () => {
+      const mine = (
+        (
+          await sell({
+            lignes: [piece(EAU, 1)],
+            paiements: cash(1_000),
+          }).expect(201)
+        ).body as Envelope<Sale>
+      ).data;
+      const byNumber = (numero: string, token: string) =>
+        request(server)
+          .get(`/api/v1/sales/by-number/${numero}`)
+          .set(auth(token));
+
+      const res = await byNumber(mine.numero, vendeur).expect(200);
+      expect((res.body as Envelope<Sale>).data.id).toBe(mine.id);
+      await byNumber(mine.numero, vendeur2).expect(403);
+      await byNumber(mine.numero, admin).expect(200);
+      await byNumber('W-999999', admin).expect(404);
+    });
+
     it('une vente inconnue : 404 ; mal écrite : 400', async () => {
       await getSale('00000000-0000-4000-8000-0000000fffff').expect(404);
       await getSale('pas-un-uuid').expect(400);

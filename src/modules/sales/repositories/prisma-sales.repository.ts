@@ -22,6 +22,17 @@ export class PrismaSalesRepository implements ISalesRepository {
     private readonly ledger: StockLedger,
   ) {}
 
+  async findByNumero(
+    numero: string,
+    boutiqueId: string,
+  ): Promise<SaleRow | null> {
+    const sale = await this.prisma.sale.findFirst({
+      where: { numero, boutiqueId },
+      select: { id: true },
+    });
+    return sale === null ? null : this.findById(sale.id, boutiqueId);
+  }
+
   async findById(id: string, boutiqueId: string): Promise<SaleRow | null> {
     const sale = await this.prisma.sale.findFirst({
       where: { id, boutiqueId },
