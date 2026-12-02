@@ -1,0 +1,229 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { PrismaService } from '../../../prisma/prisma.service';
+import { StockLedger } from '../../stock/stock-ledger';
+import type {
+  ISalesRepository,
+  NewSale,
+  SaleRow,
+  SellableProduct,
+} from './sales-repository.interface';
+
+const toNumber = (value: Prisma.Decimal): number => Number(value.toString());
+
+/** Numéro de reçu d'un appareil sans code (vente faite sur le web) : « W-000001 ». */
+const NO_DEVICE_CODE = 'W';
+
+@Injectable()
+export class PrismaSalesRepository implements ISalesRepository {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ledger: StockLedger,
+  ) {}
+
+  async findById(id: string, boutiqueId: string): Promise<SaleRow | null> {
+    const sale = await this.prisma.sale.findFirst({
+      where: { id, boutiqueId },
+      include: {
+        customer: { select: { id: true, nom: true } },
+        items: { orderBy: { id: 'asc' } },
+        payments: { orderBy: { id: 'asc' } },
+      },
+    });
+    if (sale === null) {
+      return null;
+    }
+    const seller = await this.prisma.user.findFirst({
+      where: { id: sale.userId, boutiqueId },
+      select: { nom: true },
+    });
+    return {
+      id: sale.id,
+      numero: sale.numero,
+      statut: sale.statut,
+      occurredAt: sale.occurredAt,
+      userId: sale.userId,
+      vendeur: seller?.nom ?? '—',
+      client: sale.customer,
+      sousTotal: sale.sousTotal,
+      remise: sale.remise,
+      total: sale.total,
+      montantRegle: sale.montantRegle,
+      monnaieRendue: sale.monnaieRendue,
+      resteDu: sale.resteDu,
+      lignes: sale.items.map((item) => ({
+        id: item.id,
+        productId: item.productId,
+        nom: item.nomProduit,
+        libelle: item.libelleConditionnement,
+        quantiteSaisie: toNumber(item.quantiteSaisie),
+        quantite: toNumber(item.quantite),
+        prixUnitaire: item.prixUnitaireSaisi,
+        totalLigne: item.totalLigne,
+      })),
+      paiements: sale.payments.map((payment) => ({
+        moyen: payment.moyen,
+        montant: payment.montant,
+        reference: payment.reference,
+      })),
+    };
+  }
+
+  async findProducts(
+    boutiqueId: string,
+    productIds: string[],
+  ): Promise<SellableProduct[]> {
+    const products = await this.prisma.product.findMany({
+      where: { boutiqueId, id: { in: productIds } },
+      select: {
+        id: true,
+        nom: true,
+        actif: true,
+        prixVente: true,
+        unit: { select: { nom: true, decimale: true } },
+        packagings: {
+          select: {
+            id: true,
+            nom: true,
+            quantiteBase: true,
+            prixVente: true,
+            actif: true,
+          },
+        },
+      },
+    });
+    return products.map((product) => ({
+      ...product,
+      packagings: product.packagings.map((packaging) => ({
+        ...packaging,
+        quantiteBase: toNumber(packaging.quantiteBase),
+      })),
+    }));
+  }
+
+  findCustomer(id: string, boutiqueId: string) {
+    return this.prisma.customer.findFirst({
+      where: { id, boutiqueId },
+      select: { id: true, actif: true },
+    });
+  }
+
+  async discountCeiling(boutiqueId: string): Promise<number> {
+    const boutique = await this.prisma.boutique.findUnique({
+      where: { id: boutiqueId },
+      select: { plafondRemisePct: true },
+    });
+    return boutique?.plafondRemisePct ?? 0;
+  }
+
+  async create(boutiqueId: string, input: NewSale): Promise<{ id: string }> {
+    try {
+      return await this.insert(boutiqueId, input);
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002' &&
+        (await this.findById(input.id, boutiqueId)) !== null
+      ) {
+        return { id: input.id };
+      }
+      throw error;
+    }
+  }
+
+  private insert(boutiqueId: string, input: NewSale): Promise<{ id: string }> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const numero =
+          input.numero ??
+          (await this.nextNumero(tx, boutiqueId, input.deviceId));
+        await tx.sale.create({
+          data: {
+            id: input.id,
+            boutiqueId,
+            numero,
+            deviceId: input.deviceId,
+            userId: input.userId,
+            customerId: input.customerId,
+            sousTotal: input.sousTotal,
+            remise: input.remise,
+            total: input.total,
+            montantRegle: input.montantRegle,
+            monnaieRendue: input.monnaieRendue,
+            resteDu: input.resteDu,
+            occurredAt: input.occurredAt,
+          },
+        });
+        // Toujours dans le même ordre : deux ventes ne s'attendent jamais l'une l'autre.
+        const ordered = [...input.lignes].sort((a, b) =>
+          a.productId.localeCompare(b.productId),
+        );
+        for (const line of ordered) {
+          const movement = await this.ledger.record(tx, {
+            boutiqueId,
+            productId: line.productId,
+            type: 'VENTE',
+            quantite: -line.quantite,
+            refType: 'sale',
+            refId: input.id,
+            userId: input.userId,
+            occurredAt: input.occurredAt,
+            ...(input.deviceId !== null ? { deviceId: input.deviceId } : {}),
+          });
+          await tx.saleItem.create({
+            data: {
+              id: randomUUID(),
+              saleId: input.id,
+              productId: line.productId,
+              packagingId: line.packagingId,
+              nomProduit: line.nomProduit,
+              libelleConditionnement: line.libelle,
+              quantiteSaisie: line.quantiteSaisie,
+              quantite: line.quantite,
+              prixUnitaireSaisi: line.prixUnitaireSaisi,
+              // Le coût de revient du moment est celui du mouvement : une seule vérité (RG-05).
+              coutUnitaire: movement.coutUnitaire,
+              totalLigne: line.totalLigne,
+            },
+          });
+        }
+        if (input.paiements.length > 0) {
+          await tx.salePayment.createMany({
+            data: input.paiements.map((payment) => ({
+              id: randomUUID(),
+              saleId: input.id,
+              moyen: payment.moyen,
+              montant: payment.montant,
+              reference: payment.reference,
+            })),
+          });
+        }
+        return { id: input.id };
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
+  }
+
+  /** `A1-000042` : le code de l'appareil et son compteur, sans trou, unique même sous charge (RG-18). */
+  private async nextNumero(
+    tx: Prisma.TransactionClient,
+    boutiqueId: string,
+    deviceId: string | null,
+  ): Promise<string> {
+    const device =
+      deviceId === null
+        ? null
+        : await tx.device.findFirst({
+            where: { id: deviceId, boutiqueId },
+            select: { code: true },
+          });
+    const code = device?.code ?? NO_DEVICE_CODE;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`sale:${boutiqueId}:${code}`}))`;
+    const rows = await tx.$queryRaw<{ next: number }[]>`
+      SELECT COALESCE(MAX(substring("numero" from '-(\\d+)$')::int), 0) + 1 AS "next"
+      FROM "sales"
+      WHERE "boutique_id" = ${boutiqueId}::uuid AND "numero" LIKE ${`${code}-%`}`;
+    return `${code}-${String(rows[0]?.next ?? 1).padStart(6, '0')}`;
+  }
+}
