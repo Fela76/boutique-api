@@ -67,6 +67,15 @@ function toDetail(row: PurchaseDetailRow): PurchaseDetailDto {
       moyen: payment.moyen,
       occurredAt: payment.occurredAt.toISOString(),
     })),
+    receptions: row.receptions.map((reception) => ({
+      id: reception.id,
+      date: reception.date,
+      frais: Number(reception.frais),
+      lignes: reception.lignes.map((line) => ({
+        ...line,
+        coutRevientUnitaire: Number(line.coutRevientUnitaire),
+      })),
+    })),
   };
 }
 

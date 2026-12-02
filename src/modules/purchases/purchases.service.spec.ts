@@ -56,6 +56,7 @@ function detail(partial: Partial<PurchaseDetailRow> = {}): PurchaseDetailRow {
     creePar: 'Fodé',
     lignes: [],
     paiements: [],
+    receptions: [],
     ...partial,
   };
 }

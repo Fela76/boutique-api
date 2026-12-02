@@ -39,11 +39,26 @@ export interface PurchasePaymentRow {
   occurredAt: Date;
 }
 
+export interface ReceptionRow {
+  id: string;
+  /** AAAA-MM-JJ. */
+  date: string;
+  frais: bigint;
+  lignes: {
+    productId: string;
+    nom: string;
+    quantite: number;
+    datePeremption: string | null;
+    coutRevientUnitaire: bigint;
+  }[];
+}
+
 export interface PurchaseDetailRow extends PurchaseRow {
   notes: string | null;
   creePar: string;
   lignes: PurchaseLineRow[];
   paiements: PurchasePaymentRow[];
+  receptions: ReceptionRow[];
 }
 
 export interface PurchaseFilters {
