@@ -68,7 +68,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 
 ## Étape 3 — Stock et approvisionnement
 
-- [ ] **S-01 — Grand livre du stock** · API
+- [x] **S-01 — Grand livre du stock** · API
   - Service interne `StockLedger` (seul à écrire dans `stock_movements`) : verrouille `product_stock`, écrit `stock_avant`, `stock_apres`, `cout_unitaire`, met à jour le cache, dans la transaction de l'appelant (RG-02).
   - `GET /stock` (états avec `stock/stock-rules.ts`), `GET /stock/summary` (valeur totale et par catégorie).
   - Terminé quand : test e2e de deux mouvements concurrents sur le même produit sans perte.
