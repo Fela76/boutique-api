@@ -276,6 +276,40 @@ export class PurchasePaymentDto {
   occurredAt!: string;
 }
 
+export class ReceptionLineDto {
+  @ApiProperty({ format: 'uuid' })
+  productId!: string;
+
+  @ApiProperty()
+  nom!: string;
+
+  @ApiProperty({ example: 144, description: 'Reçu, en unité de base.' })
+  quantite!: number;
+
+  @ApiProperty({ nullable: true, type: String, example: '2027-03-31' })
+  datePeremption!: string | null;
+
+  @ApiProperty({
+    example: 10600,
+    description: 'Coût de revient d’une unité de base, frais compris, GNF.',
+  })
+  coutRevientUnitaire!: number;
+}
+
+export class ReceptionDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: '2026-12-02' })
+  date!: string;
+
+  @ApiProperty({ description: 'Frais de cette réception, GNF.' })
+  frais!: number;
+
+  @ApiProperty({ type: ReceptionLineDto, isArray: true })
+  lignes!: ReceptionLineDto[];
+}
+
 export class PurchaseDetailDto extends PurchaseSummaryDto {
   @ApiProperty({ nullable: true, type: String })
   notes!: string | null;
@@ -288,4 +322,7 @@ export class PurchaseDetailDto extends PurchaseSummaryDto {
 
   @ApiProperty({ type: PurchasePaymentDto, isArray: true })
   paiements!: PurchasePaymentDto[];
+
+  @ApiProperty({ type: ReceptionDto, isArray: true })
+  receptions!: ReceptionDto[];
 }

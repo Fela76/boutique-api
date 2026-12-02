@@ -96,6 +96,15 @@ export class PrismaPurchasesRepository implements IPurchasesRepository {
           orderBy: { id: 'asc' },
         },
         payments: { orderBy: { occurredAt: 'asc' } },
+        receptions: {
+          orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+          include: {
+            items: {
+              include: { product: { select: { nom: true } } },
+              orderBy: { id: 'asc' },
+            },
+          },
+        },
       },
     });
     if (purchase === null) {
@@ -127,6 +136,19 @@ export class PrismaPurchasesRepository implements IPurchasesRepository {
         montant: payment.montant,
         moyen: payment.moyen,
         occurredAt: payment.occurredAt,
+      })),
+      receptions: purchase.receptions.map((reception) => ({
+        id: reception.id,
+        date: reception.date.toISOString().slice(0, 10),
+        frais: reception.frais,
+        lignes: reception.items.map((item) => ({
+          productId: item.productId,
+          nom: item.product.nom,
+          quantite: toNumber(item.quantite),
+          datePeremption:
+            item.datePeremption?.toISOString().slice(0, 10) ?? null,
+          coutRevientUnitaire: item.coutRevientUnitaire,
+        })),
       })),
     };
   }
