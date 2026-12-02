@@ -1,0 +1,109 @@
+export const SALES_REPOSITORY = Symbol('SALES_REPOSITORY');
+
+export type PaymentMethodValue = 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO';
+
+/** Une vente telle que le service la manipule. Montants en GNF (`bigint`). */
+export interface SaleRow {
+  id: string;
+  numero: string;
+  statut: 'VALIDEE' | 'ANNULEE';
+  occurredAt: Date;
+  userId: string;
+  vendeur: string;
+  client: { id: string; nom: string } | null;
+  sousTotal: bigint;
+  remise: bigint;
+  total: bigint;
+  montantRegle: bigint;
+  monnaieRendue: bigint;
+  resteDu: bigint;
+  lignes: {
+    id: string;
+    productId: string;
+    nom: string;
+    libelle: string;
+    quantiteSaisie: number;
+    quantite: number;
+    prixUnitaire: bigint;
+    totalLigne: bigint;
+  }[];
+  paiements: {
+    moyen: PaymentMethodValue;
+    montant: bigint;
+    reference: string | null;
+  }[];
+}
+
+/** Ce qu'il faut savoir d'un produit pour le vendre : actif ? unité ? prix ? conditionnements ? */
+export interface SellableProduct {
+  id: string;
+  nom: string;
+  actif: boolean;
+  prixVente: bigint;
+  unit: { nom: string; decimale: boolean };
+  packagings: {
+    id: string;
+    nom: string;
+    quantiteBase: number;
+    prixVente: bigint | null;
+    actif: boolean;
+  }[];
+}
+
+export interface NewSaleLine {
+  productId: string;
+  packagingId: string | null;
+  nomProduit: string;
+  libelle: string;
+  quantiteSaisie: number;
+  /** En unité de base : ce qui sort du stock. */
+  quantite: number;
+  prixUnitaireSaisi: bigint;
+  totalLigne: bigint;
+}
+
+export interface NewSale {
+  id: string;
+  /** Absent : le serveur donne le prochain numéro de l'appareil (RG-18). */
+  numero: string | null;
+  customerId: string | null;
+  sousTotal: bigint;
+  remise: bigint;
+  total: bigint;
+  montantRegle: bigint;
+  monnaieRendue: bigint;
+  resteDu: bigint;
+  lignes: NewSaleLine[];
+  paiements: {
+    moyen: PaymentMethodValue;
+    montant: bigint;
+    reference: string | null;
+  }[];
+  userId: string;
+  deviceId: string | null;
+  occurredAt: Date;
+}
+
+export interface ISalesRepository {
+  findById(id: string, boutiqueId: string): Promise<SaleRow | null>;
+
+  findProducts(
+    boutiqueId: string,
+    productIds: string[],
+  ): Promise<SellableProduct[]>;
+
+  findCustomer(
+    id: string,
+    boutiqueId: string,
+  ): Promise<{ id: string; actif: boolean } | null>;
+
+  /** Le plafond de remise du vendeur, en % du sous-total (RG-04). */
+  discountCeiling(boutiqueId: string): Promise<number>;
+
+  /**
+   * Une seule transaction (RG-02, RG-03) : la vente, ses lignes au prix et au coût du
+   * moment (RG-05), ses paiements, et un mouvement VENTE par ligne par le grand livre.
+   * Le stock peut devenir négatif : une vente n'est jamais bloquée pour cela (RG-12).
+   */
+  create(boutiqueId: string, input: NewSale): Promise<{ id: string }>;
+}

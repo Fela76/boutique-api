@@ -102,7 +102,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Web : écran Réceptionner (« Ligne complète » en un geste).
   - Terminé quand : test e2e — 10 cartons commandés, 6 puis 4 reçus avec frais : stock, coût de revient et valeur exacts.
 
-- [ ] **S-09 — Paiements fournisseurs** · API + Web
+- [x] **S-09 — Paiements fournisseurs** · API + Web
   - `POST /purchases/:id/payments`, `POST /suppliers/:id/payments` (montant ≤ reste dû) — ACH-04.
 
 ## Étape 4 — Ventes et crédit

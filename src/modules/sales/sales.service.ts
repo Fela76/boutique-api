@@ -1,0 +1,286 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { hasPermission } from '../../common/access/permission-catalog';
+import { AppException } from '../../common/errors/app-exception';
+import { ErrorCode } from '../../common/errors/error-code';
+import type { AuthenticatedUser } from '../../types/auth';
+import type { CreateSaleDto, SaleDto, SaleLineInputDto } from './dto/sale.dto';
+import { baseQuantity, lineLabel, SalePlanError, unitPrice } from './sale-plan';
+import {
+  computeSaleTotals,
+  isDiscountAllowed,
+  lineTotal,
+  SaleTotalsError,
+  type SaleTotals,
+} from './sale-totals';
+import {
+  SALES_REPOSITORY,
+  type ISalesRepository,
+  type NewSaleLine,
+  type SaleRow,
+  type SellableProduct,
+} from './repositories/sales-repository.interface';
+
+function toDto(row: SaleRow): SaleDto {
+  return {
+    id: row.id,
+    numero: row.numero,
+    statut: row.statut,
+    occurredAt: row.occurredAt.toISOString(),
+    vendeur: row.vendeur,
+    client: row.client,
+    lignes: row.lignes.map((line) => ({
+      id: line.id,
+      productId: line.productId,
+      nom: line.nom,
+      libelle: line.libelle,
+      quantiteSaisie: line.quantiteSaisie,
+      quantite: line.quantite,
+      prixUnitaire: Number(line.prixUnitaire),
+      totalLigne: Number(line.totalLigne),
+    })),
+    paiements: row.paiements.map((payment) => ({
+      moyen: payment.moyen,
+      montant: Number(payment.montant),
+      reference: payment.reference,
+    })),
+    sousTotal: Number(row.sousTotal),
+    remise: Number(row.remise),
+    total: Number(row.total),
+    montantRegle: Number(row.montantRegle),
+    monnaieRendue: Number(row.monnaieRendue),
+    resteDu: Number(row.resteDu),
+  };
+}
+
+interface PlannedLine extends NewSaleLine {
+  unitPrice: number;
+}
+
+/**
+ * Le service de vente (RG-04 à RG-12, RG-21). Il est appelé par `POST /sales` et le
+ * sera par la synchronisation : une seule implémentation. Le prix vient toujours du
+ * produit ; la quantité qui sort du stock est en unité de base.
+ */
+@Injectable()
+export class SalesService {
+  constructor(
+    @Inject(SALES_REPOSITORY) private readonly repository: ISalesRepository,
+  ) {}
+
+  async get(current: AuthenticatedUser, id: string): Promise<SaleDto> {
+    const row = await this.repository.findById(id, current.boutiqueId);
+    if (row === null) {
+      throw new NotFoundException('Vente introuvable.');
+    }
+    // Un vendeur ne voit que ses ventes ; l'admin les voit toutes.
+    if (
+      row.userId !== current.userId &&
+      !hasPermission(current.role, 'sales.read-all')
+    ) {
+      throw new ForbiddenException('Cette vente n’est pas la vôtre.');
+    }
+    return toDto(row);
+  }
+
+  async create(
+    current: AuthenticatedUser,
+    dto: CreateSaleDto,
+    now: Date = new Date(),
+  ): Promise<SaleDto> {
+    const id = dto.id ?? randomUUID();
+    // Rejouer la même vente la renvoie telle quelle : jamais de doublon.
+    const existing = await this.repository.findById(id, current.boutiqueId);
+    if (existing !== null) {
+      return toDto(existing);
+    }
+
+    const planned = await this.planLines(current, dto.lignes);
+    const totals = await this.computeTotals(current, dto, planned);
+    const customerId = await this.checkCustomer(
+      current,
+      dto.customerId,
+      totals,
+    );
+
+    await this.repository.create(current.boutiqueId, {
+      id,
+      numero: dto.numero ?? null,
+      customerId,
+      sousTotal: BigInt(totals.sousTotal),
+      remise: BigInt(dto.remise ?? 0),
+      total: BigInt(totals.total),
+      montantRegle: BigInt(totals.montantRegle),
+      monnaieRendue: BigInt(totals.monnaieRendue),
+      resteDu: BigInt(totals.resteDu),
+      lignes: planned.map(({ unitPrice: _unused, ...line }) => line),
+      paiements: (dto.paiements ?? []).map((payment) => ({
+        moyen: payment.moyen,
+        montant: BigInt(payment.montant),
+        reference: payment.reference?.trim() || null,
+      })),
+      userId: current.userId,
+      deviceId: current.deviceId,
+      occurredAt: dto.occurredAt === undefined ? now : new Date(dto.occurredAt),
+    });
+    return this.get(current, id);
+  }
+
+  /** Chaque ligne : produit actif, conditionnement actif, quantité permise, prix du produit. */
+  private async planLines(
+    current: AuthenticatedUser,
+    inputs: SaleLineInputDto[],
+  ): Promise<PlannedLine[]> {
+    const products = await this.repository.findProducts(current.boutiqueId, [
+      ...new Set(inputs.map((line) => line.productId)),
+    ]);
+    const byId = new Map(products.map((product) => [product.id, product]));
+    return inputs.map((input) =>
+      this.planOne(input, byId.get(input.productId)),
+    );
+  }
+
+  private planOne(
+    input: SaleLineInputDto,
+    product: SellableProduct | undefined,
+  ): PlannedLine {
+    if (product === undefined || !product.actif) {
+      throw new BadRequestException('Produit introuvable ou désactivé.');
+    }
+    const packaging = this.resolvePackaging(input, product);
+    this.assertQuantityAllowed(
+      input.quantiteSaisie,
+      product,
+      packaging !== null,
+    );
+    try {
+      const price = unitPrice(product, packaging);
+      return {
+        productId: product.id,
+        packagingId: packaging?.id ?? null,
+        nomProduit: product.nom,
+        libelle: lineLabel(product.unit.nom, packaging),
+        quantiteSaisie: input.quantiteSaisie,
+        quantite: baseQuantity(input.quantiteSaisie, packaging),
+        prixUnitaireSaisi: BigInt(price),
+        totalLigne: BigInt(
+          lineTotal({ quantite: input.quantiteSaisie, prixUnitaire: price }),
+        ),
+        unitPrice: price,
+      };
+    } catch (error) {
+      if (error instanceof SalePlanError || error instanceof SaleTotalsError) {
+        throw new UnprocessableEntityException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  /** Le conditionnement demandé, qui doit être actif et être celui de ce produit ; `null` : l'unité de base. */
+  private resolvePackaging(
+    input: SaleLineInputDto,
+    product: SellableProduct,
+  ): SellableProduct['packagings'][number] | null {
+    if (input.packagingId === undefined || input.packagingId === null) {
+      return null;
+    }
+    const packaging = product.packagings.find(
+      (p) => p.id === input.packagingId && p.actif,
+    );
+    if (packaging === undefined) {
+      throw new BadRequestException(
+        'Conditionnement introuvable pour ce produit.',
+      );
+    }
+    return packaging;
+  }
+
+  /** Un conditionnement se vend en entiers ; l'unité de base, selon que l'unité se divise (RG-17). */
+  private assertQuantityAllowed(
+    quantity: number,
+    product: SellableProduct,
+    inPackaging: boolean,
+  ): void {
+    if (Number.isInteger(quantity) || (!inPackaging && product.unit.decimale)) {
+      return;
+    }
+    throw new AppException({
+      code: ErrorCode.DECIMAL_NOT_ALLOWED,
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      message: `L'unité « ${product.unit.nom} » se compte en entiers : ${quantity} n'est pas permis.`,
+      details: { unit: product.unit.nom },
+    });
+  }
+
+  /** Totaux, monnaie et reste dû ; la remise du vendeur est plafonnée, celle de l'admin non (RG-04). */
+  private async computeTotals(
+    current: AuthenticatedUser,
+    dto: CreateSaleDto,
+    lines: readonly PlannedLine[],
+  ): Promise<SaleTotals> {
+    const remise = dto.remise ?? 0;
+    let totals: SaleTotals;
+    try {
+      totals = computeSaleTotals({
+        lignes: lines.map((line) => ({
+          quantite: line.quantiteSaisie,
+          prixUnitaire: line.unitPrice,
+        })),
+        remise,
+        paiements: dto.paiements ?? [],
+        ...(dto.especesDonnees !== undefined
+          ? { especesDonnees: dto.especesDonnees }
+          : {}),
+      });
+    } catch (error) {
+      if (error instanceof SaleTotalsError) {
+        throw new UnprocessableEntityException(error.message);
+      }
+      throw error;
+    }
+    if (current.role !== 'ADMIN' && remise > 0) {
+      const ceiling = await this.repository.discountCeiling(current.boutiqueId);
+      if (!isDiscountAllowed(remise, totals.sousTotal, ceiling)) {
+        throw new AppException({
+          code: ErrorCode.DISCOUNT_ABOVE_LIMIT,
+          status: HttpStatus.FORBIDDEN,
+          message: `La remise dépasse le plafond de ${String(ceiling)} % fixé par l'administrateur.`,
+          details: { plafondPct: ceiling },
+        });
+      }
+    }
+    return totals;
+  }
+
+  /** À crédit, un client est obligatoire (RG-08) ; un client donné doit exister et être actif. */
+  private async checkCustomer(
+    current: AuthenticatedUser,
+    customerId: string | undefined,
+    totals: SaleTotals,
+  ): Promise<string | null> {
+    if (customerId === undefined) {
+      if (totals.estACredit) {
+        throw new UnprocessableEntityException(
+          'Une vente à crédit a besoin d’un client : le reste dû s’ajoute à sa dette.',
+        );
+      }
+      return null;
+    }
+    const customer = await this.repository.findCustomer(
+      customerId,
+      current.boutiqueId,
+    );
+    if (customer === null || !customer.actif) {
+      throw new BadRequestException('Client introuvable ou désactivé.');
+    }
+    return customer.id;
+  }
+}
