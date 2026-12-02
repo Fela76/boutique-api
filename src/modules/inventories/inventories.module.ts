@@ -1,11 +1,23 @@
 import { Module } from '@nestjs/common';
+import { StockModule } from '../stock/stock.module';
+import { InventoriesController } from './inventories.controller';
+import { InventoriesService } from './inventories.service';
+import { INVENTORIES_REPOSITORY } from './repositories/inventories-repository.interface';
+import { PrismaInventoriesRepository } from './repositories/prisma-inventories.repository';
 
 /**
- * Inventaires — coquille, étape 3 (tâche S-05). Story STK-06 ; RG-02, RG-03.
- * Une seule session EN_COURS à la fois. À la validation, dans une
- * transaction : figer `quantite_theorique`, calculer l'écart
- * (`stock/stock-rules.ts` → `inventoryGap`) et créer un mouvement
- * INVENTAIRE par écart non nul via le `StockLedger`.
+ * Inventaires (S-05). Story STK-06 ; règles RG-02, RG-03.
+ * Une seule session EN_COURS à la fois (index unique en base). À la validation,
+ * dans une transaction : figer `quantite_theorique`, calculer l'écart
+ * (`stock/stock-rules.ts` → `inventoryGap`) et créer un mouvement INVENTAIRE par
+ * écart non nul via le `StockLedger`, que ce module n'écrit jamais lui-même.
  */
-@Module({})
+@Module({
+  imports: [StockModule],
+  controllers: [InventoriesController],
+  providers: [
+    InventoriesService,
+    { provide: INVENTORIES_REPOSITORY, useClass: PrismaInventoriesRepository },
+  ],
+})
 export class InventoriesModule {}

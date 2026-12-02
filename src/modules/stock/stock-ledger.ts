@@ -44,6 +44,8 @@ export interface MovementRecord {
 /** Ce que l'appelant donne pour une correction : la quantité comptée, pas l'écart. */
 export type CountInput = Omit<MovementInput, 'quantite' | 'type'> & {
   quantiteComptee: number;
+  /** Correction à la main (défaut) ou mouvement d'un inventaire validé. */
+  type?: 'CORRECTION' | 'INVENTAIRE';
 };
 
 export interface CountRecord {
@@ -129,7 +131,11 @@ export class StockLedger {
     }
     const movement = await this.write(
       tx,
-      { ...input, type: 'CORRECTION', quantite: fromMilli(ecart) },
+      {
+        ...input,
+        type: input.type ?? 'CORRECTION',
+        quantite: fromMilli(ecart),
+      },
       coutRevient,
       avant,
       ecart,
