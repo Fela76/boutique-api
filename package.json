@@ -27,6 +27,8 @@
     "prisma:migrate:deploy": "prisma migrate deploy",
     "seed": "prisma db seed",
     "openapi:export": "ts-node -r tsconfig-paths/register scripts/export-openapi.ts",
+    "sauvegarder": "ts-node -r tsconfig-paths/register scripts/sauvegarder.ts",
+    "restaurer": "ts-node -r tsconfig-paths/register scripts/restaurer.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
