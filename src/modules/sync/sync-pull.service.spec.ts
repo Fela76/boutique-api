@@ -1,0 +1,155 @@
+import type { AuthenticatedUser } from '../../types/auth';
+import type {
+  Changed,
+  ISyncPullRepository,
+  ProductChange,
+  StockChange,
+} from './repositories/sync-pull-repository.interface';
+import { SyncPullService } from './sync-pull.service';
+
+const admin = {
+  userId: 'u1',
+  boutiqueId: 'b1',
+  role: 'ADMIN',
+} as AuthenticatedUser;
+const vendeur = {
+  ...admin,
+  userId: 'u2',
+  role: 'VENDEUR',
+} as AuthenticatedUser;
+
+const product = (id: string, seq: number): Changed<ProductChange> => ({
+  seq: BigInt(seq),
+  row: {
+    id,
+    nom: id,
+    categoryId: null,
+    unitId: 'u',
+    supplierId: null,
+    prixVente: 2_500n,
+    prixAchat: 1_000n,
+    coutRevient: 1_100n,
+    seuilAlerte: 5,
+    codeBarres: null,
+    actif: true,
+  },
+});
+const stock = (productId: string, seq: number): Changed<StockChange> => ({
+  seq: BigInt(seq),
+  row: { productId, quantite: 3 },
+});
+
+class FakeRepository implements ISyncPullRepository {
+  constructor(
+    private readonly data: {
+      products?: Changed<ProductChange>[];
+      stock?: Changed<StockChange>[];
+    } = {},
+  ) {}
+  private after<T>(
+    rows: Changed<T>[] | undefined,
+    since: bigint,
+    limit: number,
+  ) {
+    return Promise.resolve(
+      (rows ?? []).filter((r) => r.seq > since).slice(0, limit),
+    );
+  }
+  products(_b: string, since: bigint, limit: number) {
+    return this.after(this.data.products, since, limit);
+  }
+  stock(_b: string, since: bigint, limit: number) {
+    return this.after(this.data.stock, since, limit);
+  }
+  packagings() {
+    return Promise.resolve([]);
+  }
+  categories() {
+    return Promise.resolve([]);
+  }
+  units() {
+    return Promise.resolve([]);
+  }
+  customers() {
+    return Promise.resolve([]);
+  }
+  boutique() {
+    return Promise.resolve({
+      nom: 'Chez Fodé',
+      adresse: null,
+      telephone: null,
+      plafondRemisePct: 5,
+    });
+  }
+}
+
+describe('SyncPullService', () => {
+  it('rien de neuf : le curseur ne bouge pas, pas de page suivante, les réglages sont toujours là', async () => {
+    const page = await new SyncPullService(new FakeRepository()).pull(admin, {
+      since: '40',
+    });
+
+    expect(page).toMatchObject({
+      cursor: '40',
+      hasMore: false,
+      boutique: { nom: 'Chez Fodé', plafondRemisePct: 5 },
+      produits: [],
+      stocks: [],
+    });
+  });
+
+  it('le curseur avance jusqu’au changement le plus récent, toutes tables confondues', async () => {
+    const service = new SyncPullService(
+      new FakeRepository({
+        products: [product('p1', 10)],
+        stock: [stock('p1', 12)],
+      }),
+    );
+
+    const page = await service.pull(admin, {});
+
+    expect(page.cursor).toBe('12');
+    expect(page.hasMore).toBe(false);
+    expect(page.produits).toHaveLength(1);
+    expect(page.stocks).toEqual([{ productId: 'p1', quantite: 3 }]);
+  });
+
+  it('une table pleine arrête le curseur : les lignes des autres tables au-delà reviennent au tour suivant', async () => {
+    const service = new SyncPullService(
+      new FakeRepository({
+        products: [product('p1', 1), product('p2', 2), product('p3', 3)],
+        stock: [stock('p1', 5)],
+      }),
+    );
+
+    const first = await service.pull(admin, { limit: 2 });
+
+    expect(first.hasMore).toBe(true);
+    expect(first.cursor).toBe('2');
+    expect(first.produits.map((p) => p.id)).toEqual(['p1', 'p2']);
+    expect(first.stocks).toEqual([]);
+
+    const second = await service.pull(admin, { since: first.cursor, limit: 2 });
+
+    expect(second.hasMore).toBe(false);
+    expect(second.cursor).toBe('5');
+    expect(second.produits.map((p) => p.id)).toEqual(['p3']);
+    expect(second.stocks).toHaveLength(1);
+  });
+
+  it('les coûts n’arrivent que pour qui peut les lire (SYN-04)', async () => {
+    const repository = new FakeRepository({ products: [product('p1', 1)] });
+    const service = new SyncPullService(repository);
+
+    const asAdmin = await service.pull(admin, {});
+    const asSeller = await service.pull(vendeur, {});
+
+    expect(asAdmin.produits[0]).toMatchObject({
+      prixAchat: 1_000,
+      coutRevient: 1_100,
+    });
+    expect(asSeller.produits[0]).not.toHaveProperty('prixAchat');
+    expect(asSeller.produits[0]).not.toHaveProperty('coutRevient');
+    expect(asSeller.produits[0]).toMatchObject({ prixVente: 2_500 });
+  });
+});

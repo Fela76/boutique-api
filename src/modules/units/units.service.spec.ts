@@ -71,6 +71,7 @@ class InMemoryUnitsRepository implements IUnitsRepository {
       actif: true,
       createdAt: new Date(),
       updatedAt: new Date(),
+      changeSeq: 0n,
     };
   }
 }

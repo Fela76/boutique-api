@@ -4,24 +4,29 @@ import { PurchasesModule } from '../purchases/purchases.module';
 import { SalesModule } from '../sales/sales.module';
 import { StockModule } from '../stock/stock.module';
 import { PrismaSyncRepository } from './repositories/prisma-sync.repository';
+import { PrismaSyncPullRepository } from './repositories/prisma-sync-pull.repository';
+import { SYNC_PULL_REPOSITORY } from './repositories/sync-pull-repository.interface';
 import { SYNC_REPOSITORY } from './repositories/sync-repository.interface';
 import { SyncController } from './sync.controller';
 import { SyncHandlers } from './sync-handlers';
+import { SyncPullService } from './sync-pull.service';
 import { SyncService } from './sync.service';
 
 /**
  * Synchronisation (O-01). Règles SYN-01 à SYN-15 ; ADR 0005.
  * `POST /sync/push` : chaque opération est réservée par son `op_id` dans `sync_operations`
  * (idempotence), puis appliquée par le même service que la route HTTP équivalente.
- * `GET /sync/pull` : O-02, avec la séquence `change_seq` (migration éditée à la main).
+ * `GET /sync/pull` (O-02) : les lignes dont `change_seq` dépasse le curseur de l'appareil.
  */
 @Module({
   imports: [CustomersModule, PurchasesModule, SalesModule, StockModule],
   controllers: [SyncController],
   providers: [
     SyncService,
+    SyncPullService,
     SyncHandlers,
     { provide: SYNC_REPOSITORY, useClass: PrismaSyncRepository },
+    { provide: SYNC_PULL_REPOSITORY, useClass: PrismaSyncPullRepository },
   ],
 })
 export class SyncModule {}
