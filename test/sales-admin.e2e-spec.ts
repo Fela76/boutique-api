@@ -421,4 +421,155 @@ describe('Ventes du jour et annulation (e2e)', () => {
       await cancel('00000000-0000-4000-8000-0000000fffff').expect(404);
     });
   });
+
+  describe('l’historique : filtres, tri et export (HIS-02, HIS-03)', () => {
+    const HISTO = '00000000-0000-4000-8000-00000000c0f1';
+    const CATEGORIE = '00000000-0000-4000-8000-00000000ca01';
+    let h1: Sale;
+    let h2: Sale;
+    let h3: Sale;
+    let vendeur2Id = '';
+
+    const numeros = async (query: string, token = admin) =>
+      data<ListItem[]>(
+        await get(`/sales?customerId=${HISTO}${query}`, token).expect(200),
+      )
+        .map((s) => s.numero)
+        .sort();
+
+    beforeAll(async () => {
+      await prisma.category.create({
+        data: { id: CATEGORIE, boutiqueId, nom: 'Boissons' },
+      });
+      await prisma.product.update({
+        where: { id: EAU },
+        data: { categoryId: CATEGORIE },
+      });
+      await prisma.customer.create({
+        data: { id: HISTO, boutiqueId, nom: 'Client Histo' },
+      });
+      vendeur2Id = (
+        await prisma.user.findFirstOrThrow({
+          where: { boutiqueId, identifiant: '622000333' },
+        })
+      ).id;
+      const make = async (qte: number, paiements: object[], token = vendeur) =>
+        data<Sale>(
+          await sell(
+            {
+              customerId: HISTO,
+              lignes: [{ productId: EAU, quantiteSaisie: qte }],
+              paiements,
+            },
+            token,
+          ).expect(201),
+        );
+      h1 = await make(1, cash(1_000));
+      h2 = await make(3, [{ moyen: 'ORANGE_MONEY', montant: 1_000 }]);
+      h3 = await make(2, cash(2_000), vendeur2);
+    });
+
+    it('comptant ou crédit', async () => {
+      expect(await numeros('&type=CREDIT')).toEqual([h2.numero]);
+      expect(await numeros('&type=COMPTANT')).toEqual(
+        [h1.numero, h3.numero].sort(),
+      );
+    });
+
+    it('moyen de paiement', async () => {
+      expect(await numeros('&moyen=ORANGE_MONEY')).toEqual([h2.numero]);
+      expect(await numeros('&moyen=MTN_MOMO')).toEqual([]);
+    });
+
+    it('montant minimum et maximum', async () => {
+      expect(await numeros('&minTotal=1500&maxTotal=2500')).toEqual([
+        h3.numero,
+      ]);
+    });
+
+    it('tri par total', async () => {
+      const asc = data<ListItem[]>(
+        await get(
+          `/sales?customerId=${HISTO}&sortBy=total&sortOrder=asc`,
+        ).expect(200),
+      );
+      expect(asc.map((s) => s.total)).toEqual([1_000, 2_000, 3_000]);
+      const desc = data<ListItem[]>(
+        await get(
+          `/sales?customerId=${HISTO}&sortBy=total&sortOrder=desc`,
+        ).expect(200),
+      );
+      expect(desc.map((s) => s.total)).toEqual([3_000, 2_000, 1_000]);
+    });
+
+    it('vendeur : l’admin cible un vendeur, un vendeur reste limité à lui-même', async () => {
+      expect(await numeros(`&vendeurId=${vendeur2Id}`)).toEqual([h3.numero]);
+      expect(await numeros(`&vendeurId=${vendeur2Id}`, vendeur)).toEqual(
+        [h1.numero, h2.numero].sort(),
+      );
+    });
+
+    it('catégorie du produit vendu', async () => {
+      expect(await numeros(`&categoryId=${CATEGORIE}`)).toHaveLength(3);
+      expect(
+        await numeros('&categoryId=00000000-0000-4000-8000-00000000ca99'),
+      ).toEqual([]);
+    });
+
+    it('le résumé suit les mêmes filtres', async () => {
+      const res = await get(
+        `/sales/summary?customerId=${HISTO}&type=CREDIT`,
+      ).expect(200);
+      expect(data<Summary>(res)).toEqual({
+        nombre: 1,
+        total: 3_000,
+        encaisse: 1_000,
+        credit: 2_000,
+        remises: 0,
+      });
+    });
+
+    it('export PDF : un vrai PDF téléchargeable', async () => {
+      const res = await get(`/sales/export?format=pdf&customerId=${HISTO}`)
+        .buffer(true)
+        .parse((r, cb) => {
+          const chunks: Buffer[] = [];
+          r.on('data', (c: Buffer) => chunks.push(c));
+          r.on('end', () => cb(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+
+      expect(res.headers['content-type']).toContain('application/pdf');
+      expect(res.headers['content-disposition']).toMatch(
+        /attachment; filename="ventes-\d{4}-\d{2}-\d{2}\.pdf"/,
+      );
+      expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+    });
+
+    it('export Excel : un vrai classeur .xlsx', async () => {
+      const res = await get('/sales/export?format=xlsx')
+        .buffer(true)
+        .parse((r, cb) => {
+          const chunks: Buffer[] = [];
+          r.on('data', (c: Buffer) => chunks.push(c));
+          r.on('end', () => cb(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+
+      expect(res.headers['content-type']).toContain('spreadsheetml.sheet');
+      expect((res.body as Buffer).subarray(0, 2).toString()).toBe('PK');
+    });
+
+    it('export réservé à l’admin ; format obligatoire et connu', async () => {
+      await get('/sales/export?format=pdf', vendeur).expect(403);
+      await get('/sales/export').expect(400);
+      await get('/sales/export?format=doc').expect(400);
+    });
+
+    it('refuse un tri, un type ou un montant mal formés : 400', async () => {
+      await get('/sales?sortBy=prix').expect(400);
+      await get('/sales?type=MIXTE').expect(400);
+      await get('/sales?minTotal=abc').expect(400);
+    });
+  });
 });

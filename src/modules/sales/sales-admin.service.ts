@@ -22,6 +22,7 @@ import {
   type ISalesAdminRepository,
   type SaleListFilters,
 } from './repositories/sales-admin-repository.interface';
+import { salesFilters } from './sales-filters';
 import { SalesService } from './sales.service';
 
 /**
@@ -44,6 +45,7 @@ export class SalesAdminService {
       current.boutiqueId,
       this.filters(current, query),
       { skip: query.skip, take: query.limit },
+      { by: query.sortBy, order: query.sortOrder },
     );
     return new PaginatedResult({
       items: items.map((row) => ({
@@ -113,15 +115,6 @@ export class SalesAdminService {
     current: AuthenticatedUser,
     query: ListSalesQueryDto,
   ): SaleListFilters {
-    return {
-      ...(hasPermission(current.role, 'sales.read-all')
-        ? {}
-        : { userId: current.userId }),
-      ...(query.from !== undefined ? { from: new Date(query.from) } : {}),
-      ...(query.to !== undefined ? { to: new Date(query.to) } : {}),
-      ...(query.search !== undefined ? { search: query.search } : {}),
-      ...(query.productId !== undefined ? { productId: query.productId } : {}),
-      ...(query.statut !== undefined ? { statut: query.statut } : {}),
-    };
+    return salesFilters(current, query);
   }
 }

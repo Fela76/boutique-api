@@ -8,6 +8,18 @@ export interface SaleListFilters {
   search?: string;
   productId?: string;
   statut?: 'VALIDEE' | 'ANNULEE';
+  deviceId?: string;
+  moyen?: 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO';
+  type?: 'COMPTANT' | 'CREDIT';
+  customerId?: string;
+  categoryId?: string;
+  minTotal?: number;
+  maxTotal?: number;
+}
+
+export interface SaleSort {
+  by: 'date' | 'total';
+  order: 'asc' | 'desc';
 }
 
 export interface SaleListRow {
@@ -45,7 +57,11 @@ export interface ISalesAdminRepository {
     boutiqueId: string,
     filters: SaleListFilters,
     page: { skip: number; take: number },
+    sort?: SaleSort,
   ): Promise<{ items: SaleListRow[]; total: number }>;
+
+  /** Le nom de la boutique, pour l'en-tête des exports. */
+  shopName(boutiqueId: string): Promise<string>;
 
   /** Les chiffres des ventes validées qui correspondent aux filtres (RG-10 : hors annulées). */
   summary(boutiqueId: string, filters: SaleListFilters): Promise<SalesTotals>;

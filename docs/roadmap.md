@@ -119,7 +119,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **V-04 — Clients et dettes** · API + Web
   - Module `customers` (CLI-01 à CLI-04) : liste avec dettes, fiche, création (aussi par le vendeur pendant une vente), modification, désactivation, remboursement (RG-19).
 
-- [ ] **V-05 — Ventes du jour et annulation** · API + Web
+- [x] **V-05 — Ventes du jour et annulation** · API + Web
   - Liste du jour avec recherche et scan (produit ou QR du reçu) — HIS-01 ; annulation par l'admin avec motif, stock rendu, dette annulée (RG-11).
 
 - [ ] **V-06 — Historique des ventes** · API + Web
