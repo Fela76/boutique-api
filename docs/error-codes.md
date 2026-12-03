@@ -44,6 +44,7 @@ Référence pour `boutique-web`. Source : `src/common/errors/error-code.ts`.
 | `SALE_ALREADY_CANCELLED`     | 409    | —                | Rafraîchir la vente                          |
 | `PAYMENT_EXCEEDS_DEBT`       | 422    | `resteDu`        | Proposer le montant dû exact                 |
 | `ANOMALY_ALREADY_RESOLVED`   | 409    | —                | Rafraîchir la liste des ventes à vérifier    |
+| `EXPENSE_CANCELLED`          | 409    | —                | Rafraîchir la dépense (déjà annulée)         |
 
 Un code publié est un contrat : on ne le renomme pas.
 

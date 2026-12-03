@@ -133,11 +133,11 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **O-01 — Envoi des opérations** · API — `POST /sync/push`, idempotent par `op_id` (SYN-01 à SYN-15), réutilise les services existants.
 - [x] **O-02 — Réception des changements** · API — `GET /sync/pull` avec `change_seq` (migration éditée à la main).
 - [x] **O-03 — Moteur de synchronisation** · Web — envoi en arrière-plan, nouvelles tentatives, écran Synchronisation, connexion hors ligne (7 jours), opérations admin hors ligne.
-- [ ] **O-04 — Tests de coupure** · API + Web — une journée de ventes hors ligne sur deux appareils : 0 perte, 0 doublon.
+- [x] **O-04 — Tests de coupure** · API + Web — une journée de ventes hors ligne sur deux appareils : 0 perte, 0 doublon.
 
 ## Étape 6 — Dépenses, rapports, mise en service
 
-- [ ] **D-01 — Dépenses** · API + Web — dépenses et catégories de dépenses ; modifier, annuler avec motif.
+- [x] **D-01 — Dépenses** · API + Web — dépenses et catégories de dépenses ; modifier, annuler avec motif.
 - [ ] **D-02 — Accueil et rapports** · API + Web — Accueil admin (ventes, encaissé, bénéfice estimé, à surveiller) ; rapports ventes, stock (valeur, pertes par motif, produits qui dorment), dépenses, dettes.
 - [ ] **D-03 — Exports** · API — PDF et Excel des rapports.
 - [ ] **D-04 — Journal d'audit** · API — écrit dans la transaction des opérations sensibles.

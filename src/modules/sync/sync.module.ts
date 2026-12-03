@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CustomersModule } from '../customers/customers.module';
+import { ExpensesModule } from '../expenses/expenses.module';
 import { PurchasesModule } from '../purchases/purchases.module';
 import { SalesModule } from '../sales/sales.module';
 import { StockModule } from '../stock/stock.module';
@@ -19,7 +20,13 @@ import { SyncService } from './sync.service';
  * `GET /sync/pull` (O-02) : les lignes dont `change_seq` dépasse le curseur de l'appareil.
  */
 @Module({
-  imports: [CustomersModule, PurchasesModule, SalesModule, StockModule],
+  imports: [
+    CustomersModule,
+    ExpensesModule,
+    PurchasesModule,
+    SalesModule,
+    StockModule,
+  ],
   controllers: [SyncController],
   providers: [
     SyncService,
