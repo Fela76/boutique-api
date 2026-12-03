@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
+import { EXPORT_FORMATS, type ExportFormat } from '../export/report-document';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -21,6 +22,26 @@ export class ReportPeriodQueryDto {
   @IsOptional()
   @Matches(DAY)
   to?: string;
+
+  @ApiPropertyOptional({
+    enum: EXPORT_FORMATS,
+    description:
+      'Absent : les chiffres en JSON. `pdf` ou `xlsx` : le même rapport en fichier à télécharger, avec l’en-tête de la boutique, la période et la date d’export (RAP-05).',
+  })
+  @IsOptional()
+  @IsIn(EXPORT_FORMATS)
+  format?: ExportFormat;
+}
+
+/** `GET /reports/debts` : pas de période, seulement le format. */
+export class DebtsQueryDto {
+  @ApiPropertyOptional({
+    enum: EXPORT_FORMATS,
+    description: '`pdf` ou `xlsx` : le rapport en fichier.',
+  })
+  @IsOptional()
+  @IsIn(EXPORT_FORMATS)
+  format?: ExportFormat;
 }
 
 export class TopProductsQueryDto extends ReportPeriodQueryDto {

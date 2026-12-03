@@ -41,6 +41,9 @@ export interface DormantRow {
 }
 
 export interface IReportsRepository {
+  /** Le nom de la boutique, pour l'en-tête des exports. */
+  shopName(boutiqueId: string): Promise<string>;
+
   /** Chiffres des ventes validées de la période (hors annulées). */
   salesFigures(boutiqueId: string, range: Range): Promise<SalesFigures>;
 

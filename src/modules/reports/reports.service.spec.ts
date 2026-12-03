@@ -48,6 +48,9 @@ describe('resolvePeriod', () => {
 
 class FakeRepository implements IReportsRepository {
   ranges: Range[] = [];
+  shopName() {
+    return Promise.resolve('Chez Fodé');
+  }
   salesFigures(_b: string, range: Range) {
     this.ranges.push(range);
     return Promise.resolve({
