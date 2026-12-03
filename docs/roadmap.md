@@ -141,7 +141,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **D-02 — Accueil et rapports** · API + Web — Accueil admin (ventes, encaissé, bénéfice estimé, à surveiller) ; rapports ventes, stock (valeur, pertes par motif, produits qui dorment), dépenses, dettes.
 - [x] **D-03 — Exports** · API — PDF et Excel des rapports.
 - [x] **D-04 — Journal d'audit** · API — écrit dans la transaction des opérations sensibles.
-- [ ] **D-05 — Mise en service** · API + Web — déploiement (dont la migration sur Neon, reportée de F-01), PWA installable, sauvegardes, test en boutique, formation.
+- [x] **D-05 — Mise en service** · API + Web — déploiement (dont la migration sur Neon, reportée de F-01), PWA installable, sauvegardes, test en boutique, formation.
 
 ## Décisions à confirmer avec le commerçant
 
