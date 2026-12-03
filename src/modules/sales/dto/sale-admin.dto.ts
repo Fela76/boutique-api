@@ -1,15 +1,26 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Length,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
-import { SALE_STATUSES } from './sale.dto';
+import { SALE_PAYMENT_METHODS, SALE_STATUSES } from './sale.dto';
+
+export const SALE_SORT_KEYS = ['date', 'total'] as const;
+export type SaleSortKey = (typeof SALE_SORT_KEYS)[number];
+export const SALE_TYPES = ['COMPTANT', 'CREDIT'] as const;
+
+/** Plafond de bon sens pour un montant en GNF (mille milliards). */
+const MAX_AMOUNT = 1_000_000_000_000;
 
 export class ListSalesQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
@@ -49,6 +60,81 @@ export class ListSalesQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsIn(SALE_STATUSES)
   statut?: (typeof SALE_STATUSES)[number];
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Les ventes de ce vendeur (admin ; un vendeur ne voit que les siennes).',
+  })
+  @IsOptional()
+  @IsUUID()
+  vendeurId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Les ventes faites sur cet appareil.',
+  })
+  @IsOptional()
+  @IsUUID()
+  deviceId?: string;
+
+  @ApiPropertyOptional({
+    enum: SALE_PAYMENT_METHODS,
+    description: 'Les ventes payées, en tout ou en partie, avec ce moyen.',
+  })
+  @IsOptional()
+  @IsIn(SALE_PAYMENT_METHODS)
+  moyen?: (typeof SALE_PAYMENT_METHODS)[number];
+
+  @ApiPropertyOptional({
+    enum: SALE_TYPES,
+    description: 'Comptant : rien n’est dû ; crédit : il reste un montant dû.',
+  })
+  @IsOptional()
+  @IsIn(SALE_TYPES)
+  type?: (typeof SALE_TYPES)[number];
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Les ventes qui contiennent un produit de cette catégorie.',
+  })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string;
+
+  @ApiPropertyOptional({ description: 'Total minimum, GNF.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT)
+  minTotal?: number;
+
+  @ApiPropertyOptional({ description: 'Total maximum, GNF.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT)
+  maxTotal?: number;
+
+  @ApiPropertyOptional({ enum: SALE_SORT_KEYS, default: 'date' })
+  @IsOptional()
+  @IsIn(SALE_SORT_KEYS)
+  override sortBy: SaleSortKey = 'date';
+}
+
+export const EXPORT_FORMATS = ['pdf', 'xlsx'] as const;
+
+export class ExportSalesQueryDto extends ListSalesQueryDto {
+  @ApiProperty({ enum: EXPORT_FORMATS })
+  @IsIn(EXPORT_FORMATS)
+  format!: (typeof EXPORT_FORMATS)[number];
 }
 
 export class CancelSaleDto {

@@ -44,6 +44,9 @@ class FakeRepository implements ISalesAdminRepository {
       remises: 500n,
     });
   }
+  shopName() {
+    return Promise.resolve('Chez Fodé');
+  }
   cancel(_b: string, _id: string, input: CancelInput) {
     this.cancelled = input;
     return Promise.resolve(this.outcome);
@@ -62,6 +65,7 @@ describe('SalesAdminService — lister', () => {
       page: 1,
       limit: 20,
       skip: 0,
+      sortBy: 'date' as const,
       sortOrder: 'desc' as const,
     });
 

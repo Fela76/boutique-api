@@ -8,39 +8,96 @@ import type {
   ISalesAdminRepository,
   SaleListFilters,
   SaleListRow,
+  SaleSort,
   SalesTotals,
 } from './sales-admin-repository.interface';
 
-/** Les filtres de la liste, sans la boutique : elle est toujours écrite en littéral dans chaque requête. */
-function filterOf(filters: SaleListFilters): Prisma.SaleWhereInput {
-  const search = filters.search?.trim();
-  const contains = (value: string) => ({
-    contains: value,
-    mode: 'insensitive' as const,
-  });
+/** La période : de `from` à `to`, inclus. */
+function periodFilter(filters: SaleListFilters): Prisma.SaleWhereInput {
+  if (filters.from === undefined && filters.to === undefined) {
+    return {};
+  }
   return {
-    ...(filters.userId !== undefined ? { userId: filters.userId } : {}),
-    ...(filters.statut !== undefined ? { statut: filters.statut } : {}),
-    ...(filters.from !== undefined || filters.to !== undefined
+    occurredAt: {
+      ...(filters.from !== undefined ? { gte: filters.from } : {}),
+      ...(filters.to !== undefined ? { lte: filters.to } : {}),
+    },
+  };
+}
+
+/** Comptant ou crédit, total minimum et maximum. */
+function moneyFilter(filters: SaleListFilters): Prisma.SaleWhereInput {
+  const bounded =
+    filters.minTotal !== undefined || filters.maxTotal !== undefined;
+  return {
+    ...(filters.type === 'CREDIT' ? { resteDu: { gt: 0n } } : {}),
+    ...(filters.type === 'COMPTANT' ? { resteDu: 0n } : {}),
+    ...(bounded
       ? {
-          occurredAt: {
-            ...(filters.from !== undefined ? { gte: filters.from } : {}),
-            ...(filters.to !== undefined ? { lte: filters.to } : {}),
+          total: {
+            ...(filters.minTotal !== undefined
+              ? { gte: BigInt(filters.minTotal) }
+              : {}),
+            ...(filters.maxTotal !== undefined
+              ? { lte: BigInt(filters.maxTotal) }
+              : {}),
           },
         }
       : {}),
-    ...(filters.productId !== undefined
-      ? { items: { some: { productId: filters.productId } } }
+  };
+}
+
+/** Numéro de reçu, nom du client ou d'un produit vendu. */
+function searchFilter(filters: SaleListFilters): Prisma.SaleWhereInput {
+  const search = filters.search?.trim();
+  if (search === undefined || search === '') {
+    return {};
+  }
+  const contains = { contains: search, mode: 'insensitive' as const };
+  return {
+    OR: [
+      { numero: contains },
+      { customer: { is: { nom: contains } } },
+      { items: { some: { nomProduit: contains } } },
+    ],
+  };
+}
+
+/** Les filtres de la liste, sans la boutique : elle est toujours écrite en littéral dans chaque requête. */
+function filterOf(filters: SaleListFilters): Prisma.SaleWhereInput {
+  return {
+    ...(filters.userId !== undefined ? { userId: filters.userId } : {}),
+    ...(filters.statut !== undefined ? { statut: filters.statut } : {}),
+    ...(filters.deviceId !== undefined ? { deviceId: filters.deviceId } : {}),
+    ...(filters.customerId !== undefined
+      ? { customerId: filters.customerId }
       : {}),
-    ...(search !== undefined && search !== ''
-      ? {
-          OR: [
-            { numero: contains(search) },
-            { customer: { is: { nom: contains(search) } } },
-            { items: { some: { nomProduit: contains(search) } } },
-          ],
-        }
+    ...(filters.moyen !== undefined
+      ? { payments: { some: { moyen: filters.moyen } } }
       : {}),
+    ...periodFilter(filters),
+    ...moneyFilter(filters),
+    ...itemsFilter(filters),
+    ...searchFilter(filters),
+  };
+}
+
+/** Les filtres qui portent sur les lignes de la vente : produit scanné, catégorie. */
+function itemsFilter(filters: SaleListFilters): Prisma.SaleWhereInput {
+  if (filters.productId === undefined && filters.categoryId === undefined) {
+    return {};
+  }
+  return {
+    items: {
+      some: {
+        ...(filters.productId !== undefined
+          ? { productId: filters.productId }
+          : {}),
+        ...(filters.categoryId !== undefined
+          ? { product: { categoryId: filters.categoryId } }
+          : {}),
+      },
+    },
   };
 }
 
@@ -55,12 +112,18 @@ export class PrismaSalesAdminRepository implements ISalesAdminRepository {
     boutiqueId: string,
     filters: SaleListFilters,
     page: { skip: number; take: number },
+    sort: SaleSort = { by: 'date', order: 'desc' },
   ): Promise<{ items: SaleListRow[]; total: number }> {
     const filter = filterOf(filters);
     const [sales, total] = await Promise.all([
       this.prisma.sale.findMany({
         where: { boutiqueId, AND: [filter] },
-        orderBy: [{ occurredAt: 'desc' }, { id: 'asc' }],
+        orderBy: [
+          sort.by === 'total'
+            ? { total: sort.order }
+            : { occurredAt: sort.order },
+          { id: 'asc' },
+        ],
         skip: page.skip,
         take: page.take,
         include: {
@@ -93,6 +156,14 @@ export class PrismaSalesAdminRepository implements ISalesAdminRepository {
       })),
       total,
     };
+  }
+
+  async shopName(boutiqueId: string): Promise<string> {
+    const shop = await this.prisma.boutique.findFirst({
+      where: { id: boutiqueId },
+      select: { nom: true },
+    });
+    return shop?.nom ?? 'Boutik';
   }
 
   async summary(

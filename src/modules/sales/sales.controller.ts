@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -15,6 +16,7 @@ import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiProduces,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -24,12 +26,14 @@ import type { AuthenticatedUser } from '../../types/auth';
 import { PaginatedResult } from '../../common/pagination/paginated-result';
 import {
   CancelSaleDto,
+  ExportSalesQueryDto,
   ListSalesQueryDto,
   SaleListItemDto,
   SalesSummaryDto,
 } from './dto/sale-admin.dto';
 import { CreateSaleDto, SaleDto } from './dto/sale.dto';
 import { SalesAdminService } from './sales-admin.service';
+import { SalesExportService } from './sales-export.service';
 import { SalesService } from './sales.service';
 
 @ApiTags('sales')
@@ -39,6 +43,7 @@ export class SalesController {
   constructor(
     private readonly sales: SalesService,
     private readonly admin: SalesAdminService,
+    private readonly exporter: SalesExportService,
   ) {}
 
   @Get()
@@ -110,6 +115,29 @@ export class SalesController {
     @Param('numero') numero: string,
   ): Promise<SaleDto> {
     return this.sales.getByNumero(user, numero);
+  }
+
+  /** Déclarée avant `:id` : sinon « export » serait lu comme un identifiant. */
+  @Get('export')
+  @RequirePermission('sales.export')
+  @ApiProduces(
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  )
+  @ApiOkResponse({
+    description:
+      'La liste filtrée (mêmes filtres et tri que `GET /sales`) en PDF ou en Excel, 5 000 lignes au plus (HIS-03). Admin seulement.',
+    schema: { type: 'string', format: 'binary' },
+  })
+  async export(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ExportSalesQueryDto,
+  ): Promise<StreamableFile> {
+    const file = await this.exporter.export(user, query);
+    return new StreamableFile(file.content, {
+      type: file.type,
+      disposition: `attachment; filename="${file.filename}"`,
+    });
   }
 
   @Post(':id/cancel')
