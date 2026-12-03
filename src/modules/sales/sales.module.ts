@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { StockModule } from '../stock/stock.module';
+import { PrismaSalesAdminRepository } from './repositories/prisma-sales-admin.repository';
 import { PrismaSalesRepository } from './repositories/prisma-sales.repository';
+import { SALES_ADMIN_REPOSITORY } from './repositories/sales-admin-repository.interface';
 import { SALES_REPOSITORY } from './repositories/sales-repository.interface';
+import { SalesAdminService } from './sales-admin.service';
 import { SalesController } from './sales.controller';
 import { SalesService } from './sales.service';
 
@@ -17,7 +20,9 @@ import { SalesService } from './sales.service';
   controllers: [SalesController],
   providers: [
     SalesService,
+    SalesAdminService,
     { provide: SALES_REPOSITORY, useClass: PrismaSalesRepository },
+    { provide: SALES_ADMIN_REPOSITORY, useClass: PrismaSalesAdminRepository },
   ],
 })
 export class SalesModule {}

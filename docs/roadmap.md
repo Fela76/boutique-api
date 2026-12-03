@@ -116,7 +116,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **V-03 — Reçu** · API + Web
   - Reçu avec QR code de la vente, impression, PDF, partage WhatsApp ; `GET /sales/by-number/:numero`.
 
-- [ ] **V-04 — Clients et dettes** · API + Web
+- [x] **V-04 — Clients et dettes** · API + Web
   - Module `customers` (CLI-01 à CLI-04) : liste avec dettes, fiche, création (aussi par le vendeur pendant une vente), modification, désactivation, remboursement (RG-19).
 
 - [ ] **V-05 — Ventes du jour et annulation** · API + Web

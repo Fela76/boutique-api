@@ -58,6 +58,14 @@ function toDto(row: SaleRow): SaleDto {
     montantRegle: Number(row.montantRegle),
     monnaieRendue: Number(row.monnaieRendue),
     resteDu: Number(row.resteDu),
+    annulation:
+      row.annulation === null
+        ? null
+        : {
+            le: row.annulation.le.toISOString(),
+            motif: row.annulation.motif,
+            par: row.annulation.par,
+          },
   };
 }
 

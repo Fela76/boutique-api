@@ -5,10 +5,12 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -19,14 +21,55 @@ import {
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import type { AuthenticatedUser } from '../../types/auth';
+import { PaginatedResult } from '../../common/pagination/paginated-result';
+import {
+  CancelSaleDto,
+  ListSalesQueryDto,
+  SaleListItemDto,
+  SalesSummaryDto,
+} from './dto/sale-admin.dto';
 import { CreateSaleDto, SaleDto } from './dto/sale.dto';
+import { SalesAdminService } from './sales-admin.service';
 import { SalesService } from './sales.service';
 
 @ApiTags('sales')
 @ApiBearerAuth()
 @Controller('sales')
 export class SalesController {
-  constructor(private readonly sales: SalesService) {}
+  constructor(
+    private readonly sales: SalesService,
+    private readonly admin: SalesAdminService,
+  ) {}
+
+  @Get()
+  @RequirePermission('sales.read-own')
+  @ApiOkResponse({
+    type: SaleListItemDto,
+    isArray: true,
+    description:
+      'Les ventes, la plus récente d’abord, avec période, recherche (numéro, client, produit), produit scanné et statut. Le vendeur ne voit que les siennes (VTE-10, HIS-01).',
+  })
+  list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListSalesQueryDto,
+  ): Promise<PaginatedResult<SaleListItemDto>> {
+    return this.admin.list(user, query);
+  }
+
+  /** Déclarée avant `:id` : sinon « summary » serait lu comme un identifiant. */
+  @Get('summary')
+  @RequirePermission('sales.read-own')
+  @ApiOkResponse({
+    type: SalesSummaryDto,
+    description:
+      'Nombre, total, encaissé, crédit et remises des ventes validées qui correspondent aux mêmes filtres que la liste (RG-10 : hors annulées).',
+  })
+  summary(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListSalesQueryDto,
+  ): Promise<SalesSummaryDto> {
+    return this.admin.summary(user, query);
+  }
 
   @Post()
   @RequirePermission('sales.create')
@@ -67,6 +110,25 @@ export class SalesController {
     @Param('numero') numero: string,
   ): Promise<SaleDto> {
     return this.sales.getByNumero(user, numero);
+  }
+
+  @Post(':id/cancel')
+  @RequirePermission('sales.cancel')
+  @ApiCreatedResponse({
+    type: SaleDto,
+    description:
+      'Annule la vente avec un motif (RG-11) : elle reste visible, le stock est remis par un mouvement par ligne, la dette éventuelle disparaît. Admin seulement.',
+  })
+  @ApiNotFoundResponse({ description: 'Vente introuvable.' })
+  @ApiConflictResponse({
+    description: 'SALE_ALREADY_CANCELLED : la vente est déjà annulée.',
+  })
+  cancel(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CancelSaleDto,
+  ): Promise<SaleDto> {
+    return this.admin.cancel(user, id, dto);
   }
 
   @Get(':id')

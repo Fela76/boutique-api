@@ -209,6 +209,17 @@ export class SalePaymentDto {
   reference!: string | null;
 }
 
+export class SaleCancellationDto {
+  @ApiProperty({ example: '2026-12-02T10:00:00.000Z' })
+  le!: string;
+
+  @ApiProperty({ example: 'Erreur de saisie' })
+  motif!: string;
+
+  @ApiProperty({ example: 'Admin', description: 'Qui a annulé.' })
+  par!: string;
+}
+
 export class SaleDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -255,4 +266,11 @@ export class SaleDto {
     description: 'Ajouté à la dette du client quand il est positif (RG-08).',
   })
   resteDu!: number;
+
+  @ApiProperty({
+    type: SaleCancellationDto,
+    nullable: true,
+    description: 'Quand, pourquoi et par qui, si la vente est annulée.',
+  })
+  annulation!: SaleCancellationDto | null;
 }
