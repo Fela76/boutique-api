@@ -54,6 +54,8 @@ export const ErrorCode = {
   PAYMENT_EXCEEDS_DEBT: 'PAYMENT_EXCEEDS_DEBT',
   /** Anomalie « à vérifier » déjà traitée. */
   ANOMALY_ALREADY_RESOLVED: 'ANOMALY_ALREADY_RESOLVED',
+  /** Dépense annulée : elle ne se modifie ni ne s'annule plus. */
+  EXPENSE_CANCELLED: 'EXPENSE_CANCELLED',
 } as const;
 
 export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];

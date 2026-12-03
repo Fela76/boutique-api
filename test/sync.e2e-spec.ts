@@ -421,7 +421,7 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
         [
           {
             opId: randomUUID(),
-            type: 'expense.create',
+            type: 'product.create',
             entityId: randomUUID(),
             occurredAt: new Date().toISOString(),
             payload: {},
@@ -526,6 +526,40 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
       expect(
         await prisma.anomaly.count({ where: { type: 'TELEPHONE_EN_DOUBLE' } }),
       ).toBe(1);
+    });
+
+    it('une dépense saisie hors ligne est appliquée une seule fois (identifiant de l’appareil)', async () => {
+      const categoryId = randomUUID();
+      await prisma.expenseCategory.create({
+        data: { id: categoryId, boutiqueId, nom: 'Loyer' },
+      });
+      const op = {
+        opId: randomUUID(),
+        type: 'expense.create',
+        entityId: randomUUID(),
+        occurredAt: new Date().toISOString(),
+        payload: {
+          categoryId,
+          montant: 150_000,
+          moyen: 'ESPECES',
+          date: '2026-12-02',
+          description: 'Loyer',
+        },
+      };
+
+      const [first] = await results([op], admin);
+      const [again] = await results([{ ...op, opId: randomUUID() }], admin);
+      const [seller] = await results([
+        { ...op, opId: randomUUID(), entityId: randomUUID() },
+      ]);
+
+      expect(first?.statut).toBe('APPLIQUEE');
+      expect(again?.statut).toBe('APPLIQUEE');
+      expect(await prisma.expense.count({ where: { id: op.entityId } })).toBe(
+        1,
+      );
+      // Un vendeur ne peut pas saisir de dépense (SYN-10).
+      expect(seller?.statut).toBe('REJETEE');
     });
 
     it('une correction de stock envoyée par l’admin est appliquée une seule fois', async () => {

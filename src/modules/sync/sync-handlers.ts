@@ -10,6 +10,8 @@ import {
   CreateCustomerDto,
   CreateCustomerPaymentDto,
 } from '../customers/dto/customer.dto';
+import { CreateExpenseDto } from '../expenses/dto/expense.dto';
+import { ExpensesService } from '../expenses/expenses.service';
 import { CreatePaymentDto } from '../purchases/dto/payment.dto';
 import { CreatePurchaseDto } from '../purchases/dto/purchase.dto';
 import { CreateReceptionDto } from '../purchases/dto/reception.dto';
@@ -84,6 +86,7 @@ export class SyncHandlers {
     private readonly purchases: PurchasesService,
     private readonly receptions: ReceptionsService,
     private readonly payments: PaymentsService,
+    private readonly expenses: ExpensesService,
   ) {}
 
   /** Les identifiants à regarder pour savoir si l'opération a laissé une anomalie. */
@@ -113,9 +116,15 @@ export class SyncHandlers {
       case 'purchase.receive':
       case 'supplier.payment':
         return this.applyPurchasing(user, op, now);
+      case 'expense.create':
+        await this.expenses.create(
+          user,
+          await parse(CreateExpenseDto, { ...op.payload, id: op.entityId }),
+          now,
+        );
+        return;
       case 'product.create':
       case 'product.update':
-      case 'expense.create':
         throw new BadRequestException(
           'Ce type d’opération n’est pas encore pris en charge par la synchronisation.',
         );
