@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { recordAudit } from '../../audit-logs/audit-log';
 import type {
   CustomerChanges,
   CustomerHistory,
@@ -232,6 +233,20 @@ export class PrismaCustomersRepository implements ICustomersRepository {
           userId: input.userId,
           deviceId: input.deviceId,
           occurredAt: input.occurredAt,
+        },
+      });
+      await recordAudit(tx, {
+        boutiqueId,
+        userId: input.userId,
+        deviceId: input.deviceId,
+        action: 'customer.payment',
+        entityType: 'customer',
+        entityId: customerId,
+        apres: {
+          paiementId: input.id,
+          montant: Number(input.montant),
+          moyen: input.moyen,
+          resteDuAvant: Number(resteDu),
         },
       });
       if (exceeds) {

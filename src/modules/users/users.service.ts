@@ -66,12 +66,16 @@ export class UsersService {
         message: `L'identifiant « ${identifiant} » est déjà utilisé.`,
       });
     }
-    const user = await this.repository.create(current.boutiqueId, {
-      nom: dto.nom.trim(),
-      identifiant,
-      passwordHash: await this.hasher.hash(dto.motDePasseProvisoire),
-      role: dto.role,
-    });
+    const user = await this.repository.create(
+      current.boutiqueId,
+      {
+        nom: dto.nom.trim(),
+        identifiant,
+        passwordHash: await this.hasher.hash(dto.motDePasseProvisoire),
+        role: dto.role,
+      },
+      { userId: current.userId, deviceId: current.deviceId },
+    );
     return toResponse(user);
   }
 

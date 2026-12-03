@@ -46,6 +46,7 @@ describe('StockLedger.record', () => {
   function fakeTx(options: { product: boolean; stock: string }) {
     const created: Record<string, unknown>[] = [];
     const updated: Record<string, unknown>[] = [];
+    const audits: Record<string, unknown>[] = [];
     const tx = {
       product: {
         findFirst: jest
@@ -66,8 +67,14 @@ describe('StockLedger.record', () => {
           return Promise.resolve(args.data);
         }),
       },
+      auditLog: {
+        create: jest.fn((args: { data: Record<string, unknown> }) => {
+          audits.push(args.data);
+          return Promise.resolve(args.data);
+        }),
+      },
     };
-    return { tx: tx as unknown as StockTx, created, updated };
+    return { tx: tx as unknown as StockTx, created, updated, audits };
   }
 
   it('écrit stock avant et après, au coût de revient du produit, et met le cache à jour', async () => {
@@ -98,6 +105,39 @@ describe('StockLedger.record', () => {
     await new StockLedger().record(tx, { ...base, coutUnitaire: 900n });
 
     expect(created[0]).toMatchObject({ coutUnitaire: 900n });
+  });
+
+  it('une correction laisse sa trace dans le journal d’audit, dans la même transaction (D-04)', async () => {
+    const { tx, audits } = fakeTx({ product: true, stock: '10.000' });
+
+    await new StockLedger().record(tx, base);
+
+    expect(audits).toHaveLength(1);
+    expect(audits[0]).toMatchObject({
+      boutiqueId: 'b1',
+      userId: 'u1',
+      action: 'stock.correction',
+      entityType: 'stock_movement',
+      avant: { productId: 'p1', stock: 10 },
+      apres: { stock: 15, quantite: 5 },
+    });
+  });
+
+  it('une vente ou une réception n’ajoute pas de trace « stock » : elles ont la leur', async () => {
+    const { tx, audits } = fakeTx({ product: true, stock: '10.000' });
+
+    await new StockLedger().record(tx, {
+      ...base,
+      type: 'VENTE',
+      quantite: -2,
+    });
+    await new StockLedger().record(tx, {
+      ...base,
+      type: 'RECEPTION',
+      quantite: 20,
+    });
+
+    expect(audits).toEqual([]);
   });
 
   it('une sortie peut rendre le stock négatif (vente hors ligne)', async () => {
@@ -168,6 +208,7 @@ describe('StockLedger.recordCount', () => {
   function fakeTx(stock: string) {
     const created: Record<string, unknown>[] = [];
     const updated: Record<string, unknown>[] = [];
+    const audits: Record<string, unknown>[] = [];
     const tx = {
       product: {
         findFirst: jest.fn().mockResolvedValue({ coutRevient: 1000n }),
@@ -186,8 +227,14 @@ describe('StockLedger.recordCount', () => {
           return Promise.resolve(args.data);
         }),
       },
+      auditLog: {
+        create: jest.fn((args: { data: Record<string, unknown> }) => {
+          audits.push(args.data);
+          return Promise.resolve(args.data);
+        }),
+      },
     };
-    return { tx: tx as unknown as StockTx, created, updated };
+    return { tx: tx as unknown as StockTx, created, updated, audits };
   }
 
   it('calcule l’écart avec le stock du moment : 34 en stock, 30 comptés, −4', async () => {

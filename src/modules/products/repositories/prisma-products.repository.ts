@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { recordAudit } from '../../audit-logs/audit-log';
 import { internalEan13 } from '../ean13';
 import type { StockState } from '../../stock/stock-rules';
 import { stockStateCondition } from '../../stock/stock-state-sql';
@@ -259,6 +260,18 @@ export class PrismaProductsRepository implements IProductsRepository {
           userId,
         },
       });
+      await recordAudit(tx, {
+        boutiqueId,
+        userId,
+        action: 'product.create',
+        entityType: 'product',
+        entityId: id,
+        apres: {
+          nom: data.nom,
+          prixVente: Number(data.prixVente),
+          prixAchat: Number(data.prixAchat),
+        },
+      });
       const created = await tx.product.findFirstOrThrow({
         where: { id, boutiqueId },
         include: INCLUDE,
@@ -275,6 +288,12 @@ export class PrismaProductsRepository implements IProductsRepository {
     recordPrice: boolean,
   ): Promise<ProductRow | null> {
     return this.prisma.$transaction(async (tx) => {
+      const before = recordPrice
+        ? await tx.product.findFirst({
+            where: { id, boutiqueId },
+            select: { prixVente: true, prixAchat: true },
+          })
+        : null;
       const { count } = await tx.product.updateMany({
         where: { id, boutiqueId },
         data: { ...changes, version: { increment: 1 } },
@@ -293,6 +312,22 @@ export class PrismaProductsRepository implements IProductsRepository {
             prixVente: updated.prixVente,
             prixAchat: updated.prixAchat,
             userId,
+          },
+        });
+        // Un changement de prix est toujours tracé : avant, après, par qui (D-04).
+        await recordAudit(tx, {
+          boutiqueId,
+          userId,
+          action: 'product.price',
+          entityType: 'product',
+          entityId: id,
+          avant: {
+            prixVente: Number(before?.prixVente ?? 0n),
+            prixAchat: Number(before?.prixAchat ?? 0n),
+          },
+          apres: {
+            prixVente: Number(updated.prixVente),
+            prixAchat: Number(updated.prixAchat),
           },
         });
       }

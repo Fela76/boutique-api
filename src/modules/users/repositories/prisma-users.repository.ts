@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, User } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { recordAudit } from '../../audit-logs/audit-log';
 import type {
   IUsersRepository,
   NewUser,
@@ -52,9 +53,29 @@ export class PrismaUsersRepository implements IUsersRepository {
     return count > 0;
   }
 
-  create(boutiqueId: string, data: NewUser): Promise<User> {
-    return this.prisma.user.create({
-      data: { ...data, boutiqueId, doitChangerMdp: true },
+  create(
+    boutiqueId: string,
+    data: NewUser,
+    actor?: { userId: string; deviceId: string | null },
+  ): Promise<User> {
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: { ...data, boutiqueId, doitChangerMdp: true },
+      });
+      await recordAudit(tx, {
+        boutiqueId,
+        userId: actor?.userId ?? null,
+        deviceId: actor?.deviceId ?? null,
+        action: 'user.create',
+        entityType: 'user',
+        entityId: user.id,
+        apres: {
+          nom: user.nom,
+          identifiant: user.identifiant,
+          role: user.role,
+        },
+      });
+      return user;
     });
   }
 
