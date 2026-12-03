@@ -74,6 +74,11 @@ export interface CustomerPaymentInput {
   userId: string;
   deviceId: string | null;
   occurredAt: Date;
+  /**
+   * Synchronisation (SYN-12) : un remboursement fait hors ligne est toujours accepté ; s'il
+   * dépasse la dette, il est enregistré et une anomalie « dette négative » est créée.
+   */
+  allowExceed?: boolean;
 }
 
 export type PayCustomerOutcome =

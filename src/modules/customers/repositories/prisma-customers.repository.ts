@@ -217,7 +217,8 @@ export class PrismaCustomersRepository implements ICustomersRepository {
                       WHERE "customer_id" = ${customerId}::uuid), 0),
           0)::text AS "dette"`;
       const resteDu = BigInt(debt[0]?.dette ?? '0');
-      if (input.montant > resteDu) {
+      const exceeds = input.montant > resteDu;
+      if (exceeds && input.allowExceed !== true) {
         return { kind: 'exceeds', resteDu } as const;
       }
       await tx.customerPayment.create({
@@ -233,6 +234,17 @@ export class PrismaCustomersRepository implements ICustomersRepository {
           occurredAt: input.occurredAt,
         },
       });
+      if (exceeds) {
+        await tx.anomaly.create({
+          data: {
+            boutiqueId,
+            type: 'DETTE_NEGATIVE',
+            entityType: 'customer_payment',
+            entityId: input.id,
+            message: `Remboursement de ${String(input.montant)} GNF alors que la dette n'était que de ${String(resteDu)} GNF.`,
+          },
+        });
+      }
       return { kind: 'paid' } as const;
     });
   }

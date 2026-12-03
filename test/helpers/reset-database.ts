@@ -9,4 +9,8 @@ import type { PrismaService } from '../../src/prisma/prisma.service';
  */
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "boutiques" CASCADE');
+  // Ces tables ne sont pas reliées à `boutiques` par une clé étrangère : le CASCADE ne les vide pas.
+  await prisma.$executeRawUnsafe(
+    'TRUNCATE TABLE "anomalies", "sync_operations"',
+  );
 }

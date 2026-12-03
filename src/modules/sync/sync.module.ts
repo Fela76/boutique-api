@@ -1,11 +1,27 @@
 import { Module } from '@nestjs/common';
+import { CustomersModule } from '../customers/customers.module';
+import { PurchasesModule } from '../purchases/purchases.module';
+import { SalesModule } from '../sales/sales.module';
+import { StockModule } from '../stock/stock.module';
+import { PrismaSyncRepository } from './repositories/prisma-sync.repository';
+import { SYNC_REPOSITORY } from './repositories/sync-repository.interface';
+import { SyncController } from './sync.controller';
+import { SyncHandlers } from './sync-handlers';
+import { SyncService } from './sync.service';
 
 /**
- * Synchronisation — coquille, étape 5. Règles SYN-01 à SYN-15.
- * `POST /sync/push` : chaque opération dans sa transaction, qui commence par
- * l'insertion dans `sync_operations` (op_id unique = idempotence).
- * `GET /sync/pull` : à l'étape 5, ajouter la séquence `change_seq` par une
- * migration éditée à la main (voir prisma/schema.prisma).
+ * Synchronisation (O-01). Règles SYN-01 à SYN-15 ; ADR 0005.
+ * `POST /sync/push` : chaque opération est réservée par son `op_id` dans `sync_operations`
+ * (idempotence), puis appliquée par le même service que la route HTTP équivalente.
+ * `GET /sync/pull` : O-02, avec la séquence `change_seq` (migration éditée à la main).
  */
-@Module({})
+@Module({
+  imports: [CustomersModule, PurchasesModule, SalesModule, StockModule],
+  controllers: [SyncController],
+  providers: [
+    SyncService,
+    SyncHandlers,
+    { provide: SYNC_REPOSITORY, useClass: PrismaSyncRepository },
+  ],
+})
 export class SyncModule {}

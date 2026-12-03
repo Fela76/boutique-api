@@ -19,7 +19,7 @@ import { SalesService } from './sales.service';
 @Module({
   imports: [StockModule],
   controllers: [SalesController],
-  exports: [SalesAdminService],
+  exports: [SalesService, SalesAdminService],
   providers: [
     SalesService,
     SalesAdminService,

@@ -33,5 +33,6 @@ import { ReceptionsService } from './receptions.service';
     { provide: RECEPTIONS_REPOSITORY, useClass: PrismaReceptionsRepository },
     { provide: PAYMENTS_REPOSITORY, useClass: PrismaPaymentsRepository },
   ],
+  exports: [PurchasesService, ReceptionsService, PaymentsService],
 })
 export class PurchasesModule {}
