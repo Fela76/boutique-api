@@ -52,6 +52,8 @@ export const ErrorCode = {
   SALE_ALREADY_CANCELLED: 'SALE_ALREADY_CANCELLED',
   /** `details.resteDu` : montant dû exact. */
   PAYMENT_EXCEEDS_DEBT: 'PAYMENT_EXCEEDS_DEBT',
+  /** Anomalie « à vérifier » déjà traitée. */
+  ANOMALY_ALREADY_RESOLVED: 'ANOMALY_ALREADY_RESOLVED',
 } as const;
 
 export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];
