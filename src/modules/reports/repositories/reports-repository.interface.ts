@@ -1,0 +1,92 @@
+export const REPORTS_REPOSITORY = Symbol('REPORTS_REPOSITORY');
+
+/** Une période en instants (UTC) : de `from` inclus à `to` inclus. */
+export interface Range {
+  from: Date;
+  to: Date;
+}
+
+export interface SalesFigures {
+  nombre: number;
+  total: bigint;
+  /** Paiements reçus sur ces ventes (RG-07 : seul le montant réglé compte). */
+  regle: bigint;
+  credit: bigint;
+  remises: bigint;
+  /** Marge brute des lignes : prix vendu − coût de revient du moment (RG-05). */
+  margeLignes: bigint;
+}
+
+export interface RecentSale {
+  id: string;
+  numero: string;
+  statut: 'VALIDEE' | 'ANNULEE';
+  total: bigint;
+  occurredAt: Date;
+}
+
+export interface LossRow {
+  motif: string;
+  mouvements: number;
+  quantite: number;
+  valeur: bigint;
+}
+
+export interface DormantRow {
+  productId: string;
+  nom: string;
+  stock: number;
+  valeur: bigint;
+  derniereVente: Date | null;
+}
+
+export interface IReportsRepository {
+  /** Chiffres des ventes validées de la période (hors annulées). */
+  salesFigures(boutiqueId: string, range: Range): Promise<SalesFigures>;
+
+  /** Remboursements de dettes clients reçus pendant la période (RG-09). */
+  repayments(boutiqueId: string, range: Range): Promise<bigint>;
+
+  /** Dépenses actives dont la date tombe dans la période (AAAA-MM-JJ). */
+  expensesTotal(boutiqueId: string, from: string, to: string): Promise<bigint>;
+
+  recentSales(boutiqueId: string, take: number): Promise<RecentSale[]>;
+
+  openAnomalies(boutiqueId: string): Promise<number>;
+
+  byMethod(
+    boutiqueId: string,
+    range: Range,
+  ): Promise<
+    { moyen: 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO'; montant: bigint }[]
+  >;
+
+  bySeller(
+    boutiqueId: string,
+    range: Range,
+  ): Promise<
+    { vendeurId: string; vendeur: string; nombre: number; total: bigint }[]
+  >;
+
+  byDay(
+    boutiqueId: string,
+    range: Range,
+  ): Promise<{ date: string; nombre: number; total: bigint }[]>;
+
+  topProducts(
+    boutiqueId: string,
+    range: Range,
+    by: 'quantite' | 'montant',
+    limit: number,
+  ): Promise<
+    { productId: string; nom: string; quantite: number; montant: bigint }[]
+  >;
+
+  losses(boutiqueId: string, range: Range): Promise<LossRow[]>;
+
+  dormant(
+    boutiqueId: string,
+    since: Date,
+    limit: number,
+  ): Promise<DormantRow[]>;
+}
