@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
+import { readSheet } from 'read-excel-file/node';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
@@ -533,6 +534,97 @@ describe('Tableau de bord et rapports (e2e)', () => {
       expect(res.clients).toEqual([
         expect.objectContaining({ nom: 'Mariam Camara', dette: 1_000 }),
       ]);
+    });
+  });
+
+  describe('exports PDF et Excel (D-03, RAP-05)', () => {
+    const download = (path: string, token = admin) =>
+      request(server)
+        .get(`/api/v1${path}`)
+        .set(auth(token))
+        .buffer(true)
+        .parse((res, callback) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => callback(null, Buffer.concat(chunks)));
+        });
+
+    it('chaque rapport sort en PDF : un vrai fichier à télécharger', async () => {
+      for (const path of [
+        'sales',
+        'top-products',
+        'stock',
+        'expenses',
+        'debts',
+      ]) {
+        const res = await download(
+          path === 'debts'
+            ? '/reports/debts?format=pdf'
+            : `/reports/${path}?format=pdf&from=${today}&to=${today}`,
+        ).expect(200);
+
+        expect(res.headers['content-type']).toContain('application/pdf');
+        expect(res.headers['content-disposition']).toMatch(
+          /attachment; filename="rapport-[a-z-]+-.+.pdf"/,
+        );
+        expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+      }
+    });
+
+    it('le rapport des ventes en Excel : les mêmes chiffres que l’écran, en nombres', async () => {
+      const res = await download(
+        `/reports/sales?format=xlsx&from=${today}&to=${today}`,
+      ).expect(200);
+
+      expect(res.headers['content-type']).toContain('spreadsheetml.sheet');
+      const sheet = await readSheet(res.body as Buffer);
+      const lines = sheet.map((row) => row.filter((c) => c !== null).join('|'));
+      expect(lines[0]).toBe('Test');
+      expect(lines[1]).toBe('Rapport des ventes');
+      expect(lines).toContain('Total des ventes|147000');
+      expect(lines).toContain('Vendu à crédit|2000');
+      expect(lines).toContain('Espèces|142000');
+      expect(lines).toContain('Orange Money|3000');
+      expect(lines).toContain(`Aminata|4|137500`);
+    });
+
+    it('stock, dépenses et dettes en Excel : pertes sans le mouvement annulé, dépenses actives, dettes', async () => {
+      const stockFile = await download(
+        `/reports/stock?format=xlsx&from=${today}&to=${today}`,
+      ).expect(200);
+      const stock = (await readSheet(stockFile.body as Buffer)).map((r) =>
+        r.filter((c) => c !== null).join('|'),
+      );
+      expect(stock).toContain('Produit endommagé|1|2|2000');
+      expect(stock).toContain('Comptage|1|3|1200');
+      expect(stock).toContain('Total|3200');
+
+      const expensesFile = await download(
+        `/reports/expenses?format=xlsx&from=${today}&to=${today}`,
+      ).expect(200);
+      const expenses = (await readSheet(expensesFile.body as Buffer)).map((r) =>
+        r.filter((c) => c !== null).join('|'),
+      );
+      expect(expenses).toContain('Loyer|1|20000');
+
+      const debtsFile = await download('/reports/debts?format=xlsx').expect(
+        200,
+      );
+      const debts = (await readSheet(debtsFile.body as Buffer)).map((r) =>
+        r.filter((c) => c !== null).join('|'),
+      );
+      expect(debts).toContain('Mariam Camara|1000');
+    });
+
+    it('réservé à l’admin ; format inconnu : 400 ; période à l’envers : 400 ; sans format : toujours du JSON', async () => {
+      await download('/reports/sales?format=pdf', vendeur).expect(403);
+      await get('/reports/sales?format=doc').expect(400);
+      await get('/reports/debts?format=doc').expect(400);
+      await get(
+        '/reports/sales?format=pdf&from=2026-12-10&to=2026-12-01',
+      ).expect(400);
+      const json = await get('/reports/sales').expect(200);
+      expect(json.headers['content-type']).toContain('application/json');
     });
   });
 });

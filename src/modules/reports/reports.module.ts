@@ -5,6 +5,7 @@ import { StockModule } from '../stock/stock.module';
 import { PrismaReportsRepository } from './repositories/prisma-reports.repository';
 import { REPORTS_REPOSITORY } from './repositories/reports-repository.interface';
 import { ReportsController } from './reports.controller';
+import { ReportsExportService } from './reports-export.service';
 import { ReportsService } from './reports.service';
 
 /**
@@ -17,6 +18,7 @@ import { ReportsService } from './reports.service';
   controllers: [ReportsController],
   providers: [
     ReportsService,
+    ReportsExportService,
     { provide: REPORTS_REPOSITORY, useClass: PrismaReportsRepository },
   ],
 })

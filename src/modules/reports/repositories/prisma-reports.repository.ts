@@ -19,6 +19,14 @@ const num = (value: string | null): number => Number(value ?? '0');
 export class PrismaReportsRepository implements IReportsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async shopName(boutiqueId: string): Promise<string> {
+    const shop = await this.prisma.boutique.findFirst({
+      where: { id: boutiqueId },
+      select: { nom: true },
+    });
+    return shop?.nom ?? 'Boutik';
+  }
+
   async salesFigures(boutiqueId: string, range: Range): Promise<SalesFigures> {
     const [sales, lines] = await Promise.all([
       this.prisma.$queryRaw<
