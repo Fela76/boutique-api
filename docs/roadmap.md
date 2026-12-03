@@ -93,11 +93,11 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Module `suppliers` (FRN-01, FRN-02) : liste avec dette, fiche, création, modification, désactivation.
   - Web : écrans Fournisseurs, Fiche, Nouveau ; brancher la liste déroulante fournisseur du formulaire produit.
 
-- [ ] **S-07 — Achats** · API + Web
+- [x] **S-07 — Achats** · API + Web
   - `POST /purchases` (numéro ACH-0001, lignes au conditionnement, fournisseur facultatif : fiche, nom libre ou rien — RG-23), paiement initial ; `GET /purchases` (filtres période, fournisseur, état de paiement, état de réception), `GET /purchases/:id` — ACH-01, ACH-02, ACH-05, ACH-07, ACH-08.
   - Web : écrans Achats, Nouvel achat (avertissement doux si non soldé sans fournisseur), Détail d'un achat ; « Créer l'achat » depuis À commander préremplit les lignes.
 
-- [ ] **S-08 — Réceptions** · API + Web
+- [x] **S-08 — Réceptions** · API + Web
   - `POST /purchases/:id/receptions` : lignes reçues (`assertReceivable`, `RECEPTION_EXCEEDS_ORDERED`), frais répartis (`allocateReceptionFees`), date de péremption, mouvements RECEPTION par le `StockLedger`, `cout_revient` des produits, `statut_reception` — ACH-03, ACH-06 ; RG-06, RG-14, RG-22.
   - Web : écran Réceptionner (« Ligne complète » en un geste).
   - Terminé quand : test e2e — 10 cartons commandés, 6 puis 4 reçus avec frais : stock, coût de revient et valeur exacts.
