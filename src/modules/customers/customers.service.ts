@@ -177,6 +177,7 @@ export class CustomersService {
     customerId: string,
     dto: CreateCustomerPaymentDto,
     now: Date = new Date(),
+    options: { allowExceed?: boolean } = {},
   ): Promise<CustomerPaymentResultDto> {
     const id = dto.id ?? randomUUID();
     const occurredAt =
@@ -189,6 +190,7 @@ export class CustomersService {
       userId: current.userId,
       deviceId: current.deviceId,
       occurredAt,
+      ...(options.allowExceed === true ? { allowExceed: true } : {}),
     });
     if (outcome.kind === 'notFound') {
       throw new NotFoundException('Client introuvable.');

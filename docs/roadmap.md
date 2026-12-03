@@ -125,7 +125,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **V-06 — Historique des ventes** · API + Web
   - `GET /sales` (périodes, filtres, tri, pagination, résumé), `GET /sales/export` (PDF, Excel) — HIS-02, HIS-03.
 
-- [ ] **V-07 — Ventes à vérifier** · API + Web
+- [x] **V-07 — Ventes à vérifier** · API + Web
   - Module `anomalies` (OFF-03) et liste des ventes à vérifier : accepter, corriger le stock, annuler.
 
 ## Étape 5 — Hors ligne
