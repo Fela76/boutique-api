@@ -77,6 +77,7 @@ function sale(partial: Partial<SaleRow> = {}): SaleRow {
     montantRegle: 7_500n,
     monnaieRendue: 0n,
     resteDu: 0n,
+    annulation: null,
     lignes: [],
     paiements: [],
     ...partial,

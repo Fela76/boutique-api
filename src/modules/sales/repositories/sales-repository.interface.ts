@@ -17,6 +17,8 @@ export interface SaleRow {
   montantRegle: bigint;
   monnaieRendue: bigint;
   resteDu: bigint;
+  /** Renseigné seulement pour une vente annulée (RG-11). */
+  annulation: { le: Date; motif: string; par: string } | null;
   lignes: {
     id: string;
     productId: string;

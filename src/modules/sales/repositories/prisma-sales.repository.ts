@@ -49,6 +49,13 @@ export class PrismaSalesRepository implements ISalesRepository {
       where: { id: sale.userId, boutiqueId },
       select: { nom: true },
     });
+    const canceller =
+      sale.annuleeParId === null
+        ? null
+        : await this.prisma.user.findFirst({
+            where: { id: sale.annuleeParId, boutiqueId },
+            select: { nom: true },
+          });
     return {
       id: sale.id,
       numero: sale.numero,
@@ -63,6 +70,14 @@ export class PrismaSalesRepository implements ISalesRepository {
       montantRegle: sale.montantRegle,
       monnaieRendue: sale.monnaieRendue,
       resteDu: sale.resteDu,
+      annulation:
+        sale.annuleeLe === null
+          ? null
+          : {
+              le: sale.annuleeLe,
+              motif: sale.motifAnnulation ?? '',
+              par: canceller?.nom ?? '—',
+            },
       lignes: sale.items.map((item) => ({
         id: item.id,
         productId: item.productId,
