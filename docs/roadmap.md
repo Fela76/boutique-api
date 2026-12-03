@@ -122,7 +122,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **V-05 — Ventes du jour et annulation** · API + Web
   - Liste du jour avec recherche et scan (produit ou QR du reçu) — HIS-01 ; annulation par l'admin avec motif, stock rendu, dette annulée (RG-11).
 
-- [ ] **V-06 — Historique des ventes** · API + Web
+- [x] **V-06 — Historique des ventes** · API + Web
   - `GET /sales` (périodes, filtres, tri, pagination, résumé), `GET /sales/export` (PDF, Excel) — HIS-02, HIS-03.
 
 - [ ] **V-07 — Ventes à vérifier** · API + Web
