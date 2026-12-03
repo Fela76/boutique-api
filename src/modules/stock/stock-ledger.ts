@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma, StockMovementType, StockReason } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { recordAudit } from '../audit-logs/audit-log';
 
 /** Transaction ouverte par l'appelant : le mouvement et son opération réussissent ou échouent ensemble. */
 export type StockTx = Prisma.TransactionClient;
@@ -56,6 +57,15 @@ export interface CountRecord {
 }
 
 const MILLI = 1000;
+
+/** Les mouvements qui laissent une trace dans le journal d'audit (D-04). */
+const AUDITED_MOVEMENTS: readonly StockMovementType[] = [
+  'SORTIE',
+  'CORRECTION',
+  'INVENTAIRE',
+  'ANNULATION_MOUVEMENT',
+  'ANNULATION_VENTE',
+];
 
 /** Quantité → millièmes entiers, pour additionner sans erreur d'arrondi. */
 export function toMilli(value: number): number {
@@ -157,6 +167,37 @@ export class StockLedger {
     return product.coutRevient;
   }
 
+  /**
+   * Les mouvements sensibles laissent une trace dans le journal d'audit, dans la même transaction :
+   * sorties, corrections, inventaires et annulations. Les ventes et réceptions ont leur propre trace.
+   */
+  private async audit(
+    tx: StockTx,
+    input: MovementInput,
+    movementId: string,
+    avant: number,
+    apres: number,
+  ): Promise<void> {
+    if (!AUDITED_MOVEMENTS.includes(input.type)) {
+      return;
+    }
+    await recordAudit(tx, {
+      boutiqueId: input.boutiqueId,
+      userId: input.userId,
+      deviceId: input.deviceId ?? null,
+      action: `stock.${input.type.toLowerCase()}`,
+      entityType: 'stock_movement',
+      entityId: movementId,
+      avant: { productId: input.productId, stock: avant },
+      apres: {
+        stock: apres,
+        quantite: input.quantite,
+        motif: input.motif ?? null,
+        precision: input.precision ?? null,
+      },
+    });
+  }
+
   private async write(
     tx: StockTx,
     input: MovementInput,
@@ -193,6 +234,7 @@ export class StockLedger {
       where: { productId: input.productId },
       data: { quantite: fromMilli(apres) },
     });
+    await this.audit(tx, input, id, fromMilli(avant), fromMilli(apres));
 
     return {
       id,

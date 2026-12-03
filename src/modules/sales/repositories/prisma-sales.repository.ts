@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { recordAudit } from '../../audit-logs/audit-log';
 import { StockLedger } from '../../stock/stock-ledger';
 import type {
   ISalesRepository,
@@ -182,6 +183,22 @@ export class PrismaSalesRepository implements ISalesRepository {
           },
         });
         await this.writeLines(tx, boutiqueId, input);
+        await recordAudit(tx, {
+          boutiqueId,
+          userId: input.userId,
+          deviceId: input.deviceId,
+          action: 'sale.create',
+          entityType: 'sale',
+          entityId: input.id,
+          apres: {
+            numero,
+            total: Number(input.total),
+            remise: Number(input.remise),
+            montantRegle: Number(input.montantRegle),
+            resteDu: Number(input.resteDu),
+            lignes: input.lignes.length,
+          },
+        });
         if (input.paiements.length > 0) {
           await tx.salePayment.createMany({
             data: input.paiements.map((payment) => ({

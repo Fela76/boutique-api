@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { recordAudit } from '../../audit-logs/audit-log';
 import { StockLedger } from '../../stock/stock-ledger';
 import type {
   CancelInput,
@@ -203,6 +204,16 @@ export class PrismaSalesAdminRepository implements ISalesAdminRepository {
         if (sale.statut === 'ANNULEE') {
           return 'alreadyCancelled';
         }
+        await recordAudit(tx, {
+          boutiqueId,
+          userId: input.userId,
+          deviceId: input.deviceId,
+          action: 'sale.cancel',
+          entityType: 'sale',
+          entityId: saleId,
+          avant: { statut: 'VALIDEE' },
+          apres: { statut: 'ANNULEE', motif: input.motif },
+        });
         await tx.sale.updateMany({
           where: { id: saleId, boutiqueId },
           data: {

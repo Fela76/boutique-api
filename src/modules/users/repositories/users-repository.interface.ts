@@ -31,7 +31,12 @@ export interface IUsersRepository {
   findById(id: string, boutiqueId: string): Promise<User | null>;
   /** Recherche globale : l'identifiant est unique sur toute la plateforme. */
   identifiantExists(identifiant: string): Promise<boolean>;
-  create(boutiqueId: string, data: NewUser): Promise<User>;
+  /** `actor` : qui crée le compte, pour le journal d'audit. */
+  create(
+    boutiqueId: string,
+    data: NewUser,
+    actor?: { userId: string; deviceId: string | null },
+  ): Promise<User>;
   update(
     id: string,
     boutiqueId: string,

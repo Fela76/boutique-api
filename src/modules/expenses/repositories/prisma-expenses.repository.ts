@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { recordAudit } from '../../audit-logs/audit-log';
 import type {
   CancelExpenseOutcome,
   ExpenseCategoryRow,
@@ -261,15 +262,28 @@ export class PrismaExpensesRepository implements IExpensesRepository {
     input: { motif: string; userId: string; now: Date },
   ): Promise<CancelExpenseOutcome> {
     // Une seule requête conditionnelle : deux annulations simultanées, une seule passe.
-    const { count } = await this.prisma.expense.updateMany({
-      where: { id, boutiqueId, annuleeLe: null },
-      data: {
-        annuleeLe: input.now,
-        annuleeParId: input.userId,
-        motifAnnulation: input.motif,
-      },
+    const cancelled = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.expense.updateMany({
+        where: { id, boutiqueId, annuleeLe: null },
+        data: {
+          annuleeLe: input.now,
+          annuleeParId: input.userId,
+          motifAnnulation: input.motif,
+        },
+      });
+      if (count === 1) {
+        await recordAudit(tx, {
+          boutiqueId,
+          userId: input.userId,
+          action: 'expense.cancel',
+          entityType: 'expense',
+          entityId: id,
+          apres: { motif: input.motif },
+        });
+      }
+      return count === 1;
     });
-    if (count === 1) {
+    if (cancelled) {
       return 'cancelled';
     }
     const exists = await this.prisma.expense.count({
