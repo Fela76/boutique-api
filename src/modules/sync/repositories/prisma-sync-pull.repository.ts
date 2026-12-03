@@ -1,0 +1,199 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../../prisma/prisma.service';
+import type {
+  Changed,
+  CustomerChange,
+  ISyncPullRepository,
+  NamedChange,
+  PackagingChange,
+  ProductChange,
+  StockChange,
+  UnitChange,
+} from './sync-pull-repository.interface';
+
+/** Les montants et quantités sortent en texte : un `bigint` ne passe pas par JSON. */
+const big = (value: string): bigint => BigInt(value);
+const num = (value: string): number => Number(value);
+
+@Injectable()
+export class PrismaSyncPullRepository implements ISyncPullRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async products(
+    b: string,
+    since: bigint,
+    limit: number,
+  ): Promise<Changed<ProductChange>[]> {
+    const rows = await this.prisma.$queryRaw<
+      {
+        id: string;
+        nom: string;
+        category_id: string | null;
+        unit_id: string;
+        supplier_id: string | null;
+        prix_vente: string;
+        prix_achat: string;
+        cout_revient: string;
+        seuil_alerte: string;
+        code_barres: string | null;
+        actif: boolean;
+        seq: string;
+      }[]
+    >(Prisma.sql`
+      SELECT "id", "nom", "category_id", "unit_id", "supplier_id", "prix_vente"::text,
+             "prix_achat"::text, "cout_revient"::text, "seuil_alerte"::text,
+             "code_barres", "actif", "change_seq"::text AS "seq"
+      FROM "products"
+      WHERE "boutique_id" = ${b}::uuid AND "change_seq" > ${since}
+      ORDER BY "change_seq" ASC LIMIT ${limit}`);
+    return rows.map((r) => ({
+      seq: big(r.seq),
+      row: {
+        id: r.id,
+        nom: r.nom,
+        categoryId: r.category_id,
+        unitId: r.unit_id,
+        supplierId: r.supplier_id,
+        prixVente: big(r.prix_vente),
+        prixAchat: big(r.prix_achat),
+        coutRevient: big(r.cout_revient),
+        seuilAlerte: num(r.seuil_alerte),
+        codeBarres: r.code_barres,
+        actif: r.actif,
+      },
+    }));
+  }
+
+  async packagings(
+    b: string,
+    since: bigint,
+    limit: number,
+  ): Promise<Changed<PackagingChange>[]> {
+    const rows = await this.prisma.$queryRaw<
+      {
+        id: string;
+        product_id: string;
+        nom: string;
+        quantite_base: string;
+        prix_vente: string | null;
+        code_barres: string | null;
+        actif: boolean;
+        seq: string;
+      }[]
+    >(Prisma.sql`
+      SELECT "id", "product_id", "nom", "quantite_base"::text, "prix_vente"::text,
+             "code_barres", "actif", "change_seq"::text AS "seq"
+      FROM "product_packagings"
+      WHERE "boutique_id" = ${b}::uuid AND "change_seq" > ${since}
+      ORDER BY "change_seq" ASC LIMIT ${limit}`);
+    return rows.map((r) => ({
+      seq: big(r.seq),
+      row: {
+        id: r.id,
+        productId: r.product_id,
+        nom: r.nom,
+        quantiteBase: num(r.quantite_base),
+        prixVente: r.prix_vente === null ? null : big(r.prix_vente),
+        codeBarres: r.code_barres,
+        actif: r.actif,
+      },
+    }));
+  }
+
+  async categories(
+    b: string,
+    since: bigint,
+    limit: number,
+  ): Promise<Changed<NamedChange>[]> {
+    const rows = await this.prisma.$queryRaw<
+      { id: string; nom: string; actif: boolean; seq: string }[]
+    >(Prisma.sql`
+      SELECT "id", "nom", "actif", "change_seq"::text AS "seq"
+      FROM "categories"
+      WHERE "boutique_id" = ${b}::uuid AND "change_seq" > ${since}
+      ORDER BY "change_seq" ASC LIMIT ${limit}`);
+    return rows.map((r) => ({
+      seq: big(r.seq),
+      row: { id: r.id, nom: r.nom, actif: r.actif },
+    }));
+  }
+
+  async units(
+    b: string,
+    since: bigint,
+    limit: number,
+  ): Promise<Changed<UnitChange>[]> {
+    const rows = await this.prisma.$queryRaw<
+      {
+        id: string;
+        nom: string;
+        decimale: boolean;
+        actif: boolean;
+        seq: string;
+      }[]
+    >(Prisma.sql`
+      SELECT "id", "nom", "decimale", "actif", "change_seq"::text AS "seq"
+      FROM "units"
+      WHERE "boutique_id" = ${b}::uuid AND "change_seq" > ${since}
+      ORDER BY "change_seq" ASC LIMIT ${limit}`);
+    return rows.map((r) => ({
+      seq: big(r.seq),
+      row: { id: r.id, nom: r.nom, decimale: r.decimale, actif: r.actif },
+    }));
+  }
+
+  async customers(
+    b: string,
+    since: bigint,
+    limit: number,
+  ): Promise<Changed<CustomerChange>[]> {
+    const rows = await this.prisma.$queryRaw<
+      {
+        id: string;
+        nom: string;
+        telephone: string | null;
+        actif: boolean;
+        seq: string;
+      }[]
+    >(Prisma.sql`
+      SELECT "id", "nom", "telephone", "actif", "change_seq"::text AS "seq"
+      FROM "customers"
+      WHERE "boutique_id" = ${b}::uuid AND "change_seq" > ${since}
+      ORDER BY "change_seq" ASC LIMIT ${limit}`);
+    return rows.map((r) => ({
+      seq: big(r.seq),
+      row: { id: r.id, nom: r.nom, telephone: r.telephone, actif: r.actif },
+    }));
+  }
+
+  async stock(
+    b: string,
+    since: bigint,
+    limit: number,
+  ): Promise<Changed<StockChange>[]> {
+    const rows = await this.prisma.$queryRaw<
+      { product_id: string; quantite: string; seq: string }[]
+    >(Prisma.sql`
+      SELECT "product_id", "quantite"::text, "change_seq"::text AS "seq"
+      FROM "product_stock"
+      WHERE "boutique_id" = ${b}::uuid AND "change_seq" > ${since}
+      ORDER BY "change_seq" ASC LIMIT ${limit}`);
+    return rows.map((r) => ({
+      seq: big(r.seq),
+      row: { productId: r.product_id, quantite: num(r.quantite) },
+    }));
+  }
+
+  boutique(b: string) {
+    return this.prisma.boutique.findFirst({
+      where: { id: b },
+      select: {
+        nom: true,
+        adresse: true,
+        telephone: true,
+        plafondRemisePct: true,
+      },
+    });
+  }
+}

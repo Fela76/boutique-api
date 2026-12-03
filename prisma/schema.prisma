@@ -14,7 +14,8 @@
 //   et le même sur `product_packagings` ;
 // - CHECK `product_packagings.quantite_base > 1` et entier (RG-21) ;
 // - CHECK `purchase_items.quantite_recue <= quantite` (RG-14) ;
-// - séquence `change_seq` et colonnes `change_seq` pour le pull (étape 4).
+// - séquence `change_seq`, colonnes `change_seq` et déclencheurs qui les renouvellent à chaque
+//   modification, pour le pull (migration O-02 ; les colonnes sont aussi déclarées plus bas).
 
 datasource db {
   provider  = "postgresql"
@@ -202,11 +203,14 @@ model Unit {
   actif      Boolean  @default(true)
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
+  /// Position dans le journal des changements (`GET /sync/pull`) : une séquence PostgreSQL, renouvelée à chaque modification par un déclencheur (migration O-02).
+  changeSeq  BigInt   @default(dbgenerated("nextval('change_seq'::regclass)")) @map("change_seq")
 
   boutique Boutique  @relation(fields: [boutiqueId], references: [id])
   products Product[]
 
   @@unique([boutiqueId, code])
+  @@index([boutiqueId, changeSeq])
   @@map("units")
 }
 
@@ -217,11 +221,14 @@ model Category {
   actif      Boolean  @default(true)
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
+  /// Position dans le journal des changements (`GET /sync/pull`) : une séquence PostgreSQL, renouvelée à chaque modification par un déclencheur (migration O-02).
+  changeSeq  BigInt   @default(dbgenerated("nextval('change_seq'::regclass)")) @map("change_seq")
 
   boutique Boutique  @relation(fields: [boutiqueId], references: [id])
   products Product[]
 
   @@unique([boutiqueId, nom])
+  @@index([boutiqueId, changeSeq])
   @@map("categories")
 }
 
@@ -248,6 +255,8 @@ model Product {
   version        Int       @default(1)
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
+  /// Position dans le journal des changements (`GET /sync/pull`) : une séquence PostgreSQL, renouvelée à chaque modification par un déclencheur (migration O-02).
+  changeSeq      BigInt    @default(dbgenerated("nextval('change_seq'::regclass)")) @map("change_seq")
 
   boutique       Boutique                @relation(fields: [boutiqueId], references: [id])
   category       Category?               @relation(fields: [categoryId], references: [id])
@@ -264,6 +273,7 @@ model Product {
 
   @@index([boutiqueId, codeBarres])
   @@index([boutiqueId, nom])
+  @@index([boutiqueId, changeSeq])
   @@map("products")
 }
 
@@ -282,6 +292,8 @@ model ProductPackaging {
   actif        Boolean  @default(true)
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
+  /// Position dans le journal des changements (`GET /sync/pull`) : une séquence PostgreSQL, renouvelée à chaque modification par un déclencheur (migration O-02).
+  changeSeq    BigInt   @default(dbgenerated("nextval('change_seq'::regclass)")) @map("change_seq")
 
   product       Product        @relation(fields: [productId], references: [id])
   saleItems     SaleItem[]
@@ -289,6 +301,7 @@ model ProductPackaging {
 
   @@unique([productId, nom])
   @@index([boutiqueId, codeBarres])
+  @@index([boutiqueId, changeSeq])
   @@map("product_packagings")
 }
 
@@ -352,10 +365,13 @@ model ProductStock {
   boutiqueId String   @map("boutique_id") @db.Uuid
   quantite   Decimal  @default(0) @db.Decimal(12, 3)
   updatedAt  DateTime @updatedAt @map("updated_at")
+  /// Position dans le journal des changements (`GET /sync/pull`) : une séquence PostgreSQL, renouvelée à chaque modification par un déclencheur (migration O-02).
+  changeSeq  BigInt   @default(dbgenerated("nextval('change_seq'::regclass)")) @map("change_seq")
 
   product Product @relation(fields: [productId], references: [id])
 
   @@index([boutiqueId])
+  @@index([boutiqueId, changeSeq])
   @@map("product_stock")
 }
 
@@ -413,12 +429,15 @@ model Customer {
   actif        Boolean  @default(true)
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
+  /// Position dans le journal des changements (`GET /sync/pull`) : une séquence PostgreSQL, renouvelée à chaque modification par un déclencheur (migration O-02).
+  changeSeq    BigInt   @default(dbgenerated("nextval('change_seq'::regclass)")) @map("change_seq")
 
   boutique Boutique          @relation(fields: [boutiqueId], references: [id])
   sales    Sale[]
   payments CustomerPayment[]
 
   @@index([boutiqueId, telephone])
+  @@index([boutiqueId, changeSeq])
   @@map("customers")
 }
 
