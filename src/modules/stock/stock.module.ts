@@ -44,6 +44,6 @@ import { StockService } from './stock.service';
     { provide: OPERATIONS_REPOSITORY, useClass: PrismaOperationsRepository },
     { provide: REORDER_REPOSITORY, useClass: PrismaReorderRepository },
   ],
-  exports: [StockLedger],
+  exports: [StockLedger, StockOperationsService],
 })
 export class StockModule {}

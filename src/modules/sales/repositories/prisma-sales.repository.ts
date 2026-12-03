@@ -181,39 +181,7 @@ export class PrismaSalesRepository implements ISalesRepository {
             occurredAt: input.occurredAt,
           },
         });
-        // Toujours dans le même ordre : deux ventes ne s'attendent jamais l'une l'autre.
-        const ordered = [...input.lignes].sort((a, b) =>
-          a.productId.localeCompare(b.productId),
-        );
-        for (const line of ordered) {
-          const movement = await this.ledger.record(tx, {
-            boutiqueId,
-            productId: line.productId,
-            type: 'VENTE',
-            quantite: -line.quantite,
-            refType: 'sale',
-            refId: input.id,
-            userId: input.userId,
-            occurredAt: input.occurredAt,
-            ...(input.deviceId !== null ? { deviceId: input.deviceId } : {}),
-          });
-          await tx.saleItem.create({
-            data: {
-              id: randomUUID(),
-              saleId: input.id,
-              productId: line.productId,
-              packagingId: line.packagingId,
-              nomProduit: line.nomProduit,
-              libelleConditionnement: line.libelle,
-              quantiteSaisie: line.quantiteSaisie,
-              quantite: line.quantite,
-              prixUnitaireSaisi: line.prixUnitaireSaisi,
-              // Le coût de revient du moment est celui du mouvement : une seule vérité (RG-05).
-              coutUnitaire: movement.coutUnitaire,
-              totalLigne: line.totalLigne,
-            },
-          });
-        }
+        await this.writeLines(tx, boutiqueId, input);
         if (input.paiements.length > 0) {
           await tx.salePayment.createMany({
             data: input.paiements.map((payment) => ({
@@ -229,6 +197,65 @@ export class PrismaSalesRepository implements ISalesRepository {
       },
       { maxWait: 10_000, timeout: 30_000 },
     );
+  }
+
+  /**
+   * Une ligne = un mouvement VENTE et sa ligne de vente, dans un ordre fixe : deux ventes ne
+   * s'attendent jamais l'une l'autre. Si le stock devient négatif, la vente reste valable mais
+   * l'admin est invité à la vérifier (SYN-07).
+   */
+  private async writeLines(
+    tx: Prisma.TransactionClient,
+    boutiqueId: string,
+    input: NewSale,
+  ): Promise<void> {
+    const ordered = [...input.lignes].sort((a, b) =>
+      a.productId.localeCompare(b.productId),
+    );
+    const negatives: string[] = [];
+    for (const line of ordered) {
+      const movement = await this.ledger.record(tx, {
+        boutiqueId,
+        productId: line.productId,
+        type: 'VENTE',
+        quantite: -line.quantite,
+        refType: 'sale',
+        refId: input.id,
+        userId: input.userId,
+        occurredAt: input.occurredAt,
+        ...(input.deviceId !== null ? { deviceId: input.deviceId } : {}),
+      });
+      if (movement.stockApres < 0) {
+        negatives.push(`${line.nomProduit} (${String(movement.stockApres)})`);
+      }
+      await tx.saleItem.create({
+        data: {
+          id: randomUUID(),
+          saleId: input.id,
+          productId: line.productId,
+          packagingId: line.packagingId,
+          nomProduit: line.nomProduit,
+          libelleConditionnement: line.libelle,
+          quantiteSaisie: line.quantiteSaisie,
+          quantite: line.quantite,
+          prixUnitaireSaisi: line.prixUnitaireSaisi,
+          // Le coût de revient du moment est celui du mouvement : une seule vérité (RG-05).
+          coutUnitaire: movement.coutUnitaire,
+          totalLigne: line.totalLigne,
+        },
+      });
+    }
+    if (negatives.length > 0) {
+      await tx.anomaly.create({
+        data: {
+          boutiqueId,
+          type: 'STOCK_NEGATIF',
+          entityType: 'sale',
+          entityId: input.id,
+          message: `Stock négatif après la vente : ${negatives.join(', ')}.`,
+        },
+      });
+    }
   }
 
   /** `A1-000042` : le code de l'appareil et son compteur, sans trou, unique même sous charge (RG-18). */
