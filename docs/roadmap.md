@@ -113,7 +113,7 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **V-02 — Écran Vendre et Encaisser** · Web
   - Panier (pièce ou carton, quantités décimales selon l'unité), écriture dans Dexie et la file d'attente en une transaction, paiement partagé, monnaie, client pour le crédit.
 
-- [ ] **V-03 — Reçu** · API + Web
+- [x] **V-03 — Reçu** · API + Web
   - Reçu avec QR code de la vente, impression, PDF, partage WhatsApp ; `GET /sales/by-number/:numero`.
 
 - [ ] **V-04 — Clients et dettes** · API + Web
