@@ -94,6 +94,17 @@ export class CreateProductDto {
   @IsString()
   @Length(3, 64)
   codeBarres?: string | null;
+
+  @ApiPropertyOptional({
+    example: '/demo/produits/riz.svg',
+    nullable: true,
+    description:
+      'Image du produit : un chemin du web ou une adresse. `null` l’efface.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  imageUrl?: string | null;
 }
 
 /** L'unité ne se modifie pas. Tous les champs sont facultatifs. */
@@ -162,6 +173,17 @@ export class UpdateProductDto {
   @IsString()
   @Length(3, 64)
   codeBarres?: string | null;
+
+  @ApiPropertyOptional({
+    example: '/demo/produits/riz.svg',
+    nullable: true,
+    description:
+      'Image du produit : un chemin du web ou une adresse. `null` l’efface.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  imageUrl?: string | null;
 
   @ApiPropertyOptional({
     description:
@@ -284,6 +306,9 @@ export class ProductResponseDto {
     description: 'Code généré par la boutique (EAN-13 de 20 à 29).',
   })
   codeInterne!: boolean;
+
+  @ApiProperty({ nullable: true, type: String })
+  imageUrl!: string | null;
 
   @ApiProperty()
   actif!: boolean;

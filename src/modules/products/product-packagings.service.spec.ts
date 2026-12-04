@@ -35,6 +35,7 @@ function product(partial: Partial<ProductRow> = {}): ProductRow {
     seuilAlerte: 0,
     datePeremption: null,
     codeBarres: null,
+    imageUrl: null,
     codeInterne: false,
     actif: true,
     stock: 0,

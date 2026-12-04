@@ -17,6 +17,7 @@ export interface ProductChange {
   coutRevient: bigint;
   seuilAlerte: number;
   codeBarres: string | null;
+  imageUrl: string | null;
   actif: boolean;
 }
 
