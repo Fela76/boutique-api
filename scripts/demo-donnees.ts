@@ -10,7 +10,7 @@
  *   DEMO_IDENTIFIANT="..." DEMO_MOT_DE_PASSE="..." npm run demo:donnees
  *
  * Variables :
- *   DEMO_API_URL          défaut http://localhost:3010/api
+ *   DEMO_API_URL          défaut http://localhost:3010/api/v1
  *   DEMO_IDENTIFIANT      compte administrateur (le mot de passe provisoire doit déjà être changé)
  *   DEMO_MOT_DE_PASSE     son mot de passe actuel
  *
@@ -20,10 +20,9 @@
  */
 import { DEMO_PRODUCTS } from './demo-catalogue';
 
-const API = (process.env.DEMO_API_URL ?? 'http://localhost:3010/api').replace(
-  /\/$/,
-  '',
-);
+const API = (
+  process.env.DEMO_API_URL ?? 'http://localhost:3010/api/v1'
+).replace(/\/$/, '');
 
 type Json = Record<string, unknown>;
 
