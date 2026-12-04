@@ -52,6 +52,7 @@ describe('validateRows — lignes valides', () => {
           seuilAlerte: 0,
           datePeremption: null,
           codeBarres: null,
+          imageUrl: null,
         },
       },
     ]);

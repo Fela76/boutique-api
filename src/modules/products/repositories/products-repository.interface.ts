@@ -18,6 +18,7 @@ export interface ProductRow {
   datePeremption: Date | null;
   codeBarres: string | null;
   codeInterne: boolean;
+  imageUrl: string | null;
   actif: boolean;
   /** Stock en unité de base : la somme des mouvements (0 si aucun). */
   stock: number;
@@ -44,6 +45,7 @@ export interface CatalogRow {
   coutRevient: bigint;
   seuilAlerte: number;
   codeBarres: string | null;
+  imageUrl: string | null;
   stock: number;
   packagings: {
     id: string;
@@ -77,6 +79,7 @@ export interface NewProduct {
   seuilAlerte: number;
   datePeremption: Date | null;
   codeBarres: string | null;
+  imageUrl: string | null;
 }
 
 /** L'unité ne change jamais : le stock est tenu dans cette unité (ADR 0007). */
@@ -91,6 +94,7 @@ export interface ProductChanges {
   codeBarres?: string | null;
   /** Faux dès qu'un code saisi à la main remplace un code interne. */
   codeInterne?: boolean;
+  imageUrl?: string | null;
   actif?: boolean;
 }
 

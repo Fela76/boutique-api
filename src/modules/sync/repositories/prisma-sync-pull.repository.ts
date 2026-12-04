@@ -37,13 +37,14 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
         cout_revient: string;
         seuil_alerte: string;
         code_barres: string | null;
+        image_url: string | null;
         actif: boolean;
         seq: string;
       }[]
     >(Prisma.sql`
       SELECT "id", "nom", "category_id", "unit_id", "supplier_id", "prix_vente"::text,
              "prix_achat"::text, "cout_revient"::text, "seuil_alerte"::text,
-             "code_barres", "actif", "change_seq"::text AS "seq"
+             "code_barres", "image_url", "actif", "change_seq"::text AS "seq"
       FROM "products"
       WHERE "boutique_id" = ${b}::uuid AND "change_seq" > ${since}
       ORDER BY "change_seq" ASC LIMIT ${limit}`);
@@ -60,6 +61,7 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
         coutRevient: big(r.cout_revient),
         seuilAlerte: num(r.seuil_alerte),
         codeBarres: r.code_barres,
+        imageUrl: r.image_url,
         actif: r.actif,
       },
     }));

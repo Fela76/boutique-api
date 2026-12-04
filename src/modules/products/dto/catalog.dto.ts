@@ -89,6 +89,9 @@ export class CatalogItemDto {
   @ApiProperty({ nullable: true, type: String })
   codeBarres!: string | null;
 
+  @ApiProperty({ nullable: true, type: String })
+  imageUrl!: string | null;
+
   @ApiProperty({ description: 'Stock en unité de base.' })
   stock!: number;
 

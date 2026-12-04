@@ -250,6 +250,8 @@ model Product {
   datePeremption DateTime? @map("date_peremption") @db.Date
   codeBarres     String?   @map("code_barres")
   codeInterne    Boolean   @default(false) @map("code_interne")
+  /// Image du produit : un chemin du web (« /demo/produits/riz.svg ») ou une adresse ; facultative.
+  imageUrl       String?   @map("image_url")
   actif          Boolean   @default(true)
   /// Incrémenté à chaque modification (SYN-14 : dernière modification gagne).
   version        Int       @default(1)

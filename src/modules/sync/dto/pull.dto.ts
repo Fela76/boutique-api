@@ -80,6 +80,9 @@ export class PullProductDto {
   @ApiProperty({ nullable: true, type: String })
   codeBarres!: string | null;
 
+  @ApiProperty({ nullable: true, type: String })
+  imageUrl!: string | null;
+
   @ApiProperty({
     description: 'Un produit désactivé est envoyé avec `actif: false`.',
   })

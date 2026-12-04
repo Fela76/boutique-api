@@ -239,6 +239,7 @@ export function validateRows(
         seuilAlerte: threshold.value,
         datePeremption: expiry.value,
         codeBarres: code.value,
+        imageUrl: null,
       },
     });
   }

@@ -31,6 +31,7 @@ const product = (id: string, seq: number): Changed<ProductChange> => ({
     coutRevient: 1_100n,
     seuilAlerte: 5,
     codeBarres: null,
+    imageUrl: null,
     actif: true,
   },
 });

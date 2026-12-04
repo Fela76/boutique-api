@@ -181,6 +181,7 @@ export class ProductsService {
         seuilAlerte,
         datePeremption: toDate(dto.datePeremption),
         codeBarres,
+        imageUrl: dto.imageUrl ?? null,
       },
     );
     return toProductResponse(row, canReadCost(current));
@@ -363,6 +364,7 @@ function toChanges(
       ? { datePeremption: toDate(dto.datePeremption) }
       : {}),
     ...(codeBarres !== undefined ? { codeBarres, codeInterne: false } : {}),
+    ...(dto.imageUrl !== undefined ? { imageUrl: dto.imageUrl } : {}),
     ...(dto.actif !== undefined ? { actif: dto.actif } : {}),
   };
 }

@@ -42,6 +42,7 @@ function toRow(product: ProductWithRelations): ProductRow {
     datePeremption: product.datePeremption,
     codeBarres: product.codeBarres,
     codeInterne: product.codeInterne,
+    imageUrl: product.imageUrl,
     actif: product.actif,
     stock: product.stock === null ? 0 : toNumber(product.stock.quantite),
     createdAt: product.createdAt,
@@ -137,6 +138,7 @@ export class PrismaProductsRepository implements IProductsRepository {
         coutRevient: product.coutRevient,
         seuilAlerte: toNumber(product.seuilAlerte),
         codeBarres: product.codeBarres,
+        imageUrl: product.imageUrl,
         stock: product.stock === null ? 0 : toNumber(product.stock.quantite),
         packagings: product.packagings.map((packaging) => ({
           id: packaging.id,

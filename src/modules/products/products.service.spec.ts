@@ -71,6 +71,7 @@ class InMemoryProductsRepository implements IProductsRepository {
       seuilAlerte: 0,
       datePeremption: null,
       codeBarres: null,
+      imageUrl: null,
       codeInterne: false,
       actif: true,
       stock: 0,
@@ -155,6 +156,7 @@ class InMemoryProductsRepository implements IProductsRepository {
         coutRevient: row.coutRevient,
         seuilAlerte: row.seuilAlerte,
         codeBarres: row.codeBarres,
+        imageUrl: row.imageUrl,
         stock: row.stock,
         packagings: this.packagingsOf[row.id] ?? [],
       }));

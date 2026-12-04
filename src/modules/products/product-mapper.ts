@@ -40,6 +40,7 @@ export function toProductResponse(
         : row.datePeremption.toISOString().slice(0, 10),
     codeBarres: row.codeBarres,
     codeInterne: row.codeInterne,
+    imageUrl: row.imageUrl,
     actif: row.actif,
     stock: row.stock,
     etatStock: stockState(row.stock, row.seuilAlerte),

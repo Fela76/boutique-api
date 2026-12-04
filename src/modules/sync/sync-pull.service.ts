@@ -105,6 +105,7 @@ export class SyncPullService {
           : {}),
         seuilAlerte: p.seuilAlerte,
         codeBarres: p.codeBarres,
+        imageUrl: p.imageUrl,
         actif: p.actif,
       })),
       conditionnements: upTo(packagings).map((p) => ({
