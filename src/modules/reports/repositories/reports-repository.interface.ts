@@ -23,6 +23,10 @@ export interface RecentSale {
   statut: 'VALIDEE' | 'ANNULEE';
   total: bigint;
   occurredAt: Date;
+  /** Nom du client, `null` pour une vente sans client. */
+  clientNom: string | null;
+  /** Premier moyen de paiement de la vente. */
+  moyen: 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO' | null;
 }
 
 export interface LossRow {

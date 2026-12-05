@@ -107,6 +107,8 @@ export class ReportsService {
         statut: sale.statut,
         total: Number(sale.total),
         occurredAt: sale.occurredAt.toISOString(),
+        clientNom: sale.clientNom,
+        moyen: sale.moyen,
       })),
     };
   }
