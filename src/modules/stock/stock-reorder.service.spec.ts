@@ -17,6 +17,8 @@ function row(partial: Partial<ReorderRow> & { productId: string }): ReorderRow {
     nom: 'Savon Lux',
     unit: { id: 'u', nom: 'pièce', decimale: false },
     supplier: null,
+    imageUrl: null,
+    category: null,
     quantite: 3,
     seuilAlerte: 10,
     coutRevient: 1000n,
@@ -56,6 +58,8 @@ describe('StockReorderService', () => {
     expect(result.groupes[0]?.lignes[0]).toEqual({
       productId: 'p1',
       nom: 'Savon Lux',
+      imageUrl: null,
+      categorie: null,
       unite: { id: 'u', nom: 'pièce', decimale: false },
       stock: 3,
       seuilAlerte: 10,
