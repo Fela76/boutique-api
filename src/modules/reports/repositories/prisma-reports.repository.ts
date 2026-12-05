@@ -91,8 +91,8 @@ export class PrismaReportsRepository implements IReportsRepository {
     return result._sum.montant ?? 0n;
   }
 
-  recentSales(boutiqueId: string, take: number): Promise<RecentSale[]> {
-    return this.prisma.sale.findMany({
+  async recentSales(boutiqueId: string, take: number): Promise<RecentSale[]> {
+    const rows = await this.prisma.sale.findMany({
       where: { boutiqueId },
       orderBy: [{ occurredAt: 'desc' }, { id: 'asc' }],
       take,
@@ -102,8 +102,23 @@ export class PrismaReportsRepository implements IReportsRepository {
         statut: true,
         total: true,
         occurredAt: true,
+        customer: { select: { nom: true } },
+        payments: {
+          orderBy: { id: 'asc' },
+          take: 1,
+          select: { moyen: true },
+        },
       },
     });
+    return rows.map((row) => ({
+      id: row.id,
+      numero: row.numero,
+      statut: row.statut,
+      total: row.total,
+      occurredAt: row.occurredAt,
+      clientNom: row.customer?.nom ?? null,
+      moyen: row.payments[0]?.moyen ?? null,
+    }));
   }
 
   openAnomalies(boutiqueId: string): Promise<number> {

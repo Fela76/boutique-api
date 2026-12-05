@@ -76,6 +76,8 @@ class FakeRepository implements IReportsRepository {
         statut: 'VALIDEE' as const,
         total: 10_000n,
         occurredAt: new Date('2026-12-15T10:00:00.000Z'),
+        clientNom: 'Aminata K.',
+        moyen: 'ESPECES' as const,
       },
     ]);
   }
@@ -185,6 +187,8 @@ describe('ReportsService.dashboard (RAP-01)', () => {
         statut: 'VALIDEE',
         total: 10_000,
         occurredAt: '2026-12-15T10:00:00.000Z',
+        clientNom: 'Aminata K.',
+        moyen: 'ESPECES',
       },
     ]);
   });

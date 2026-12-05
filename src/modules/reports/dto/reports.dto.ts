@@ -128,6 +128,16 @@ export class RecentSaleDto {
 
   @ApiProperty({ example: '2026-12-02T09:15:00.000Z' })
   occurredAt!: string;
+
+  @ApiProperty({ nullable: true, type: String, example: 'Aminata K.' })
+  clientNom!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    enum: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'],
+    description: 'Premier moyen de paiement de la vente.',
+  })
+  moyen!: 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO' | null;
 }
 
 export class DashboardDto {
