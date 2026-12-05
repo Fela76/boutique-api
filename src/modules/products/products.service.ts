@@ -6,6 +6,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  IMAGE_STORAGE,
+  isDataImage,
+  type IImageStorage,
+} from '../../common/images/image-storage';
 import { hasPermission } from '../../common/access/permission-catalog';
 import { toCatalogItem } from './catalog-mapper';
 import type { CatalogItemDto, CatalogQueryDto } from './dto/catalog.dto';
@@ -39,7 +44,15 @@ export class ProductsService {
   constructor(
     @Inject(PRODUCTS_REPOSITORY)
     private readonly repository: IProductsRepository,
+    @Inject(IMAGE_STORAGE) private readonly images: IImageStorage,
   ) {}
+
+  /** Une photo prise sur l'appareil part au service d'images ; on ne garde que son adresse. */
+  private async resolveImage(
+    value: string | null | undefined,
+  ): Promise<string | null | undefined> {
+    return isDataImage(value) ? this.images.store(value) : value;
+  }
 
   async list(
     current: AuthenticatedUser,
@@ -181,7 +194,7 @@ export class ProductsService {
         seuilAlerte,
         datePeremption: toDate(dto.datePeremption),
         codeBarres,
-        imageUrl: dto.imageUrl ?? null,
+        imageUrl: (await this.resolveImage(dto.imageUrl)) ?? null,
       },
     );
     return toProductResponse(row, canReadCost(current));
@@ -231,7 +244,13 @@ export class ProductsService {
     const codeBarres =
       dto.codeBarres === undefined ? undefined : cleanCode(dto.codeBarres);
     await this.assertBarcodeStillFree(current, existing, dto, codeBarres);
-    return toChanges(dto, nom, codeBarres);
+    const image = await this.resolveImage(dto.imageUrl);
+    const { imageUrl: _raw, ...rest } = dto;
+    return toChanges(
+      image === undefined ? rest : { ...rest, imageUrl: image },
+      nom,
+      codeBarres,
+    );
   }
 
   private async assertReferences(

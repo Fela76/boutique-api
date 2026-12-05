@@ -129,6 +129,7 @@ class InMemoryProductsRepository implements IProductsRepository {
       seuilAlerte: data.seuilAlerte,
       datePeremption: data.datePeremption,
       codeBarres: data.codeBarres,
+      imageUrl: data.imageUrl,
     });
     this.history.push({
       productId: row.id,
@@ -212,13 +213,42 @@ const baseDto: CreateProductDto = {
   prixVente: 2500,
 };
 
+const images = {
+  store: jest.fn((dataUrl: string) =>
+    Promise.resolve(`https://res.cloudinary.com/demo/${dataUrl.length}.jpg`),
+  ),
+};
+
 describe('ProductsService', () => {
   let repository: InMemoryProductsRepository;
   let service: ProductsService;
 
   beforeEach(() => {
     repository = new InMemoryProductsRepository();
-    service = new ProductsService(repository);
+    service = new ProductsService(repository, images);
+  });
+
+  describe('photo', () => {
+    it('envoie une photo de l’appareil au service d’images et ne garde que l’adresse', async () => {
+      const product = await service.create(admin, {
+        ...baseDto,
+        imageUrl: 'data:image/jpeg;base64,AAAA',
+      });
+
+      expect(product.imageUrl).toMatch(/^https:\/\/res\.cloudinary\.com\//);
+      expect(images.store).toHaveBeenCalledWith('data:image/jpeg;base64,AAAA');
+    });
+
+    it('une adresse déjà en ligne reste telle quelle', async () => {
+      images.store.mockClear();
+      const product = await service.create(admin, {
+        ...baseDto,
+        imageUrl: 'https://exemple.com/a.jpg',
+      });
+
+      expect(product.imageUrl).toBe('https://exemple.com/a.jpg');
+      expect(images.store).not.toHaveBeenCalled();
+    });
   });
 
   describe('create', () => {

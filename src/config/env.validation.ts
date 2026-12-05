@@ -18,6 +18,9 @@ export interface Env {
   THROTTLE_LIMIT: number;
   SWAGGER_ENABLED: boolean;
   SENTRY_DSN: string;
+  CLOUDINARY_CLOUD_NAME: string;
+  CLOUDINARY_API_KEY: string;
+  CLOUDINARY_API_SECRET: string;
 }
 
 const NODE_ENVS = ['development', 'test', 'production'] as const;
@@ -97,6 +100,9 @@ export function validateEnv(raw: Raw): Env {
       nodeEnv !== 'production',
     ),
     SENTRY_DSN: readOptionalString(raw, 'SENTRY_DSN'),
+    CLOUDINARY_CLOUD_NAME: readOptionalString(raw, 'CLOUDINARY_CLOUD_NAME'),
+    CLOUDINARY_API_KEY: readOptionalString(raw, 'CLOUDINARY_API_KEY'),
+    CLOUDINARY_API_SECRET: readOptionalString(raw, 'CLOUDINARY_API_SECRET'),
   };
 
   if (

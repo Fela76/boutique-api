@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ImagesModule } from '../../common/images/images.module';
 import { ProductsImportController } from './products-import.controller';
 import { ProductsImportService } from './products-import.service';
 import { ProductLabelsController } from './product-labels.controller';
@@ -23,6 +24,7 @@ import { ProductsService } from './products.service';
  * que pour `products.read-cost`.
  */
 @Module({
+  imports: [ImagesModule],
   controllers: [
     ProductsImportController,
     ProductsController,
