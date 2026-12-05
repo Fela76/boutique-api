@@ -69,6 +69,8 @@ export function toLine(
   return {
     productId: row.productId,
     nom: row.nom,
+    imageUrl: row.imageUrl,
+    categorie: row.category,
     unite: row.unit.nom,
     decimale: row.unit.decimale,
     quantiteTheorique: frozen ? (row.theoriqueFige ?? 0) : row.stockActuel,

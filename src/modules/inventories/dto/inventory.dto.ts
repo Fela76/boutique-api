@@ -9,6 +9,7 @@ import {
   Min,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import { StockCategoryDto } from '../../stock/dto/stock.dto';
 
 export const INVENTORY_STATUSES = ['EN_COURS', 'VALIDE', 'ABANDONNE'] as const;
 export type InventoryStatusValue = (typeof INVENTORY_STATUSES)[number];
@@ -109,6 +110,12 @@ export class InventoryLineDto {
 
   @ApiProperty()
   nom!: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  imageUrl!: string | null;
+
+  @ApiProperty({ type: StockCategoryDto, nullable: true })
+  categorie!: StockCategoryDto | null;
 
   @ApiProperty({ example: 'pièce' })
   unite!: string;
