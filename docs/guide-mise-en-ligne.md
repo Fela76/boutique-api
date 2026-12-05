@@ -108,23 +108,28 @@ Regardez aussi `boutique-web/.env.example` : toute autre variable listée là, q
 
 ---
 
-## 5. Les images des produits
+## 5. Les images des produits (Cloudinary)
 
-État actuel de l'application : la photo d'un produit est réduite sur le téléphone puis **gardée dans la base de données** elle-même. Ça marche tel quel, sans service d'images, pour quelques centaines de produits.
+Comment ça marche : le téléphone réduit la photo, l'envoie avec le produit, et **l'API l'envoie à Cloudinary** ; seule l'adresse de l'image est gardée en base. Si Cloudinary n'est pas réglé ou ne répond pas, la photo reste dans la base comme avant : la boutique n'est jamais bloquée. Ça marche aussi pour une photo prise **sans Internet** : elle part à Cloudinary quand le produit est synchronisé.
 
-Vous avez demandé un service d'images (je comprends **Cloudinary**, dites-moi si vous pensiez à un autre). Il faut alors changer le code :
+À faire :
 
-- l'API reçoit la photo, l'envoie à Cloudinary, et ne garde en base que l'adresse (`imageUrl`) ;
-- le site autorise les images venant de Cloudinary (`next.config.ts`) ;
-- une dépendance à installer (`cloudinary`), ce qui demande votre accord.
+1. **cloudinary.com** → « Sign up for free » → créer le compte.
+2. Une fois connecté : **Dashboard** (ou « Programmable Media » → « Dashboard ») → **Go to API Keys** / « Product Environment Credentials ». Notez les trois valeurs : `Cloud name`, `API Key`, `API Secret` (cliquez sur l'œil pour voir le secret ; **il ne se partage pas**).
+3. Sur **Render** → `boutik-api` → **Environment** → ajoutez trois variables :
 
-Côté compte Cloudinary (ce que vous faites) :
+| Variable                | Valeur           |
+| ----------------------- | ---------------- |
+| `CLOUDINARY_CLOUD_NAME` | votre Cloud name |
+| `CLOUDINARY_API_KEY`    | votre API Key    |
+| `CLOUDINARY_API_SECRET` | votre API Secret |
 
-1. **cloudinary.com** → créer un compte gratuit.
-2. **Dashboard → Product Environment Credentials** : notez `Cloud name`, `API Key`, `API Secret`.
-3. Sur Render, ajoutez trois variables : `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+4. Sauvegardez : Render redémarre l'API.
+5. Test : dans l'application, ajoutez ou modifiez un produit avec une photo. Dans Cloudinary → **Assets** → dossier `boutik/produits`, la photo apparaît.
 
-Dites « oui pour Cloudinary » et je fais le code (branche dédiée, API puis web, tests).
+Les produits qui ont déjà une photo dans la base **gardent leur photo** ; elle partira sur Cloudinary la prochaine fois qu'on la change.
+
+Le plan gratuit de Cloudinary suffit largement pour un catalogue de boutique.
 
 ---
 
