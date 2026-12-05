@@ -16,9 +16,27 @@
  *
  * Sécurité : le script refuse de tourner si la boutique contient déjà des produits,
  * et refuse toute adresse qui n'est pas locale (localhost), sauf `DEMO_AUTORISER_DISTANT=oui`.
- * Les images sont les dessins de `boutique-web/public/demo/produits/<slug>.svg`.
+ * Les images sont les dessins de `boutique-web/public/demo/produits/<slug>.svg`, stockés dans la base en « data: » comme les photos prises depuis le formulaire.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { DEMO_PRODUCTS } from './demo-catalogue';
+
+const IMAGES_DIR = join(
+  __dirname,
+  '..',
+  '..',
+  'boutique-web',
+  'public',
+  'demo',
+  'produits',
+);
+
+/** L'image part dans la base comme une vraie photo : « data:… » en base64, sans dépendre d'un fichier du web. */
+function imageDataUrl(slug: string): string {
+  const svg = readFileSync(join(IMAGES_DIR, `${slug}.svg`));
+  return `data:image/svg+xml;base64,${svg.toString('base64')}`;
+}
 
 const API = (
   process.env.DEMO_API_URL ?? 'http://localhost:3010/api/v1'
@@ -232,7 +250,7 @@ async function createProducts(ctx: Context): Promise<void> {
         prixAchat: product.prixAchat,
         seuilAlerte: product.seuilAlerte,
         codeBarres: product.codeBarres,
-        imageUrl: `/demo/produits/${product.slug}.svg`,
+        imageUrl: imageDataUrl(product.slug),
       }),
       'produit',
     );

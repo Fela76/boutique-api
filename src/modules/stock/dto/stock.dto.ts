@@ -107,6 +107,9 @@ export class StockItemDto {
   @ApiProperty()
   nom!: string;
 
+  @ApiProperty({ nullable: true, type: String })
+  imageUrl!: string | null;
+
   @ApiProperty({ type: StockUnitDto })
   unite!: StockUnitDto;
 

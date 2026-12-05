@@ -18,6 +18,8 @@ import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 
 /** Plafond de bon sens pour un montant en GNF (mille milliards). */
 const MAX_AMOUNT = 1_000_000_000_000;
+/** Une photo réduite côté web (« data:image/jpeg;base64,… ») tient largement là-dedans. */
+const MAX_IMAGE_LENGTH = 60_000;
 export const STOCK_STATES = ['NORMAL', 'FAIBLE', 'EPUISE', 'NEGATIF'] as const;
 export const PRODUCT_SORT_KEYS = ['nom', 'prixVente', 'createdAt'] as const;
 
@@ -103,7 +105,7 @@ export class CreateProductDto {
   })
   @IsOptional()
   @IsString()
-  @MaxLength(255)
+  @MaxLength(MAX_IMAGE_LENGTH)
   imageUrl?: string | null;
 }
 
@@ -182,7 +184,7 @@ export class UpdateProductDto {
   })
   @IsOptional()
   @IsString()
-  @MaxLength(255)
+  @MaxLength(MAX_IMAGE_LENGTH)
   imageUrl?: string | null;
 
   @ApiPropertyOptional({

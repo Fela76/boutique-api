@@ -30,6 +30,7 @@ function toItem(row: StockRow, now: Date): StockItemDto {
   return {
     productId: row.productId,
     nom: row.nom,
+    imageUrl: row.imageUrl,
     unite: row.unit,
     categorie: row.category,
     fournisseurId: row.supplierId,

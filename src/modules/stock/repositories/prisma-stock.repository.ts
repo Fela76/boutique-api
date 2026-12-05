@@ -29,6 +29,7 @@ function toRow(product: ProductWithStock): StockRow {
   return {
     productId: product.id,
     nom: product.nom,
+    imageUrl: product.imageUrl,
     unit: product.unit,
     category: product.category,
     supplierId: product.supplierId,
