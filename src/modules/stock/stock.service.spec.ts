@@ -21,6 +21,7 @@ function row(partial: Partial<StockRow> = {}): StockRow {
     nom: 'Savon Lux 125 g',
     unit: { id: 'u', nom: 'pièce', decimale: false },
     category: { id: 'c1', nom: 'Hygiène' },
+    imageUrl: null,
     supplierId: null,
     quantite: 34,
     seuilAlerte: 5,

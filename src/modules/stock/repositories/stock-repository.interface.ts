@@ -9,6 +9,7 @@ export interface StockRow {
   nom: string;
   unit: { id: string; nom: string; decimale: boolean };
   category: { id: string; nom: string } | null;
+  imageUrl: string | null;
   supplierId: string | null;
   /** Stock en unité de base : le cache du total des mouvements (0 si aucun). */
   quantite: number;
