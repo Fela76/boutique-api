@@ -6,6 +6,8 @@ export interface ReorderRow {
   nom: string;
   unit: { id: string; nom: string; decimale: boolean };
   supplier: { id: string; nom: string } | null;
+  imageUrl: string | null;
+  category: { id: string; nom: string } | null;
   /** Stock en unité de base : le cache du total des mouvements (0 si aucun). */
   quantite: number;
   seuilAlerte: number;

@@ -7,7 +7,7 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import { STOCK_STATES, StockUnitDto } from './stock.dto';
+import { STOCK_STATES, StockCategoryDto, StockUnitDto } from './stock.dto';
 
 function toBoolean({ value }: { value: unknown }): unknown {
   if (value === 'true') return true;
@@ -76,6 +76,12 @@ export class ReorderLineDto {
 
   @ApiProperty()
   nom!: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  imageUrl!: string | null;
+
+  @ApiProperty({ type: StockCategoryDto, nullable: true })
+  categorie!: StockCategoryDto | null;
 
   @ApiProperty({ type: StockUnitDto })
   unite!: StockUnitDto;

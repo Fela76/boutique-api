@@ -33,6 +33,8 @@ function toLine(row: ReorderRow): ReorderLineDto {
   return {
     productId: row.productId,
     nom: row.nom,
+    imageUrl: row.imageUrl,
+    categorie: row.category,
     unite: row.unit,
     stock: row.quantite,
     seuilAlerte: row.seuilAlerte,

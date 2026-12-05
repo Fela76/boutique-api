@@ -10,6 +10,7 @@ import type {
 const INCLUDE = {
   unit: { select: { id: true, nom: true, decimale: true } },
   supplier: { select: { id: true, nom: true } },
+  category: { select: { id: true, nom: true } },
   stock: { select: { quantite: true } },
   packagings: {
     where: { actif: true },
@@ -63,6 +64,8 @@ export class PrismaReorderRepository implements IReorderRepository {
         nom: product.nom,
         unit: product.unit,
         supplier: product.supplier,
+        imageUrl: product.imageUrl,
+        category: product.category,
         quantite: product.stock === null ? 0 : toNumber(product.stock.quantite),
         seuilAlerte: toNumber(product.seuilAlerte),
         coutRevient: product.coutRevient,
