@@ -24,6 +24,8 @@ export interface InventoryRow {
 export interface InventoryLineRow {
   productId: string;
   nom: string;
+  imageUrl: string | null;
+  category: { id: string; nom: string } | null;
   unit: { nom: string; decimale: boolean };
   quantiteComptee: number;
   /** Figés à la validation ; absents avant. */

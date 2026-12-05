@@ -93,6 +93,8 @@ export class PrismaInventoriesRepository implements IInventoriesRepository {
         product: {
           select: {
             nom: true,
+            imageUrl: true,
+            category: { select: { id: true, nom: true } },
             coutRevient: true,
             unit: { select: { nom: true, decimale: true } },
             stock: { select: { quantite: true } },
@@ -103,6 +105,8 @@ export class PrismaInventoriesRepository implements IInventoriesRepository {
     const lines: InventoryLineRow[] = items.map((item) => ({
       productId: item.productId,
       nom: item.product.nom,
+      imageUrl: item.product.imageUrl,
+      category: item.product.category,
       unit: item.product.unit,
       quantiteComptee: toNumber(item.quantiteComptee),
       theoriqueFige:

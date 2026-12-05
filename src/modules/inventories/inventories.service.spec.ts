@@ -52,6 +52,8 @@ function line(partial: Partial<InventoryLineRow> = {}): InventoryLineRow {
   return {
     productId: 'p1',
     nom: 'Savon Lux',
+    imageUrl: null,
+    category: null,
     unit: { nom: 'pièce', decimale: false },
     quantiteComptee: 30,
     theoriqueFige: null,
