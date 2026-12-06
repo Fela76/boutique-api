@@ -18,4 +18,16 @@ export class HealthController {
   check(): Promise<HealthResponseDto> {
     return this.health.check();
   }
+
+  /**
+   * Sonde sans base de données : sert à garder l'API éveillée sans réveiller Neon
+   * (la base se met en veille toute seule, ce qui économise ses heures gratuites).
+   */
+  @Public()
+  @SkipThrottle()
+  @Get('live')
+  @ApiOkResponse({ description: 'L’API répond.' })
+  live(): { status: 'ok' } {
+    return { status: 'ok' };
+  }
 }
