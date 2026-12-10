@@ -94,6 +94,7 @@ export interface NewPurchaseLine {
   quantite: number;
   coutTotal: bigint;
   coutUnitaire: bigint;
+  datePeremption: string | null;
 }
 
 export interface NewPurchase {
@@ -104,6 +105,8 @@ export interface NewPurchase {
   totalMarchandise: bigint;
   lignes: NewPurchaseLine[];
   paiement: { montant: bigint; moyen: PaymentMethodValue } | null;
+  /** `null` : la marchandise n'est pas encore arrivée. */
+  reception: { frais: number } | null;
   userId: string;
   deviceId: string | null;
   now: Date;
@@ -127,6 +130,10 @@ export interface IPurchasesRepository {
     productIds: string[],
   ): Promise<PurchasableProduct[]>;
 
-  /** Crée l'achat, ses lignes et son paiement initial dans une transaction ; numéro ACH-0001… */
+  /**
+   * Crée l'achat, ses lignes, son paiement initial et, si la marchandise est là, sa
+   * réception, dans une seule transaction ; numéro ACH-0001… Le fournisseur de l'achat
+   * devient le fournisseur habituel des produits achetés.
+   */
   create(boutiqueId: string, input: NewPurchase): Promise<{ id: string }>;
 }

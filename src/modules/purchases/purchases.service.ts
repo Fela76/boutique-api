@@ -83,7 +83,8 @@ const today = (now: Date): string => now.toISOString().slice(0, 10);
 
 /**
  * Achats (ACH-01, ACH-02, ACH-05) : ce qu'on commande, à qui, et ce qu'on a déjà payé.
- * Le stock n'augmente pas ici : il augmente à la réception (RG-14, S-08).
+ * Le stock n'augmente qu'à la réception (RG-14, S-08) : plus tard, ou tout de suite
+ * quand la marchandise est déjà là (`reception`).
  * Le fournisseur est facultatif (RG-23) : fiche, nom libre, ou rien.
  */
 @Injectable()
@@ -152,6 +153,10 @@ export class PurchasesService {
       totalMarchandise: total,
       lignes,
       paiement,
+      reception:
+        dto.reception === undefined
+          ? null
+          : { frais: dto.reception.frais ?? 0 },
       userId: current.userId,
       deviceId: current.deviceId,
       now,
@@ -221,6 +226,7 @@ export class PurchasesService {
         quantite: plan.quantite,
         coutTotal: BigInt(plan.coutTotal),
         coutUnitaire: BigInt(plan.coutUnitaire),
+        datePeremption: input.datePeremption ?? null,
       };
     } catch (error) {
       if (error instanceof PurchaseRuleError) {

@@ -5,6 +5,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   IPurchasesRepository,
   NewPurchase,
+  NewPurchaseLine,
   PurchasableProduct,
   PurchaseDetailRow,
   PurchaseFilters,
@@ -51,10 +52,18 @@ function toRow(row: DbRow): PurchaseRow {
     createdAt: row.created_at,
   };
 }
+import {
+  findReceivableItems,
+  RECEIVE_TIMEOUT_MS,
+  ReceptionWriter,
+} from './reception-writer';
 
 @Injectable()
 export class PrismaPurchasesRepository implements IPurchasesRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly writer: ReceptionWriter,
+  ) {}
 
   async list(
     boutiqueId: string,
@@ -185,56 +194,107 @@ export class PrismaPurchasesRepository implements IPurchasesRepository {
   }
 
   create(boutiqueId: string, input: NewPurchase): Promise<{ id: string }> {
-    return this.prisma.$transaction(async (tx) => {
-      // Un verrou par boutique : deux achats simultanés reçoivent deux numéros différents.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`purchase:${boutiqueId}`}))`;
-      const count = await tx.purchase.count({ where: { boutiqueId } });
-      const id = randomUUID();
-      await tx.purchase.create({
-        data: {
-          id,
-          boutiqueId,
-          numero: `ACH-${String(count + 1).padStart(4, '0')}`,
-          supplierId: input.supplierId,
-          fournisseurLibre: input.fournisseurLibre,
-          date: new Date(`${input.date}T00:00:00Z`),
-          totalMarchandise: input.totalMarchandise,
-          notes: input.notes,
-          userId: input.userId,
-          deviceId: input.deviceId,
-          occurredAt: input.now,
-        },
-      });
-      await tx.purchaseItem.createMany({
-        data: input.lignes.map((line) => ({
-          id: randomUUID(),
-          purchaseId: id,
-          productId: line.productId,
-          packagingId: line.packagingId,
-          nbConditionnements: line.nbConditionnements,
-          quantiteBaseParCond: line.quantiteBaseParCond,
-          quantite: line.quantite,
-          coutTotal: line.coutTotal,
-          coutUnitaire: line.coutUnitaire,
-        })),
-      });
-      if (input.paiement !== null) {
-        await tx.supplierPayment.create({
+    return this.prisma.$transaction(
+      async (tx) => {
+        // Un verrou par boutique : deux achats simultanés reçoivent deux numéros différents.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`purchase:${boutiqueId}`}))`;
+        const count = await tx.purchase.count({ where: { boutiqueId } });
+        const id = randomUUID();
+        await tx.purchase.create({
           data: {
-            id: randomUUID(),
+            id,
             boutiqueId,
+            numero: `ACH-${String(count + 1).padStart(4, '0')}`,
             supplierId: input.supplierId,
-            purchaseId: id,
-            montant: input.paiement.montant,
-            moyen: input.paiement.moyen,
+            fournisseurLibre: input.fournisseurLibre,
+            date: new Date(`${input.date}T00:00:00Z`),
+            totalMarchandise: input.totalMarchandise,
+            notes: input.notes,
             userId: input.userId,
             deviceId: input.deviceId,
             occurredAt: input.now,
           },
         });
-      }
-      return { id };
-    });
+        const lines = input.lignes.map((line) => ({
+          ...line,
+          id: randomUUID(),
+        }));
+        await tx.purchaseItem.createMany({
+          data: lines.map((line) => ({
+            id: line.id,
+            purchaseId: id,
+            productId: line.productId,
+            packagingId: line.packagingId,
+            nbConditionnements: line.nbConditionnements,
+            quantiteBaseParCond: line.quantiteBaseParCond,
+            quantite: line.quantite,
+            coutTotal: line.coutTotal,
+            coutUnitaire: line.coutUnitaire,
+          })),
+        });
+        if (input.paiement !== null) {
+          await tx.supplierPayment.create({
+            data: {
+              id: randomUUID(),
+              boutiqueId,
+              supplierId: input.supplierId,
+              purchaseId: id,
+              montant: input.paiement.montant,
+              moyen: input.paiement.moyen,
+              userId: input.userId,
+              deviceId: input.deviceId,
+              occurredAt: input.now,
+            },
+          });
+        }
+        if (input.supplierId !== null) {
+          await tx.product.updateMany({
+            where: {
+              boutiqueId,
+              id: { in: lines.map((line) => line.productId) },
+            },
+            data: { supplierId: input.supplierId },
+          });
+        }
+        if (input.reception !== null) {
+          await this.receiveAll(tx, boutiqueId, id, input, lines);
+        }
+        return { id };
+      },
+      { maxWait: 10_000, timeout: RECEIVE_TIMEOUT_MS },
+    );
+  }
+
+  /** La marchandise est déjà là : tout est reçu, à la date de l'achat. */
+  private async receiveAll(
+    tx: Prisma.TransactionClient,
+    boutiqueId: string,
+    purchaseId: string,
+    input: NewPurchase,
+    lines: (NewPurchaseLine & { id: string })[],
+  ): Promise<void> {
+    const items = await findReceivableItems(tx, boutiqueId, purchaseId);
+    await this.writer.write(
+      tx,
+      {
+        boutiqueId,
+        purchaseId,
+        receptionId: randomUUID(),
+        input: {
+          date: input.date,
+          frais: input.reception?.frais ?? 0,
+          lignes: lines.map((line) => ({
+            purchaseItemId: line.id,
+            quantite: line.quantite,
+            datePeremption: line.datePeremption,
+          })),
+          userId: input.userId,
+          deviceId: input.deviceId,
+          now: input.now,
+        },
+      },
+      new Map(items.map((item) => [item.id, item])),
+    );
   }
 
   /** Les achats de la boutique avec leur fournisseur, ce qui est payé et le nombre de lignes. */

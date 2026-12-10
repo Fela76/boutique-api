@@ -13,6 +13,7 @@ import { PurchasesController } from './purchases.controller';
 import { PurchasesService } from './purchases.service';
 import { ReceptionsController } from './receptions.controller';
 import { ReceptionsService } from './receptions.service';
+import { ReceptionWriter } from './repositories/reception-writer';
 
 /**
  * Achats (S-07), réceptions (S-08) et paiements aux fournisseurs (S-09). Stories
@@ -29,6 +30,7 @@ import { ReceptionsService } from './receptions.service';
     PurchasesService,
     ReceptionsService,
     PaymentsService,
+    ReceptionWriter,
     { provide: PURCHASES_REPOSITORY, useClass: PrismaPurchasesRepository },
     { provide: RECEPTIONS_REPOSITORY, useClass: PrismaReceptionsRepository },
     { provide: PAYMENTS_REPOSITORY, useClass: PrismaPaymentsRepository },

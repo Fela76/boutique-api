@@ -172,7 +172,7 @@ describe('Produits (e2e)', () => {
     expect(savon).toMatchObject({
       prixVente: 2500,
       prixAchat: 1800,
-      coutRevient: 0,
+      coutRevient: 1800,
       actif: true,
     });
 

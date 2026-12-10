@@ -253,7 +253,10 @@ export class PrismaProductsRepository implements IProductsRepository {
   ): Promise<ProductRow> {
     return this.prisma.$transaction(async (tx) => {
       const id = randomUUID();
-      await tx.product.create({ data: { id, boutiqueId, ...data } });
+      // Tant que rien n'a été reçu, le prix d'achat saisi sert de coût (bénéfice et valeur du stock).
+      await tx.product.create({
+        data: { id, boutiqueId, ...data, coutRevient: data.prixAchat },
+      });
       await tx.productPriceHistory.create({
         data: {
           productId: id,
@@ -302,6 +305,19 @@ export class PrismaProductsRepository implements IProductsRepository {
       });
       if (count !== 1) {
         return null;
+      }
+      if (changes.prixAchat !== undefined) {
+        const received = await tx.purchaseReceptionItem.findFirst({
+          where: { productId: id, reception: { boutiqueId } },
+          select: { id: true },
+        });
+        // Après une réception, le coût réel prime : le prix saisi ne le remplace plus.
+        if (received === null) {
+          await tx.product.updateMany({
+            where: { id, boutiqueId },
+            data: { coutRevient: changes.prixAchat },
+          });
+        }
       }
       const updated = await tx.product.findFirstOrThrow({
         where: { id, boutiqueId },
