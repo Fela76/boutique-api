@@ -144,6 +144,7 @@ export class PrismaProductsRepository implements IProductsRepository {
         seuilAlerte: toNumber(product.seuilAlerte),
         codeBarres: product.codeBarres,
         imageUrl: product.imageUrl,
+        createdAt: product.createdAt,
         stock: product.stock === null ? 0 : toNumber(product.stock.quantite),
         packagings: product.packagings.map((packaging) => ({
           id: packaging.id,

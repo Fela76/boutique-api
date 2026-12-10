@@ -27,6 +27,7 @@ export function toCatalogItem(
     seuilAlerte: row.seuilAlerte,
     codeBarres: row.codeBarres,
     imageUrl: row.imageUrl,
+    createdAt: row.createdAt.toISOString(),
     stock: row.stock,
     conditionnements: row.packagings.map((packaging) => ({
       id: packaging.id,

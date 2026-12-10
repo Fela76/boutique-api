@@ -46,6 +46,7 @@ export interface CatalogRow {
   seuilAlerte: number;
   codeBarres: string | null;
   imageUrl: string | null;
+  createdAt: Date;
   stock: number;
   packagings: {
     id: string;
