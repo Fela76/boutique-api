@@ -158,6 +158,7 @@ class InMemoryProductsRepository implements IProductsRepository {
         seuilAlerte: row.seuilAlerte,
         codeBarres: row.codeBarres,
         imageUrl: row.imageUrl,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
         stock: row.stock,
         packagings: this.packagingsOf[row.id] ?? [],
       }));

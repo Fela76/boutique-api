@@ -92,6 +92,9 @@ export class CatalogItemDto {
   @ApiProperty({ nullable: true, type: String })
   imageUrl!: string | null;
 
+  @ApiProperty({ format: 'date-time', description: 'Date d’ajout du produit.' })
+  createdAt!: string;
+
   @ApiProperty({ description: 'Stock en unité de base.' })
   stock!: number;
 
