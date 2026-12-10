@@ -87,6 +87,13 @@ export class PullProductDto {
     description: 'Un produit désactivé est envoyé avec `actif: false`.',
   })
   actif!: boolean;
+
+  @ApiProperty({
+    format: 'date-time',
+    description:
+      'Date d’ajout : la liste hors ligne montre le dernier en haut.',
+  })
+  createdAt!: string;
 }
 
 export class PullPackagingDto {

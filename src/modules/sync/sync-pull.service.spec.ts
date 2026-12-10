@@ -33,6 +33,7 @@ const product = (id: string, seq: number): Changed<ProductChange> => ({
     codeBarres: null,
     imageUrl: null,
     actif: true,
+    createdAt: new Date('2026-01-01T00:00:00Z'),
   },
 });
 const stock = (productId: string, seq: number): Changed<StockChange> => ({
