@@ -19,6 +19,7 @@ export interface ProductChange {
   codeBarres: string | null;
   imageUrl: string | null;
   actif: boolean;
+  createdAt: Date;
 }
 
 export interface PackagingChange {

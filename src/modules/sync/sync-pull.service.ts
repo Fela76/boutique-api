@@ -107,6 +107,7 @@ export class SyncPullService {
         codeBarres: p.codeBarres,
         imageUrl: p.imageUrl,
         actif: p.actif,
+        createdAt: p.createdAt.toISOString(),
       })),
       conditionnements: upTo(packagings).map((p) => ({
         ...p,

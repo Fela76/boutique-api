@@ -93,7 +93,12 @@ export class PrismaProductsRepository implements IProductsRepository {
       this.prisma.product.findMany({
         where,
         include: INCLUDE,
-        orderBy: [{ [filters.sortBy]: filters.sortOrder }, { id: 'asc' }],
+        // À date égale (import d'un fichier), l'ordre alphabétique.
+        orderBy: [
+          { [filters.sortBy]: filters.sortOrder },
+          { nom: 'asc' },
+          { id: 'asc' },
+        ],
         skip: filters.skip,
         take: filters.take,
       }),
