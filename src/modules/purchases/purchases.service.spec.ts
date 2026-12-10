@@ -148,6 +148,7 @@ describe('PurchasesService.create', () => {
         quantite: 240,
         coutTotal: 2_520_000n,
         coutUnitaire: 10_500n,
+        datePeremption: null,
       },
     ]);
   });

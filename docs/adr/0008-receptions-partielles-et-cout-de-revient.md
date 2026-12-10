@@ -13,6 +13,12 @@ Une commande arrive souvent en plusieurs fois, et le transport pèse sur le prix
 - **Coût de revient** d'une unité = coût d'achat + part des frais. `products.cout_revient` prend la valeur de la dernière réception ; chaque mouvement garde son `cout_unitaire`.
 - Le fournisseur est facultatif partout (RG-23) : un achat non soldé sans fournisseur est accepté, l'interface avertit seulement.
 
+## Complément (10/12/2026)
+
+- Tant qu'un produit n'a **aucune réception**, son coût de revient est le prix d'achat saisi sur sa fiche : le stock présent avant l'application n'est plus compté à coût nul.
+- Un achat dont la marchandise est déjà là se reçoit **à sa création** (`reception` dans `POST /purchases`), dans la même transaction.
+- Le fournisseur d'un achat devient le fournisseur habituel des produits achetés.
+
 ## Conséquences
 
 - Marge et valeur du stock reposent sur le coût réel, pas sur le prix d'achat saisi.

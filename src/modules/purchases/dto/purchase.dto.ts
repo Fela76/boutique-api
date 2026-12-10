@@ -107,6 +107,28 @@ export class PurchaseLineInputDto {
   @Min(0)
   @Max(MAX_AMOUNT)
   coutConditionnement!: number;
+
+  @ApiPropertyOptional({
+    example: '2027-03-31',
+    description:
+      'Date de péremption, prise en compte seulement si la marchandise est déjà arrivée (`reception`).',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  datePeremption?: string;
+}
+
+export class PurchaseArrivalDto {
+  @ApiPropertyOptional({
+    example: 14400,
+    default: 0,
+    description: 'Transport et manutention, GNF (RG-22).',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT)
+  frais?: number;
 }
 
 export class InitialPaymentDto {
@@ -173,6 +195,16 @@ export class CreatePurchaseDto {
   @ValidateNested()
   @Type(() => InitialPaymentDto)
   paiement?: InitialPaymentDto;
+
+  @ApiPropertyOptional({
+    type: PurchaseArrivalDto,
+    description:
+      'Présent : toute la marchandise est déjà arrivée ; l’achat est reçu en entier dans la même opération.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PurchaseArrivalDto)
+  reception?: PurchaseArrivalDto;
 }
 
 export class PurchaseSupplierDto {

@@ -68,7 +68,12 @@ export class PrismaImportRepository implements IImportRepository {
     try {
       await this.prisma.$transaction([
         this.prisma.product.createMany({
-          data: rows.map(({ id, product }) => ({ id, boutiqueId, ...product })),
+          data: rows.map(({ id, product }) => ({
+            id,
+            boutiqueId,
+            ...product,
+            coutRevient: product.prixAchat,
+          })),
         }),
         this.prisma.productPriceHistory.createMany({
           data: rows.map(({ id, product }) => ({
