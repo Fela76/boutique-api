@@ -34,9 +34,13 @@ export class PrismaCategoriesRepository implements ICategoriesRepository {
     return categories.map(toRow);
   }
 
-  async create(boutiqueId: string, nom: string): Promise<CategoryRow> {
+  async create(
+    boutiqueId: string,
+    nom: string,
+    id: string = randomUUID(),
+  ): Promise<CategoryRow> {
     const category = await this.prisma.category.create({
-      data: { id: randomUUID(), boutiqueId, nom },
+      data: { id, boutiqueId, nom },
       include: WITH_COUNT,
     });
     return toRow(category);

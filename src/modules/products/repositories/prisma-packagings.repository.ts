@@ -52,10 +52,10 @@ export class PrismaPackagingsRepository implements IPackagingsRepository {
       }
       for (const data of plan.create) {
         const created: Prisma.ProductPackagingUncheckedCreateInput = {
-          id: randomUUID(),
+          ...data,
+          id: data.id ?? randomUUID(),
           boutiqueId,
           productId,
-          ...data,
         };
         await tx.productPackaging.create({ data: created });
       }

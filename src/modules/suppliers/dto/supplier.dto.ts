@@ -6,6 +6,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   MaxLength,
 } from 'class-validator';
@@ -59,6 +60,15 @@ const emptyToNull = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' && value.trim() === '' ? null : value;
 
 export class CreateSupplierDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Identifiant créé sur l’appareil. Renvoyer la même création ne crée rien de plus.',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
   @ApiProperty({
     example: 'Grossiste Diallo',
     description: 'Nom de l’entreprise.',

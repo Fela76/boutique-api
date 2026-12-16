@@ -11,6 +11,7 @@ import { UnitsService } from './units.service';
  */
 @Module({
   controllers: [UnitsController],
+  exports: [UnitsService],
   providers: [
     UnitsService,
     { provide: UNITS_REPOSITORY, useClass: PrismaUnitsRepository },

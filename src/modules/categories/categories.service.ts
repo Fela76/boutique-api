@@ -44,8 +44,13 @@ export class CategoriesService {
     const nom = dto.nom.trim();
     assertNotBlank(nom);
     const categories = await this.repository.list(current.boutiqueId);
+    // Rejeu d'une création faite sur l'appareil : la même catégorie.
+    const known = categories.find((category) => category.id === dto.id);
+    if (known !== undefined) return known;
     assertNameFree(categories, nom);
-    return this.repository.create(current.boutiqueId, nom);
+    return dto.id === undefined
+      ? this.repository.create(current.boutiqueId, nom)
+      : this.repository.create(current.boutiqueId, nom, dto.id);
   }
 
   async update(

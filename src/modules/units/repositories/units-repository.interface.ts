@@ -3,6 +3,8 @@ import type { Unit } from '@prisma/client';
 export const UNITS_REPOSITORY = Symbol('UNITS_REPOSITORY');
 
 export interface NewUnit {
+  /** Donné par l'appareil ; sinon le dépôt en crée un. */
+  id?: string;
   code: string;
   nom: string;
   decimale: boolean;

@@ -29,6 +29,8 @@ export interface SupplierListFilters {
 }
 
 export interface NewSupplier {
+  /** Donné par l'appareil ; sinon le dépôt en crée un. */
+  id?: string;
   nom: string;
   contact: string | null;
   telephone: string | null;

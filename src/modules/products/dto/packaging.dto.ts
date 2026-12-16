@@ -27,6 +27,15 @@ export class PackagingInputDto {
   @IsUUID()
   id?: string;
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Identifiant créé sur l’appareil pour un conditionnement nouveau : des ventes faites sans Internet peuvent déjà le citer.',
+  })
+  @IsOptional()
+  @IsUUID()
+  nouvelId?: string;
+
   @ApiProperty({
     example: 'Carton',
     description:

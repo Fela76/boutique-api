@@ -71,6 +71,8 @@ export interface ProductListFilters {
 }
 
 export interface NewProduct {
+  /** Donné par l'appareil ; sinon le dépôt en crée un. */
+  id?: string;
   nom: string;
   unitId: string;
   categoryId: string | null;

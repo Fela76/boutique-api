@@ -2,12 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type AnomalyType } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type {
+  EditableKind,
+  EditableRecord,
   ClaimInput,
   ISyncRepository,
   StoredOperation,
   StoredStatus,
   SyncUser,
 } from './sync-repository.interface';
+import { findEditableRecord } from './prisma-editable';
 
 /** Marque d'une opération réservée mais pas encore terminée (`erreur` d'une ligne `A_VERIFIER`). */
 const IN_PROGRESS = 'EN_COURS';
@@ -131,6 +134,30 @@ export class PrismaSyncRepository implements ISyncRepository {
       where: { boutiqueId, resolu: false, entityId: { in: entityIds } },
     });
     return count > 0;
+  }
+
+  findEditable(
+    boutiqueId: string,
+    kind: EditableKind,
+    id: string,
+  ): Promise<EditableRecord | null> {
+    return findEditableRecord(this.prisma, boutiqueId, kind, id);
+  }
+
+  async findCreatedName(
+    boutiqueId: string,
+    type: 'unit.create' | 'category.create',
+    entityId: string,
+  ): Promise<string | null> {
+    const operation = await this.prisma.syncOperation.findFirst({
+      where: { boutiqueId, type, entityId },
+      select: { payload: true },
+    });
+    const payload = operation?.payload;
+    if (typeof payload !== 'object' || payload === null) return null;
+    if (Array.isArray(payload)) return null;
+    const nom = payload['nom'];
+    return typeof nom === 'string' ? nom : null;
   }
 
   async addAnomaly(

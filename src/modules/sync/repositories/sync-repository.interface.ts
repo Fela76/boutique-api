@@ -28,7 +28,30 @@ export interface SyncUser {
   actif: boolean;
 }
 
+/** Les fiches qu'un appareil peut modifier sans Internet. */
+export type EditableKind = 'product' | 'customer' | 'supplier' | 'category';
+
+export interface EditableRecord {
+  /** Les champs, sous les noms qu'ils ont dans les routes de modification. */
+  values: Readonly<Record<string, string | number | boolean | null>>;
+  updatedAt: Date;
+}
+
 export interface ISyncRepository {
+  /** La fiche telle qu'elle est aujourd'hui, pour départager deux modifications. */
+  findEditable(
+    boutiqueId: string,
+    kind: EditableKind,
+    id: string,
+  ): Promise<EditableRecord | null>;
+
+  /** Le nom donné par l'appareil à une unité ou une catégorie qu'il a créée. */
+  findCreatedName(
+    boutiqueId: string,
+    type: 'unit.create' | 'category.create',
+    entityId: string,
+  ): Promise<string | null>;
+
   /**
    * Réserve l'opération (SYN-02). `claimed` : à toi de l'appliquer. `known` : déjà vue, voici son
    * résultat (ou « en cours » si un autre envoi la traite en ce moment).

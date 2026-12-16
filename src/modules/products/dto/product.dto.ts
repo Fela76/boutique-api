@@ -24,6 +24,15 @@ export const STOCK_STATES = ['NORMAL', 'FAIBLE', 'EPUISE', 'NEGATIF'] as const;
 export const PRODUCT_SORT_KEYS = ['nom', 'prixVente', 'createdAt'] as const;
 
 export class CreateProductDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Identifiant créé sur l’appareil. Renvoyer la même création ne crée rien de plus.',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
   @ApiProperty({ example: 'Savon Lux 125 g' })
   @IsString()
   @Length(2, 120)

@@ -21,7 +21,7 @@ export class PrismaUnitsRepository implements IUnitsRepository {
 
   create(boutiqueId: string, data: NewUnit): Promise<Unit> {
     return this.prisma.unit.create({
-      data: { id: randomUUID(), boutiqueId, ...data },
+      data: { ...data, id: data.id ?? randomUUID(), boutiqueId },
     });
   }
 

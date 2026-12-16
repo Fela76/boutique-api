@@ -18,7 +18,7 @@ export interface PackagingWrite {
 
 /** Ce que `PUT` change : jamais de suppression, ce qui disparaît est désactivé. */
 export interface PackagingPlan {
-  create: PackagingWrite[];
+  create: (PackagingWrite & { id?: string })[];
   /** Mise à jour d'un conditionnement existant ; il redevient actif. */
   update: { id: string; data: PackagingWrite }[];
   deactivate: string[];

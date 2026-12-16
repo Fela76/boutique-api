@@ -165,6 +165,11 @@ export class ProductsService {
     current: AuthenticatedUser,
     dto: CreateProductDto,
   ): Promise<ProductResponseDto> {
+    if (dto.id !== undefined) {
+      // Rejeu d'une création faite sur l'appareil : le même produit.
+      const known = await this.repository.findById(dto.id, current.boutiqueId);
+      if (known !== null) return toProductResponse(known, canReadCost(current));
+    }
     const nom = dto.nom.trim();
     if (nom.length < 2) {
       throw new BadRequestException('Le nom doit avoir au moins 2 caractères.');
@@ -185,6 +190,7 @@ export class ProductsService {
       current.boutiqueId,
       current.userId,
       {
+        ...(dto.id !== undefined ? { id: dto.id } : {}),
         nom,
         unitId: unit.id,
         categoryId: dto.categoryId ?? null,

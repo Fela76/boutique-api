@@ -110,8 +110,8 @@ export class PrismaSuppliersRepository implements ISuppliersRepository {
   }
 
   async create(boutiqueId: string, input: NewSupplier): Promise<SupplierRow> {
-    const id = randomUUID();
-    await this.prisma.supplier.create({ data: { id, boutiqueId, ...input } });
+    const id = input.id ?? randomUUID();
+    await this.prisma.supplier.create({ data: { ...input, id, boutiqueId } });
     const created = await this.findById(id, boutiqueId);
     if (created === null) {
       throw new Error('Fournisseur créé mais introuvable.');
