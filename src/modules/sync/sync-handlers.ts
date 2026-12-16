@@ -56,6 +56,7 @@ export const OPERATION_PERMISSIONS: Readonly<
   'expense.create': 'expenses.manage',
   'purchase.create': 'purchases.manage',
   'purchase.receive': 'purchases.manage',
+  'purchase.payment': 'suppliers.manage',
   'supplier.payment': 'suppliers.manage',
 };
 
@@ -120,6 +121,7 @@ export class SyncHandlers {
         return this.applyStock(user, op, now);
       case 'purchase.create':
       case 'purchase.receive':
+      case 'purchase.payment':
       case 'supplier.payment':
         return this.applyPurchasing(user, op, now);
       case 'expense.create':
@@ -224,7 +226,7 @@ export class SyncHandlers {
       await this.purchases.create(
         user,
         await parse(CreatePurchaseDto, op.payload),
-        now,
+        doneAt(op, now),
       );
       return;
     }
@@ -233,15 +235,15 @@ export class SyncHandlers {
         user,
         op.entityId,
         await parse(CreateReceptionDto, op.payload),
-        now,
+        doneAt(op, now),
       );
       return;
     }
-    await this.payments.paySupplier(
-      user,
-      op.entityId,
-      await parse(CreatePaymentDto, op.payload),
-      now,
-    );
+    const dto = await parse(CreatePaymentDto, op.payload);
+    if (op.type === 'purchase.payment') {
+      await this.payments.payPurchase(user, op.entityId, dto, doneAt(op, now));
+      return;
+    }
+    await this.payments.paySupplier(user, op.entityId, dto, doneAt(op, now));
   }
 }

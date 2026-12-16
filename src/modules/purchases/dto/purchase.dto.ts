@@ -75,6 +75,15 @@ export class ListPurchasesQueryDto extends PaginationQueryDto {
 }
 
 export class PurchaseLineInputDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Identifiant de la ligne créé sur l’appareil : la marchandise peut être reçue avant que l’achat soit envoyé.',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   productId!: string;
@@ -147,6 +156,15 @@ export class InitialPaymentDto {
 }
 
 export class CreatePurchaseDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Identifiant créé sur l’appareil : le même achat envoyé deux fois n’est créé qu’une fois.',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
   @ApiPropertyOptional({
     example: '2026-12-02',
     description: 'Date de l’achat ; défaut : aujourd’hui.',

@@ -87,6 +87,8 @@ export interface PurchasableProduct {
 }
 
 export interface NewPurchaseLine {
+  /** Créé sur l'appareil ; absent : le repository en crée un. */
+  id?: string;
   productId: string;
   packagingId: string | null;
   nbConditionnements: number;
@@ -98,6 +100,8 @@ export interface NewPurchaseLine {
 }
 
 export interface NewPurchase {
+  /** Créé sur l'appareil ; absent : le repository en crée un. */
+  id?: string;
   date: string;
   supplierId: string | null;
   fournisseurLibre: string | null;

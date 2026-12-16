@@ -708,6 +708,160 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
     });
   });
 
+  describe('stock et achats faits hors ligne', () => {
+    const LUNDI = '2026-01-05T10:00:00.000Z';
+    const op = (type: string, entityId: string, payload: object) => ({
+      opId: randomUUID(),
+      type,
+      entityId,
+      occurredAt: LUNDI,
+      payload,
+    });
+    const achatOp = (id = randomUUID(), ligne = randomUUID()) =>
+      op('purchase.create', id, {
+        id,
+        date: '2026-01-05',
+        lignes: [
+          {
+            id: ligne,
+            productId: SAVON,
+            nbConditionnements: 10,
+            coutConditionnement: 1_000,
+          },
+        ],
+      });
+
+    it('un achat garde l’identifiant et les lignes créés sur l’appareil, et sa date réelle', async () => {
+      const id = randomUUID();
+      const ligne = randomUUID();
+      const [result] = await results([achatOp(id, ligne)], admin);
+
+      expect(result?.statut).toBe('APPLIQUEE');
+      const achat = await prisma.purchase.findUniqueOrThrow({
+        where: { id },
+        include: { items: true },
+      });
+      expect(achat.occurredAt.toISOString()).toBe(LUNDI);
+      expect(achat.items.map((i) => i.id)).toEqual([ligne]);
+    });
+
+    it('le même achat envoyé sous deux op_id : un seul achat', async () => {
+      const id = randomUUID();
+      const ligne = randomUUID();
+      const sent = await results(
+        [achatOp(id, ligne), achatOp(id, ligne)],
+        admin,
+      );
+
+      expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      expect(await prisma.purchase.count({ where: { id } })).toBe(1);
+      expect(
+        await prisma.purchaseItem.count({ where: { purchaseId: id } }),
+      ).toBe(1);
+    });
+
+    it('acheter puis recevoir sans avoir revu le serveur : le stock monte de ce qui est reçu', async () => {
+      const id = randomUUID();
+      const ligne = randomUUID();
+      const avant = await stockOf(SAVON);
+      const sent = await results(
+        [
+          achatOp(id, ligne),
+          op('purchase.receive', id, {
+            date: '2026-01-05',
+            lignes: [{ purchaseItemId: ligne, quantite: 4 }],
+          }),
+        ],
+        admin,
+      );
+
+      expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      expect(await stockOf(SAVON)).toBe(avant + 4);
+    });
+
+    it('payer un achat précis, rejoué : un seul paiement, daté du jour où il a été fait', async () => {
+      const id = randomUUID();
+      const paiement = op('purchase.payment', id, {
+        montant: 3_000,
+        moyen: 'ESPECES',
+      });
+      await results([achatOp(id), paiement], admin);
+      const [rejoue] = await results([paiement], admin);
+
+      expect(rejoue?.statut).toBe('APPLIQUEE');
+      const paiements = await prisma.supplierPayment.findMany({
+        where: { purchaseId: id },
+      });
+      expect(paiements).toHaveLength(1);
+      expect(paiements[0]?.occurredAt.toISOString()).toBe(LUNDI);
+    });
+
+    it('payer plus que le reste dû d’un achat : refusé, rien n’est écrit', async () => {
+      const id = randomUUID();
+      const sent = await results(
+        [
+          achatOp(id),
+          op('purchase.payment', id, { montant: 999_999, moyen: 'ESPECES' }),
+        ],
+        admin,
+      );
+
+      expect(sent[1]?.statut).toBe('REJETEE');
+      expect(sent[1]?.code).toBe('PAYMENT_EXCEEDS_DEBT');
+      expect(
+        await prisma.supplierPayment.count({ where: { purchaseId: id } }),
+      ).toBe(0);
+    });
+
+    it('un vendeur ne peut pas payer un achat', async () => {
+      const [result] = await results([
+        op('purchase.payment', randomUUID(), { montant: 1, moyen: 'ESPECES' }),
+      ]);
+      expect(result?.statut).toBe('REJETEE');
+    });
+
+    it('payer un fournisseur : daté du jour où il a été fait', async () => {
+      const supplier = await prisma.supplier.create({
+        data: { id: randomUUID(), boutiqueId, nom: 'Madina' },
+      });
+      const id = randomUUID();
+      const achat = achatOp(id);
+      const sent = await results(
+        [
+          { ...achat, payload: { ...achat.payload, supplierId: supplier.id } },
+          op('supplier.payment', supplier.id, {
+            montant: 4_000,
+            moyen: 'ESPECES',
+          }),
+        ],
+        admin,
+      );
+
+      expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      const paiement = await prisma.supplierPayment.findFirstOrThrow({
+        where: { supplierId: supplier.id },
+      });
+      expect(paiement.occurredAt.toISOString()).toBe(LUNDI);
+    });
+
+    it('une sortie porte l’identifiant de l’appareil : envoyée sous deux op_id, le stock ne baisse qu’une fois', async () => {
+      const id = randomUUID();
+      const sortie = () =>
+        op('stock.exit', SAVON, {
+          id,
+          productId: SAVON,
+          quantite: 2,
+          motif: 'PRODUIT_ENDOMMAGE',
+        });
+      const avant = await stockOf(SAVON);
+      const sent = await results([sortie(), sortie()], admin);
+
+      expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      expect(await stockOf(SAVON)).toBe(avant - 2);
+      expect(await prisma.stockMovement.count({ where: { id } })).toBe(1);
+    });
+  });
+
   describe('opérations de l’admin', () => {
     it('l’admin envoie une vente faite par un vendeur : elle est attribuée au vendeur', async () => {
       const op = saleOp({ userId: vendeurId });

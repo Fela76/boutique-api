@@ -139,12 +139,18 @@ export class PurchasesService {
     dto: CreatePurchaseDto,
     now: Date = new Date(),
   ): Promise<PurchaseDetailDto> {
+    if (dto.id !== undefined) {
+      // Déjà créé par un envoi précédent du même achat : on rend ce qui existe.
+      const known = await this.repository.findById(dto.id, current.boutiqueId);
+      if (known !== null) return toDetail(known);
+    }
     const supplierId = await this.checkSupplier(current, dto.supplierId);
     const lignes = await this.planLines(current, dto.lignes);
     const total = lignes.reduce((sum, line) => sum + line.coutTotal, 0n);
     const paiement = this.checkPayment(dto, total);
 
     const { id } = await this.repository.create(current.boutiqueId, {
+      ...(dto.id !== undefined ? { id: dto.id } : {}),
       date: dto.date ?? today(now),
       supplierId,
       fournisseurLibre:
@@ -219,6 +225,7 @@ export class PurchasesService {
         perPackaging,
       );
       return {
+        ...(input.id !== undefined ? { id: input.id } : {}),
         productId: product.id,
         packagingId: packaging?.id ?? null,
         nbConditionnements: input.nbConditionnements,
