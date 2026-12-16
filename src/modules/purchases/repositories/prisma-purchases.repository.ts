@@ -199,7 +199,7 @@ export class PrismaPurchasesRepository implements IPurchasesRepository {
         // Un verrou par boutique : deux achats simultanés reçoivent deux numéros différents.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`purchase:${boutiqueId}`}))`;
         const count = await tx.purchase.count({ where: { boutiqueId } });
-        const id = randomUUID();
+        const id = input.id ?? randomUUID();
         await tx.purchase.create({
           data: {
             id,
@@ -217,7 +217,7 @@ export class PrismaPurchasesRepository implements IPurchasesRepository {
         });
         const lines = input.lignes.map((line) => ({
           ...line,
-          id: randomUUID(),
+          id: line.id ?? randomUUID(),
         }));
         await tx.purchaseItem.createMany({
           data: lines.map((line) => ({

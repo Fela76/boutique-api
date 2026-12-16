@@ -78,6 +78,11 @@ export class StockOperationsService {
     dto: CreateExitDto,
     now: Date = new Date(),
   ): Promise<MovementDto> {
+    if (dto.id !== undefined) {
+      // Déjà enregistrée par un envoi précédent de la même sortie.
+      const known = await this.movements.findById(dto.id, current.boutiqueId);
+      if (known !== null) return toMovementDto(known);
+    }
     const precision = clean(dto.precision);
     checkReason('SORTIE', dto.motif, precision);
     const product = await this.requireProduct(current, dto.productId);
@@ -87,6 +92,7 @@ export class StockOperationsService {
     const { movementId } = await this.operations.recordExit(
       current.boutiqueId,
       {
+        ...(dto.id !== undefined ? { id: dto.id } : {}),
         productId: product.id,
         quantite: dto.quantite,
         motif: dto.motif,

@@ -45,6 +45,7 @@ export class PrismaOperationsRepository implements IOperationsRepository {
         boutiqueId,
         productId: input.productId,
         type: 'SORTIE',
+        ...(input.id !== undefined ? { id: input.id } : {}),
         quantite: -input.quantite,
         motif: input.motif,
         userId: input.userId,

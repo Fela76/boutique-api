@@ -35,6 +35,15 @@ export const CORRECTION_REASONS = [
 const MAX_QUANTITY = 1_000_000;
 
 export class CreateExitDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Identifiant du mouvement créé sur l’appareil : la même sortie envoyée deux fois ne compte qu’une fois.',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   productId!: string;

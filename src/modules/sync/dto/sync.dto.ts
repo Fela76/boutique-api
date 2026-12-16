@@ -25,6 +25,7 @@ export const SYNC_OPERATION_TYPES = [
   'expense.create',
   'purchase.create',
   'purchase.receive',
+  'purchase.payment',
   'supplier.payment',
 ] as const;
 export type SyncOperationType = (typeof SYNC_OPERATION_TYPES)[number];

@@ -17,6 +17,8 @@ interface OperationBase {
 }
 
 export interface ExitInput extends OperationBase {
+  /** Créé sur l'appareil ; absent : la base en crée un. */
+  id?: string;
   /** Positive : le repository l'écrit en négatif. */
   quantite: number;
   supplierId: string | null;
