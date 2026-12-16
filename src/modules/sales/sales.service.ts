@@ -13,6 +13,8 @@ import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import type { AuthenticatedUser } from '../../types/auth';
 import type { CreateSaleDto, SaleDto, SaleLineInputDto } from './dto/sale.dto';
+import type { OfflineSaleLineDto } from './dto/offline-sale.dto';
+import { issues, type SaleIssue } from './offline-issues';
 import { baseQuantity, lineLabel, SalePlanError, unitPrice } from './sale-plan';
 import {
   computeSaleTotals,
@@ -120,6 +122,8 @@ export class SalesService {
     current: AuthenticatedUser,
     dto: CreateSaleDto,
     now: Date = new Date(),
+    /** Vente déjà encaissée sur un appareil : gardée telle quelle, les écarts sont signalés (SYN-07). */
+    { offline = false }: { offline?: boolean } = {},
   ): Promise<SaleDto> {
     const id = dto.id ?? randomUUID();
     // Rejouer la même vente la renvoie telle quelle : jamais de doublon.
@@ -128,16 +132,19 @@ export class SalesService {
       return toDto(existing);
     }
 
-    const planned = await this.planLines(current, dto.lignes);
-    const totals = await this.computeTotals(current, dto, planned);
+    const found: SaleIssue[] | null = offline ? [] : null;
+    const planned = await this.planLines(current, dto.lignes, found);
+    const totals = await this.computeTotals(current, dto, planned, found);
     const customerId = await this.checkCustomer(
       current,
       dto.customerId,
       totals,
+      found,
     );
 
     await this.repository.create(current.boutiqueId, {
       id,
+      anomalies: found ?? [],
       numero: dto.numero ?? null,
       customerId,
       sousTotal: BigInt(totals.sousTotal),
@@ -163,31 +170,42 @@ export class SalesService {
   private async planLines(
     current: AuthenticatedUser,
     inputs: SaleLineInputDto[],
+    found: SaleIssue[] | null,
   ): Promise<PlannedLine[]> {
     const products = await this.repository.findProducts(current.boutiqueId, [
       ...new Set(inputs.map((line) => line.productId)),
     ]);
     const byId = new Map(products.map((product) => [product.id, product]));
     return inputs.map((input) =>
-      this.planOne(input, byId.get(input.productId)),
+      this.planOne(input, byId.get(input.productId), found),
     );
   }
 
   private planOne(
     input: SaleLineInputDto,
     product: SellableProduct | undefined,
+    found: SaleIssue[] | null,
   ): PlannedLine {
-    if (product === undefined || !product.actif) {
+    if (product === undefined || (!product.actif && found === null)) {
       throw new BadRequestException('Produit introuvable ou désactivé.');
     }
-    const packaging = this.resolvePackaging(input, product);
+    if (!product.actif) {
+      found?.push(issues.productDisabled(product.nom));
+    }
+    const packaging = this.resolvePackaging(input, product, found);
     this.assertQuantityAllowed(
       input.quantiteSaisie,
       product,
       packaging !== null,
     );
     try {
-      const price = unitPrice(product, packaging);
+      const listed = unitPrice(product, packaging);
+      const paid =
+        found === null ? undefined : (input as OfflineSaleLineDto).prixUnitaire;
+      const price = paid ?? listed;
+      if (price !== listed) {
+        found?.push(issues.price(product.nom, price, listed));
+      }
       return {
         productId: product.id,
         packagingId: packaging?.id ?? null,
@@ -213,17 +231,21 @@ export class SalesService {
   private resolvePackaging(
     input: SaleLineInputDto,
     product: SellableProduct,
+    found: SaleIssue[] | null,
   ): SellableProduct['packagings'][number] | null {
     if (input.packagingId === undefined || input.packagingId === null) {
       return null;
     }
     const packaging = product.packagings.find(
-      (p) => p.id === input.packagingId && p.actif,
+      (p) => p.id === input.packagingId && (p.actif || found !== null),
     );
     if (packaging === undefined) {
       throw new BadRequestException(
         'Conditionnement introuvable pour ce produit.',
       );
+    }
+    if (!packaging.actif) {
+      found?.push(issues.packagingDisabled(product.nom, packaging.nom));
     }
     return packaging;
   }
@@ -250,6 +272,7 @@ export class SalesService {
     current: AuthenticatedUser,
     dto: CreateSaleDto,
     lines: readonly PlannedLine[],
+    found: SaleIssue[] | null,
   ): Promise<SaleTotals> {
     const remise = dto.remise ?? 0;
     let totals: SaleTotals;
@@ -274,6 +297,10 @@ export class SalesService {
     if (current.role !== 'ADMIN' && remise > 0) {
       const ceiling = await this.repository.discountCeiling(current.boutiqueId);
       if (!isDiscountAllowed(remise, totals.sousTotal, ceiling)) {
+        if (found !== null) {
+          found.push(issues.discount(remise, ceiling));
+          return totals;
+        }
         throw new AppException({
           code: ErrorCode.DISCOUNT_ABOVE_LIMIT,
           status: HttpStatus.FORBIDDEN,
@@ -290,6 +317,7 @@ export class SalesService {
     current: AuthenticatedUser,
     customerId: string | undefined,
     totals: SaleTotals,
+    found: SaleIssue[] | null,
   ): Promise<string | null> {
     if (customerId === undefined) {
       if (totals.estACredit) {
@@ -303,8 +331,11 @@ export class SalesService {
       customerId,
       current.boutiqueId,
     );
-    if (customer === null || !customer.actif) {
+    if (customer === null || (!customer.actif && found === null)) {
       throw new BadRequestException('Client introuvable ou désactivé.');
+    }
+    if (!customer.actif) {
+      found?.push(issues.customerDisabled());
     }
     return customer.id;
   }

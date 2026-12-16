@@ -435,6 +435,279 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
     });
   });
 
+  describe('une vente déjà encaissée hors ligne, et la boutique a changé entre-temps (SYN-07)', () => {
+    let produit = '';
+    let carton = '';
+
+    /** Le vendeur a encaissé `paye` pour un savon affiché `prix` sur son téléphone. */
+    const vente = (
+      prix: number,
+      paye = prix,
+      extra: object = {},
+      ligne: object = {},
+    ) => ({
+      opId: randomUUID(),
+      type: 'sale.create',
+      entityId: randomUUID(),
+      occurredAt: new Date().toISOString(),
+      payload: {
+        lignes: [
+          {
+            productId: produit,
+            quantiteSaisie: 1,
+            prixUnitaire: prix,
+            ...ligne,
+          },
+        ],
+        paiements: [{ moyen: 'ESPECES', montant: paye }],
+        ...extra,
+      },
+    });
+    const saleOf = (id: string) =>
+      prisma.sale.findUniqueOrThrow({ where: { id } });
+    const flagsOf = async (id: string) =>
+      (await prisma.anomaly.findMany({ where: { entityId: id } }))
+        .map((a) => a.type)
+        .sort();
+
+    beforeEach(async () => {
+      produit = randomUUID();
+      carton = randomUUID();
+      await prisma.product.create({
+        data: {
+          id: produit,
+          boutiqueId,
+          unitId: UNITE,
+          nom: `Savon ${produit}`,
+          prixVente: 5_000n,
+        },
+      });
+      await prisma.productPackaging.create({
+        data: {
+          id: carton,
+          boutiqueId,
+          productId: produit,
+          nom: 'Carton',
+          quantiteBase: 24,
+          prixVente: 100_000n,
+        },
+      });
+      const owner = await prisma.user.findFirstOrThrow({
+        where: { boutiqueId, role: 'ADMIN' },
+      });
+      await prisma.$transaction((tx) =>
+        app.get(StockLedger).record(tx, {
+          boutiqueId,
+          productId: produit,
+          type: 'RECEPTION',
+          quantite: 500,
+          userId: owner.id,
+          occurredAt: new Date(),
+        }),
+      );
+    });
+
+    const setPrice = (prixVente: bigint) =>
+      prisma.product.update({ where: { id: produit }, data: { prixVente } });
+
+    it('rien n’a changé : appliquée, sans alerte', async () => {
+      const op = vente(5_000);
+      const [result] = await results([op]);
+
+      expect(result?.statut).toBe('APPLIQUEE');
+      expect(await flagsOf(op.entityId)).toEqual([]);
+    });
+
+    it('le prix a monté : la vente garde les 5 000 payés, à vérifier', async () => {
+      await setPrice(6_000n);
+      const op = vente(5_000);
+
+      const [result] = await results([op]);
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      expect(await saleOf(op.entityId)).toMatchObject({
+        total: 5_000n,
+        montantRegle: 5_000n,
+        resteDu: 0n,
+      });
+      expect(await flagsOf(op.entityId)).toEqual(['PRIX_DIFFERENT']);
+    });
+
+    it('le prix a baissé : la vente garde les 5 000 payés, à vérifier', async () => {
+      await setPrice(4_000n);
+      const op = vente(5_000);
+
+      const [result] = await results([op]);
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      expect((await saleOf(op.entityId)).total).toBe(5_000n);
+    });
+
+    it('avec un client et un prix qui a monté : aucune dette inventée', async () => {
+      const client = await prisma.customer.create({
+        data: { id: randomUUID(), boutiqueId, nom: 'Mamadou' },
+      });
+      await setPrice(6_000n);
+      const op = vente(5_000, 5_000, { customerId: client.id });
+
+      await results([op]);
+
+      expect((await saleOf(op.entityId)).resteDu).toBe(0n);
+    });
+
+    it('le prix d’un carton a changé : le prix payé pour le carton est gardé', async () => {
+      await prisma.productPackaging.update({
+        where: { id: carton },
+        data: { prixVente: 120_000n },
+      });
+      const op = vente(100_000, 100_000, {}, { packagingId: carton });
+
+      const [result] = await results([op]);
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      expect((await saleOf(op.entityId)).total).toBe(100_000n);
+      expect(await stockOf(produit)).toBe(476);
+    });
+
+    it('le produit a été désactivé : vente acceptée, stock baissé, à vérifier', async () => {
+      await prisma.product.update({
+        where: { id: produit },
+        data: { actif: false },
+      });
+      const op = vente(5_000);
+
+      const [result] = await results([op]);
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      expect(await stockOf(produit)).toBe(499);
+      expect(await flagsOf(op.entityId)).toEqual(['PRODUIT_DESACTIVE']);
+    });
+
+    it('le carton a été désactivé : vente acceptée, à vérifier', async () => {
+      await prisma.productPackaging.update({
+        where: { id: carton },
+        data: { actif: false },
+      });
+      const op = vente(100_000, 100_000, {}, { packagingId: carton });
+
+      const [result] = await results([op]);
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      expect(await flagsOf(op.entityId)).toEqual(['PRODUIT_DESACTIVE']);
+    });
+
+    it('le client a été désactivé : la vente à crédit est acceptée, à vérifier', async () => {
+      const client = await prisma.customer.create({
+        data: { id: randomUUID(), boutiqueId, nom: 'Fanta', actif: false },
+      });
+      const op = vente(5_000, 2_000, { customerId: client.id });
+
+      const [result] = await results([op]);
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      expect((await saleOf(op.entityId)).resteDu).toBe(3_000n);
+      expect(await flagsOf(op.entityId)).toEqual(['MODIFICATION_CONCURRENTE']);
+    });
+
+    it('le plafond de remise a baissé : la remise déjà accordée est gardée, à vérifier', async () => {
+      await prisma.boutique.update({
+        where: { id: boutiqueId },
+        data: { plafondRemisePct: 0 },
+      });
+      const op = vente(5_000, 4_500, { remise: 500 });
+
+      const [result] = await results([op]);
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      expect((await saleOf(op.entityId)).total).toBe(4_500n);
+      expect(await flagsOf(op.entityId)).toEqual(['PRIX_DIFFERENT']);
+    });
+
+    it('rejouée : même verdict, une seule vente, une seule alerte', async () => {
+      await setPrice(6_000n);
+      const op = vente(5_000);
+      await results([op]);
+
+      const [again] = await results([op]);
+      await results([{ ...op, opId: randomUUID() }]);
+
+      expect(again?.statut).toBe('A_VERIFIER');
+      expect(await flagsOf(op.entityId)).toEqual(['PRIX_DIFFERENT']);
+      expect(await stockOf(produit)).toBe(499);
+    });
+
+    it('la route de vente normale refuse toujours un prix envoyé par le navigateur', async () => {
+      await request(server)
+        .post('/api/v1/sales')
+        .set(auth(vendeur))
+        .send({
+          lignes: [{ productId: produit, quantiteSaisie: 1, prixUnitaire: 1 }],
+          paiements: [{ moyen: 'ESPECES', montant: 1 }],
+        })
+        .expect(400);
+    });
+
+    it('une correction de stock faite lundi reste datée de lundi', async () => {
+      const [result] = await results(
+        [
+          {
+            opId: randomUUID(),
+            type: 'stock.correction',
+            entityId: produit,
+            occurredAt: '2026-01-05T10:00:00.000Z',
+            payload: {
+              productId: produit,
+              quantiteComptee: 480,
+              motif: 'COMPTAGE',
+            },
+          },
+        ],
+        admin,
+      );
+
+      expect(result?.statut).toBe('APPLIQUEE');
+      const movement = await prisma.stockMovement.findFirstOrThrow({
+        where: { productId: produit, type: 'CORRECTION' },
+      });
+      expect(movement.occurredAt.toISOString()).toBe(
+        '2026-01-05T10:00:00.000Z',
+      );
+    });
+
+    it('une sortie de stock faite lundi reste datée de lundi ; une horloge en avance est ramenée à maintenant', async () => {
+      const sortie = (occurredAt: string) => ({
+        opId: randomUUID(),
+        type: 'stock.exit',
+        entityId: produit,
+        occurredAt,
+        payload: {
+          productId: produit,
+          quantite: 1,
+          motif: 'PRODUIT_ENDOMMAGE',
+        },
+      });
+      await results(
+        [
+          sortie('2026-01-05T10:00:00.000Z'),
+          sortie('2099-01-01T00:00:00.000Z'),
+        ],
+        admin,
+      );
+
+      const movements = await prisma.stockMovement.findMany({
+        where: { productId: produit, type: 'SORTIE' },
+        orderBy: { occurredAt: 'asc' },
+      });
+      expect(movements).toHaveLength(2);
+      expect(movements[0]?.occurredAt.toISOString()).toBe(
+        '2026-01-05T10:00:00.000Z',
+      );
+      expect(movements[1]?.occurredAt.getTime()).toBeLessThanOrEqual(
+        Date.now(),
+      );
+    });
+  });
+
   describe('opérations de l’admin', () => {
     it('l’admin envoie une vente faite par un vendeur : elle est attribuée au vendeur', async () => {
       const op = saleOp({ userId: vendeurId });
