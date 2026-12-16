@@ -90,7 +90,13 @@ export class SuppliersService {
     current: AuthenticatedUser,
     dto: CreateSupplierDto,
   ): Promise<SupplierDto> {
+    if (dto.id !== undefined) {
+      // Rejeu d'une création faite sur l'appareil : la même fiche.
+      const known = await this.repository.findById(dto.id, current.boutiqueId);
+      if (known !== null) return toDto(known);
+    }
     const row = await this.repository.create(current.boutiqueId, {
+      ...(dto.id !== undefined ? { id: dto.id } : {}),
       nom: dto.nom.trim(),
       contact: clean(dto.contact),
       telephone: clean(dto.telephone),

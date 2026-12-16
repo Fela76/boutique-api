@@ -31,6 +31,7 @@ import { ProductsService } from './products.service';
     ProductPackagingsController,
     ProductLabelsController,
   ],
+  exports: [ProductsService, ProductPackagingsService],
   providers: [
     ProductsService,
     ProductPackagingsService,

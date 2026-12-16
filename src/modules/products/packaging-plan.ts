@@ -13,6 +13,8 @@ import type {
 /** Une ligne de la requête, nettoyée et validée. */
 export interface PackagingInput extends PackagingWrite {
   id?: string;
+  /** L'identifiant à donner à la ligne si elle est créée. */
+  nouvelId?: string;
 }
 
 /** Nettoie la ligne et applique RG-21 : un nombre entier d'unités, supérieur à 1. */
@@ -38,6 +40,7 @@ export function normalizeInput(input: PackagingInputDto): PackagingInput {
   const code = input.codeBarres?.trim();
   return {
     ...(input.id !== undefined ? { id: input.id } : {}),
+    ...(input.nouvelId !== undefined ? { nouvelId: input.nouvelId } : {}),
     nom,
     quantiteBase: input.quantiteBase,
     prixVente:
@@ -93,14 +96,19 @@ export function buildPlan(
   const plan: PackagingPlan = { create: [], update: [], deactivate: [] };
   const matched = new Set<string>();
 
-  for (const { id, ...data } of inputs) {
+  for (const { id: known, nouvelId, ...data } of inputs) {
+    // Rejeu : la ligne créée par l'appareil existe déjà sous son identifiant.
+    const replayed = nouvelId !== undefined && byId.has(nouvelId);
+    const id = replayed ? nouvelId : known;
     const holder = byName.get(normalizeName(data.nom));
     const target = id === undefined ? holder : byId.get(id);
     if (id !== undefined && target === undefined) {
       throw new BadRequestException('Conditionnement inconnu pour ce produit.');
     }
     if (target === undefined) {
-      plan.create.push(data);
+      plan.create.push(
+        nouvelId === undefined ? data : { ...data, id: nouvelId },
+      );
       continue;
     }
     if (holder !== undefined && holder.id !== target.id) {

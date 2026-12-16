@@ -416,7 +416,7 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
       ).toBe('VALIDEE');
     });
 
-    it('les types pas encore pris en charge sont refusés clairement', async () => {
+    it('un produit envoyé sans nom ni prix est refusé', async () => {
       const [result] = await results(
         [
           {
@@ -431,7 +431,6 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
       );
 
       expect(result?.statut).toBe('REJETEE');
-      expect(result?.erreur).toContain('pas encore pris en charge');
     });
   });
 
@@ -859,6 +858,304 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
       expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
       expect(await stockOf(SAVON)).toBe(avant - 2);
       expect(await prisma.stockMovement.count({ where: { id } })).toBe(1);
+    });
+  });
+
+  describe('produits et contacts faits hors ligne', () => {
+    const LUNDI = '2026-01-05T10:00:00.000Z';
+    const op = (
+      type: string,
+      entityId: string,
+      payload: object,
+      occurredAt: string = new Date().toISOString(),
+    ) => ({ opId: randomUUID(), type, entityId, occurredAt, payload });
+    const produitOp = (id: string, extra: object = {}) =>
+      op('product.create', id, {
+        nom: `Riz ${id.slice(0, 6)}`,
+        unitId: UNITE,
+        prixVente: 9_000,
+        ...extra,
+      });
+    const creer = async (extra: object = {}): Promise<string> => {
+      const id = randomUUID();
+      const [result] = await results([produitOp(id, extra)], admin);
+      expect(result?.statut).toBe('APPLIQUEE');
+      return id;
+    };
+    const anomalies = (entityId: string) =>
+      prisma.anomaly.findMany({ where: { boutiqueId, entityId } });
+
+    it('un produit garde l’identifiant de l’appareil, et se vend dans le même envoi', async () => {
+      const id = randomUUID();
+      const sent = await results(
+        [
+          produitOp(id),
+          {
+            ...saleOp(),
+            payload: {
+              lignes: [
+                { productId: id, quantiteSaisie: 1, prixUnitaire: 9_000 },
+              ],
+              paiements: [{ moyen: 'ESPECES', montant: 9_000 }],
+            },
+          },
+        ],
+        admin,
+      );
+
+      expect(sent[0]?.statut).toBe('APPLIQUEE');
+      expect(['APPLIQUEE', 'A_VERIFIER']).toContain(sent[1]?.statut);
+      expect(await prisma.saleItem.count({ where: { productId: id } })).toBe(1);
+    });
+
+    it('le même produit envoyé sous deux op_id : un seul produit', async () => {
+      const id = randomUUID();
+      const sent = await results([produitOp(id), produitOp(id)], admin);
+
+      expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      expect(await prisma.product.count({ where: { id } })).toBe(1);
+    });
+
+    it('un vendeur ne crée pas de produit', async () => {
+      const id = randomUUID();
+      const [result] = await results([produitOp(id)], vendeur);
+
+      expect(result?.statut).toBe('REJETEE');
+      expect(await prisma.product.count({ where: { id } })).toBe(0);
+    });
+
+    it('un code-barres pris entre-temps : le produit est créé sans code, et signalé', async () => {
+      await creer({ codeBarres: '6001112223334' });
+      const id = randomUUID();
+      const [result] = await results(
+        [produitOp(id, { codeBarres: '6001112223334' })],
+        admin,
+      );
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      const produit = await prisma.product.findUniqueOrThrow({ where: { id } });
+      expect(produit.codeBarres).toBeNull();
+      expect((await anomalies(id)).map((a) => a.type)).toEqual([
+        'CODE_BARRES_EN_DOUBLE',
+      ]);
+    });
+
+    it('modifier un code-barres vers un code pris : le reste passe, le code non', async () => {
+      await creer({ codeBarres: '6001112223341' });
+      const id = await creer();
+      const [result] = await results(
+        [
+          op('product.update', id, {
+            prixVente: 9_500,
+            codeBarres: '6001112223341',
+            avant: { prixVente: 9_000, codeBarres: null },
+          }),
+        ],
+        admin,
+      );
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      const produit = await prisma.product.findUniqueOrThrow({ where: { id } });
+      expect(produit.prixVente).toBe(9_500n);
+      expect(produit.codeBarres).toBeNull();
+    });
+
+    it('un prix changé hors ligne, sans personne d’autre : appliqué sans signalement', async () => {
+      const id = await creer();
+      const [result] = await results(
+        [
+          op(
+            'product.update',
+            id,
+            { prixVente: 12_000, avant: { prixVente: 9_000 } },
+            LUNDI,
+          ),
+        ],
+        admin,
+      );
+
+      expect(result?.statut).toBe('APPLIQUEE');
+      const produit = await prisma.product.findUniqueOrThrow({ where: { id } });
+      expect(produit.prixVente).toBe(12_000n);
+    });
+
+    it('le même prix changé ailleurs après : le plus récent reste, et c’est signalé', async () => {
+      const id = await creer();
+      await prisma.product.update({
+        where: { id },
+        data: { prixVente: 11_000 },
+      });
+      const [result] = await results(
+        [
+          op(
+            'product.update',
+            id,
+            { prixVente: 12_000, avant: { prixVente: 9_000 } },
+            LUNDI,
+          ),
+        ],
+        admin,
+      );
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      const produit = await prisma.product.findUniqueOrThrow({ where: { id } });
+      expect(produit.prixVente).toBe(11_000n);
+      const [anomalie] = await anomalies(id);
+      expect(anomalie?.type).toBe('MODIFICATION_CONCURRENTE');
+      expect(anomalie?.message).toContain('prix de vente');
+      expect(anomalie?.message).toContain('11000');
+    });
+
+    it('le même prix changé ailleurs avant : la modification de l’appareil gagne', async () => {
+      const id = await creer();
+      await prisma.product.update({
+        where: { id },
+        data: { prixVente: 11_000, updatedAt: new Date(LUNDI) },
+      });
+      const [result] = await results(
+        [
+          op('product.update', id, {
+            prixVente: 12_000,
+            avant: { prixVente: 9_000 },
+          }),
+        ],
+        admin,
+      );
+
+      expect(result?.statut).toBe('A_VERIFIER');
+      const produit = await prisma.product.findUniqueOrThrow({ where: { id } });
+      expect(produit.prixVente).toBe(12_000n);
+    });
+
+    it('les conditionnements gardent l’identifiant de l’appareil, même rejoués', async () => {
+      const id = await creer();
+      const sac = randomUUID();
+      const lignes = () =>
+        op('product.packagings', id, {
+          conditionnements: [
+            { nouvelId: sac, nom: 'Sac', quantiteBase: 50, prixVente: 400_000 },
+          ],
+        });
+      const sent = await results([lignes(), lignes()], admin);
+
+      expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      const rows = await prisma.productPackaging.findMany({
+        where: { productId: id },
+      });
+      expect(rows.map((r) => [r.id, r.actif])).toEqual([[sac, true]]);
+    });
+
+    it('une catégorie déjà créée ailleurs sous le même nom : le produit la rejoint', async () => {
+      const existante = randomUUID();
+      await prisma.category.create({
+        data: { id: existante, boutiqueId, nom: 'Céréales' },
+      });
+      const locale = randomUUID();
+      const id = randomUUID();
+      const sent = await results(
+        [
+          op('category.create', locale, { nom: 'cereales' }),
+          produitOp(id, { categoryId: locale }),
+        ],
+        admin,
+      );
+
+      expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      expect(await prisma.category.count({ where: { id: locale } })).toBe(0);
+      const produit = await prisma.product.findUniqueOrThrow({ where: { id } });
+      expect(produit.categoryId).toBe(existante);
+    });
+
+    it('une unité créée sur l’appareil, puis un produit dans cette unité', async () => {
+      const unite = randomUUID();
+      const id = randomUUID();
+      const sent = await results(
+        [
+          op('unit.create', unite, { nom: 'Bassine', decimale: false }),
+          produitOp(id, { unitId: unite }),
+        ],
+        admin,
+      );
+
+      expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      const produit = await prisma.product.findUniqueOrThrow({ where: { id } });
+      expect(produit.unitId).toBe(unite);
+    });
+
+    it('une catégorie renommée hors ligne', async () => {
+      const id = randomUUID();
+      const sent = await results(
+        [
+          op('category.create', id, { nom: 'Quincaille' }),
+          op('category.update', id, {
+            nom: 'Quincaillerie',
+            avant: { nom: 'Quincaille' },
+          }),
+        ],
+        admin,
+      );
+
+      expect(sent.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      const row = await prisma.category.findUniqueOrThrow({ where: { id } });
+      expect(row.nom).toBe('Quincaillerie');
+    });
+
+    it('un fournisseur créé, modifié puis cité par un achat, dans le même envoi', async () => {
+      const id = randomUUID();
+      const achat = randomUUID();
+      const sent = await results(
+        [
+          op('supplier.create', id, { nom: 'Grossiste Bah' }),
+          op('supplier.update', id, {
+            quartier: 'Madina',
+            avant: { quartier: null },
+          }),
+          op('purchase.create', achat, {
+            id: achat,
+            supplierId: id,
+            date: '2026-01-05',
+            lignes: [
+              {
+                productId: SAVON,
+                nbConditionnements: 2,
+                coutConditionnement: 1_000,
+              },
+            ],
+          }),
+        ],
+        admin,
+      );
+
+      expect(sent.map((r) => r.statut)).toEqual([
+        'APPLIQUEE',
+        'APPLIQUEE',
+        'APPLIQUEE',
+      ]);
+      const row = await prisma.supplier.findUniqueOrThrow({ where: { id } });
+      expect(row.quartier).toBe('Madina');
+    });
+
+    it('un client modifié hors ligne, puis désactivé', async () => {
+      const id = randomUUID();
+      const sent = await results(
+        [
+          op('customer.create', id, { nom: 'Mariama' }),
+          op('customer.update', id, {
+            quartier: 'Ratoma',
+            avant: { quartier: null },
+          }),
+          op('customer.update', id, { actif: false, avant: { actif: true } }),
+        ],
+        admin,
+      );
+
+      expect(sent.map((r) => r.statut)).toEqual([
+        'APPLIQUEE',
+        'APPLIQUEE',
+        'APPLIQUEE',
+      ]);
+      const row = await prisma.customer.findUniqueOrThrow({ where: { id } });
+      expect([row.quartier, row.actif]).toEqual(['Ratoma', false]);
     });
   });
 

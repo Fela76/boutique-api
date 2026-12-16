@@ -41,6 +41,8 @@ const op = (over: Partial<PushOperationDto> = {}): PushOperationDto => ({
 });
 
 class FakeRepository implements ISyncRepository {
+  findEditable = () => Promise.resolve(null);
+  findCreatedName = () => Promise.resolve(null);
   finished: { opId: string; statut: StoredStatus; erreur: string | null }[] =
     [];
   released: string[] = [];

@@ -17,7 +17,7 @@ export interface CategoryChanges {
 export interface ICategoriesRepository {
   /** Toutes les catégories de la boutique, actives ou non, triées par nom. */
   list(boutiqueId: string): Promise<CategoryRow[]>;
-  create(boutiqueId: string, nom: string): Promise<CategoryRow>;
+  create(boutiqueId: string, nom: string, id?: string): Promise<CategoryRow>;
   update(
     id: string,
     boutiqueId: string,

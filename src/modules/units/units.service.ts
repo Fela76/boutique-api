@@ -43,9 +43,13 @@ export class UnitsService {
       throw nameWithoutLetters();
     }
     const units = await this.repository.list(current.boutiqueId);
+    // Rejeu d'une création faite sur l'appareil : la même unité.
+    const known = units.find((unit) => unit.id === dto.id);
+    if (known !== undefined) return toResponse(known);
     assertNameFree(units, nom);
     const code = uniqueCode(base, new Set(units.map((unit) => unit.code)));
     const unit = await this.repository.create(current.boutiqueId, {
+      ...(dto.id !== undefined ? { id: dto.id } : {}),
       code,
       nom,
       decimale: dto.decimale,

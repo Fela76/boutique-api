@@ -10,6 +10,7 @@ import { CATEGORIES_REPOSITORY } from './repositories/categories-repository.inte
  */
 @Module({
   controllers: [CategoriesController],
+  exports: [CategoriesService],
   providers: [
     CategoriesService,
     { provide: CATEGORIES_REPOSITORY, useClass: PrismaCategoriesRepository },

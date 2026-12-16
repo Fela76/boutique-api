@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
+import { CategoriesModule } from '../categories/categories.module';
 import { CustomersModule } from '../customers/customers.module';
+import { ProductsModule } from '../products/products.module';
+import { SuppliersModule } from '../suppliers/suppliers.module';
+import { UnitsModule } from '../units/units.module';
+import { SyncCatalogHandlers } from './sync-catalog-handlers';
 import { ExpensesModule } from '../expenses/expenses.module';
 import { PurchasesModule } from '../purchases/purchases.module';
 import { SalesModule } from '../sales/sales.module';
@@ -21,6 +26,10 @@ import { SyncService } from './sync.service';
  */
 @Module({
   imports: [
+    CategoriesModule,
+    ProductsModule,
+    SuppliersModule,
+    UnitsModule,
     CustomersModule,
     ExpensesModule,
     PurchasesModule,
@@ -32,6 +41,7 @@ import { SyncService } from './sync.service';
     SyncService,
     SyncPullService,
     SyncHandlers,
+    SyncCatalogHandlers,
     { provide: SYNC_REPOSITORY, useClass: PrismaSyncRepository },
     { provide: SYNC_PULL_REPOSITORY, useClass: PrismaSyncPullRepository },
   ],

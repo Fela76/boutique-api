@@ -1,7 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+} from 'class-validator';
 
 export class CreateCategoryDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Identifiant créé sur l’appareil. Renvoyer la même création ne crée rien de plus.',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
   @ApiProperty({
     example: 'Boissons',
     description:

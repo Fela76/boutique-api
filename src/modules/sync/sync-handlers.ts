@@ -1,6 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { plainToInstance } from 'class-transformer';
-import { validate } from 'class-validator';
+import { Inject, Injectable } from '@nestjs/common';
 import type { PermissionKey } from '../../common/access/permission-catalog';
 import { ErrorCode } from '../../common/errors/error-code';
 import { isAppException } from '../../common/errors/app-exception';
@@ -29,17 +27,14 @@ import {
 import { StockOperationsService } from '../stock/stock-operations.service';
 import type { PushOperationDto, SyncOperationType } from './dto/sync.dto';
 import {
+  type CatalogOperationType,
+  SyncCatalogHandlers,
+} from './sync-catalog-handlers';
+import { doneAt, parse } from './sync-parse';
+import {
   SYNC_REPOSITORY,
   type ISyncRepository,
 } from './repositories/sync-repository.interface';
-
-type Constructor<T> = new () => T;
-
-/** L'heure de l'opération sur l'appareil ; une horloge en avance ne date rien dans le futur. */
-function doneAt(op: PushOperationDto, now: Date): Date {
-  const at = new Date(op.occurredAt);
-  return at.getTime() < now.getTime() ? at : now;
-}
 
 /** Ce que le rôle doit pouvoir faire pour qu'on applique l'opération (SYN-10). */
 export const OPERATION_PERMISSIONS: Readonly<
@@ -51,6 +46,13 @@ export const OPERATION_PERMISSIONS: Readonly<
   'customer.payment': 'customers.payments',
   'product.create': 'products.write',
   'product.update': 'products.write',
+  'product.packagings': 'products.write',
+  'customer.update': 'customers.read',
+  'supplier.create': 'suppliers.manage',
+  'supplier.update': 'suppliers.manage',
+  'category.create': 'categories.write',
+  'category.update': 'categories.write',
+  'unit.create': 'units.write',
   'stock.correction': 'stock.adjust',
   'stock.exit': 'stock.adjust',
   'expense.create': 'expenses.manage',
@@ -59,23 +61,6 @@ export const OPERATION_PERMISSIONS: Readonly<
   'purchase.payment': 'suppliers.manage',
   'supplier.payment': 'suppliers.manage',
 };
-
-/** Le corps d'une opération, validé comme le serait celui de la route HTTP équivalente. */
-async function parse<T extends object>(
-  cls: Constructor<T>,
-  payload: unknown,
-): Promise<T> {
-  const instance = plainToInstance(cls, payload);
-  const errors = await validate(instance, {
-    whitelist: true,
-    forbidNonWhitelisted: true,
-  });
-  if (errors.length > 0) {
-    const messages = errors.flatMap((e) => Object.values(e.constraints ?? {}));
-    throw new BadRequestException(messages.join(' ; '));
-  }
-  return instance;
-}
 
 /**
  * Applique chaque type d'opération en appelant le même service que la route HTTP (ADR 0005) :
@@ -94,6 +79,7 @@ export class SyncHandlers {
     private readonly receptions: ReceptionsService,
     private readonly payments: PaymentsService,
     private readonly expenses: ExpensesService,
+    private readonly catalog: SyncCatalogHandlers,
   ) {}
 
   /** Les identifiants à regarder pour savoir si l'opération a laissé une anomalie. */
@@ -131,10 +117,11 @@ export class SyncHandlers {
           now,
         );
         return;
-      case 'product.create':
-      case 'product.update':
-        throw new BadRequestException(
-          'Ce type d’opération n’est pas encore pris en charge par la synchronisation.',
+      default:
+        return this.catalog.apply(
+          user,
+          op as PushOperationDto & { type: CatalogOperationType },
+          now,
         );
     }
   }

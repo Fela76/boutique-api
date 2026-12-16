@@ -258,7 +258,7 @@ export class PrismaProductsRepository implements IProductsRepository {
     data: NewProduct,
   ): Promise<ProductRow> {
     return this.prisma.$transaction(async (tx) => {
-      const id = randomUUID();
+      const id = data.id ?? randomUUID();
       // Tant que rien n'a été reçu, le prix d'achat saisi sert de coût (bénéfice et valeur du stock).
       await tx.product.create({
         data: { id, boutiqueId, ...data, coutRevient: data.prixAchat },
