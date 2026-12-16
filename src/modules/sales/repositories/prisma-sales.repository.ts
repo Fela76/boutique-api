@@ -183,6 +183,16 @@ export class PrismaSalesRepository implements ISalesRepository {
           },
         });
         await this.writeLines(tx, boutiqueId, input);
+        if (input.anomalies.length > 0) {
+          await tx.anomaly.createMany({
+            data: input.anomalies.map((anomaly) => ({
+              ...anomaly,
+              boutiqueId,
+              entityType: 'sale',
+              entityId: input.id,
+            })),
+          });
+        }
         await recordAudit(tx, {
           boutiqueId,
           userId: input.userId,

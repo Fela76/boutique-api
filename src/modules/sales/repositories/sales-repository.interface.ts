@@ -84,6 +84,11 @@ export interface NewSale {
   userId: string;
   deviceId: string | null;
   occurredAt: Date;
+  /** Points « à vérifier » constatés à la réception d'une vente hors ligne, écrits avec elle. */
+  anomalies: {
+    type: 'PRIX_DIFFERENT' | 'PRODUIT_DESACTIVE' | 'MODIFICATION_CONCURRENTE';
+    message: string;
+  }[];
 }
 
 export interface ISalesRepository {

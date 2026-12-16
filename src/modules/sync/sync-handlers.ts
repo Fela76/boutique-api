@@ -19,7 +19,7 @@ import { PaymentsService } from '../purchases/payments.service';
 import { PurchasesService } from '../purchases/purchases.service';
 import { ReceptionsService } from '../purchases/receptions.service';
 import { CancelSaleDto } from '../sales/dto/sale-admin.dto';
-import { CreateSaleDto } from '../sales/dto/sale.dto';
+import { OfflineSaleDto } from '../sales/dto/offline-sale.dto';
 import { SalesAdminService } from '../sales/sales-admin.service';
 import { SalesService } from '../sales/sales.service';
 import {
@@ -34,6 +34,12 @@ import {
 } from './repositories/sync-repository.interface';
 
 type Constructor<T> = new () => T;
+
+/** L'heure de l'opération sur l'appareil ; une horloge en avance ne date rien dans le futur. */
+function doneAt(op: PushOperationDto, now: Date): Date {
+  const at = new Date(op.occurredAt);
+  return at.getTime() < now.getTime() ? at : now;
+}
 
 /** Ce que le rôle doit pouvoir faire pour qu'on applique l'opération (SYN-10). */
 export const OPERATION_PERMISSIONS: Readonly<
@@ -138,12 +144,12 @@ export class SyncHandlers {
   ): Promise<void> {
     const { payload } = op;
     if (op.type === 'sale.create') {
-      const dto = await parse(CreateSaleDto, {
+      const dto = await parse(OfflineSaleDto, {
         ...payload,
         id: op.entityId,
         occurredAt: payload['occurredAt'] ?? op.occurredAt,
       });
-      await this.sales.create(user, dto, now);
+      await this.sales.create(user, dto, now, { offline: true });
       return;
     }
     const dto = await parse(CancelSaleDto, payload);
@@ -198,11 +204,15 @@ export class SyncHandlers {
       await this.stock.correct(
         user,
         await parse(CreateCorrectionDto, op.payload),
-        now,
+        doneAt(op, now),
       );
       return;
     }
-    await this.stock.exit(user, await parse(CreateExitDto, op.payload), now);
+    await this.stock.exit(
+      user,
+      await parse(CreateExitDto, op.payload),
+      doneAt(op, now),
+    );
   }
 
   private async applyPurchasing(
