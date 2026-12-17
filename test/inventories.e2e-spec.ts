@@ -332,15 +332,15 @@ describe('Inventaires (e2e)', () => {
       expect(body.lignes[0]).toMatchObject({ quantiteComptee: 31, ecart: -3 });
     });
 
-    it('le stock bouge pendant le comptage : l’écart suit (théorique = stock du moment)', async () => {
+    it('le stock bouge après le comptage : l’écart ne change pas (théorique = stock à l’heure du comptage)', async () => {
       await move(SAVON, -2);
 
       const line = (await detail(id)).lignes[0];
 
       expect(line).toMatchObject({
-        quantiteTheorique: 32,
-        ecart: -1,
-        valeurEcart: -1000,
+        quantiteTheorique: 34,
+        ecart: -3,
+        valeurEcart: -3000,
       });
       await move(SAVON, 2);
     });
@@ -519,7 +519,7 @@ describe('Inventaires (e2e)', () => {
   });
 
   describe('validation et stock qui bouge', () => {
-    it('l’écart est calculé avec le stock au moment de la validation, pas celui du comptage', async () => {
+    it('compté juste, puis 4 vendus avant de valider : le stock garde la vente, aucun écart', async () => {
       const id = ((await post('').expect(201)).body as Envelope<Inventory>).data
         .id;
       const start = await stockOf(EAU);
@@ -530,12 +530,30 @@ describe('Inventaires (e2e)', () => {
 
       const line = (await detail(id)).lignes[0];
       expect(line).toMatchObject({
-        quantiteTheorique: start - 4,
+        quantiteTheorique: start,
         quantiteComptee: start,
-        ecart: 4,
+        ecart: 0,
       });
-      expect(await stockOf(EAU)).toBe(start);
-      expect(await inventoryMovements(id)).toHaveLength(1);
+      expect(await stockOf(EAU)).toBe(start - 4);
+      expect(await inventoryMovements(id)).toHaveLength(0);
+    });
+
+    it('il manquait 2 au comptage, puis 3 vendus : la validation n’enlève que les 2', async () => {
+      const id = ((await post('').expect(201)).body as Envelope<Inventory>).data
+        .id;
+      const start = await stockOf(RIZ);
+      await count(id, RIZ, start - 2).expect(200);
+      await move(RIZ, -3);
+
+      await post(`/${id}/validate`).expect(200);
+
+      expect(await stockOf(RIZ)).toBe(start - 5);
+      expect((await detail(id)).lignes[0]).toMatchObject({
+        quantiteTheorique: start,
+        quantiteComptee: start - 2,
+        ecart: -2,
+        valeurEcart: -1000,
+      });
     });
   });
 

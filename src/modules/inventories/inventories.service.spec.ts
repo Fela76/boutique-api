@@ -60,6 +60,7 @@ function line(partial: Partial<InventoryLineRow> = {}): InventoryLineRow {
     ecartFige: null,
     valeurEcartFige: null,
     stockActuel: 34,
+    bougeDepuis: 0,
     coutRevient: 1000n,
     ...partial,
   };
@@ -162,6 +163,7 @@ describe('toLine — l’écart d’une ligne', () => {
       ecartFige: -10,
       valeurEcartFige: -9000n,
       stockActuel: 12,
+      bougeDepuis: 0,
       coutRevient: 5000n,
     });
 

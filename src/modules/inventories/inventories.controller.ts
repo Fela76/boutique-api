@@ -77,7 +77,7 @@ export class InventoriesController {
   @ApiOkResponse({
     type: InventoryDetailDto,
     description:
-      'La session et ses lignes. En cours : l’écart se calcule avec le stock du moment. Validée : les chiffres sont ceux figés à la validation.',
+      'La session et ses lignes. En cours : l’écart se calcule avec le stock à l’heure du comptage. Validée : les chiffres sont ceux figés à la validation.',
   })
   @ApiNotFoundResponse({ description: 'Inventaire introuvable.' })
   get(

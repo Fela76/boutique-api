@@ -118,7 +118,7 @@ export class SyncAdminHandlers {
           productIdOf(op.payload['productId']),
         );
       case 'inventory.validate':
-        await this.inventories.validate(user, id, at, { depuisComptage: true });
+        await this.inventories.validate(user, id, at);
         return;
       case 'inventory.abandon':
         await this.inventories.abandon(user, id);
