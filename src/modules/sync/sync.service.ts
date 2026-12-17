@@ -60,8 +60,19 @@ export class SyncService {
     now: Date = new Date(),
   ): Promise<PushResponseDto> {
     const results: PushResultDto[] = [];
+    let blocked = false;
     for (const op of dto.operations) {
-      results.push(await this.pushOne(current, op, now));
+      // Une opération à renvoyer retient les suivantes : le paiement d'un achat ne doit pas
+      // passer (et être refusé pour toujours) avant que l'achat soit créé (SYN-06).
+      const outcome: PushResultDto = blocked
+        ? result(
+            op.opId,
+            'EN_ATTENTE',
+            'Une opération précédente doit passer d’abord.',
+          )
+        : await this.pushOne(current, op, now);
+      blocked ||= outcome.statut === 'EN_ATTENTE';
+      results.push(outcome);
     }
     if (current.deviceId !== null) {
       await this.repository.touchDevice(

@@ -67,6 +67,7 @@ describe('StockLedger.record', () => {
           return Promise.resolve(args.data);
         }),
       },
+      inventoryItem: { findFirst: jest.fn().mockResolvedValue(null) },
       auditLog: {
         create: jest.fn((args: { data: Record<string, unknown> }) => {
           audits.push(args.data);
@@ -227,6 +228,7 @@ describe('StockLedger.recordCount', () => {
           return Promise.resolve(args.data);
         }),
       },
+      inventoryItem: { findFirst: jest.fn().mockResolvedValue(null) },
       auditLog: {
         create: jest.fn((args: { data: Record<string, unknown> }) => {
           audits.push(args.data);
