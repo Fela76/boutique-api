@@ -28,6 +28,9 @@ type ProductWithRelations = Prisma.ProductGetPayload<{
 
 const toNumber = (value: Prisma.Decimal): number => Number(value.toString());
 
+const toAmount = (value: bigint | null): number | null =>
+  value === null ? null : Number(value);
+
 function toRow(product: ProductWithRelations): ProductRow {
   return {
     id: product.id,
@@ -36,6 +39,7 @@ function toRow(product: ProductWithRelations): ProductRow {
     category: product.category,
     supplierId: product.supplierId,
     prixVente: product.prixVente,
+    prixMin: product.prixMin,
     prixAchat: product.prixAchat,
     coutRevient: product.coutRevient,
     seuilAlerte: toNumber(product.seuilAlerte),
@@ -139,6 +143,7 @@ export class PrismaProductsRepository implements IProductsRepository {
         categoryId: product.categoryId,
         supplierId: product.supplierId,
         prixVente: product.prixVente,
+        prixMin: product.prixMin,
         prixAchat: product.prixAchat,
         coutRevient: product.coutRevient,
         seuilAlerte: toNumber(product.seuilAlerte),
@@ -151,6 +156,7 @@ export class PrismaProductsRepository implements IProductsRepository {
           nom: packaging.nom,
           quantiteBase: toNumber(packaging.quantiteBase),
           prixVente: packaging.prixVente,
+          prixMin: packaging.prixMin,
           codeBarres: packaging.codeBarres,
         })),
       })),
@@ -199,6 +205,7 @@ export class PrismaProductsRepository implements IProductsRepository {
         nom: packaging.nom,
         quantiteBase: toNumber(packaging.quantiteBase),
         prixVente: packaging.prixVente,
+        prixMin: packaging.prixMin,
       },
     };
   }
@@ -279,7 +286,8 @@ export class PrismaProductsRepository implements IProductsRepository {
         entityId: id,
         apres: {
           nom: data.nom,
-          prixVente: Number(data.prixVente),
+          prixVente: data.prixVente === null ? null : Number(data.prixVente),
+          prixMin: data.prixMin === null ? null : Number(data.prixMin),
           prixAchat: Number(data.prixAchat),
         },
       });
@@ -302,7 +310,7 @@ export class PrismaProductsRepository implements IProductsRepository {
       const before = recordPrice
         ? await tx.product.findFirst({
             where: { id, boutiqueId },
-            select: { prixVente: true, prixAchat: true },
+            select: { prixVente: true, prixMin: true, prixAchat: true },
           })
         : null;
       const { count } = await tx.product.updateMany({
@@ -346,11 +354,13 @@ export class PrismaProductsRepository implements IProductsRepository {
           entityType: 'product',
           entityId: id,
           avant: {
-            prixVente: Number(before?.prixVente ?? 0n),
+            prixVente: toAmount(before?.prixVente ?? null),
+            prixMin: toAmount(before?.prixMin ?? null),
             prixAchat: Number(before?.prixAchat ?? 0n),
           },
           apres: {
-            prixVente: Number(updated.prixVente),
+            prixVente: toAmount(updated.prixVente),
+            prixMin: toAmount(updated.prixMin),
             prixAchat: Number(updated.prixAchat),
           },
         });

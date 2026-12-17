@@ -89,6 +89,23 @@ export interface IReportsRepository {
     { productId: string; nom: string; quantite: number; montant: bigint }[]
   >;
 
+  practicedPrices(
+    boutiqueId: string,
+    range: Range,
+    limit: number,
+  ): Promise<
+    {
+      productId: string;
+      nom: string;
+      libelle: string;
+      vendeurId: string;
+      vendeur: string;
+      quantite: number;
+      prixMoyen: number;
+      ecartMoyen: number | null;
+    }[]
+  >;
+
   losses(boutiqueId: string, range: Range): Promise<LossRow[]>;
 
   dormant(

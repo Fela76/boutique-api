@@ -12,7 +12,8 @@ export interface ProductChange {
   categoryId: string | null;
   unitId: string;
   supplierId: string | null;
-  prixVente: bigint;
+  prixVente: bigint | null;
+  prixMin: bigint | null;
   prixAchat: bigint;
   coutRevient: bigint;
   seuilAlerte: number;
@@ -28,6 +29,7 @@ export interface PackagingChange {
   nom: string;
   quantiteBase: number;
   prixVente: bigint | null;
+  prixMin: bigint | null;
   codeBarres: string | null;
   actif: boolean;
 }

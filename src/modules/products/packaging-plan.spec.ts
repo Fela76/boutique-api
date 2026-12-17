@@ -14,6 +14,7 @@ function row(
   return {
     quantiteBase: 24,
     prixVente: null,
+    prixMin: null,
     codeBarres: null,
     actif: true,
     ...partial,
@@ -42,6 +43,7 @@ describe('normalizeInput', () => {
       nom: 'Carton',
       quantiteBase: 24,
       prixVente: 55000n,
+      prixMin: null,
       codeBarres: '600',
     });
   });
@@ -53,11 +55,13 @@ describe('normalizeInput', () => {
         quantiteBase: 6,
         codeBarres: '  ',
         prixVente: null,
+        prixMin: null,
       }),
     ).toEqual({
       nom: 'Pack',
       quantiteBase: 6,
       prixVente: null,
+      prixMin: null,
       codeBarres: null,
     });
   });
@@ -82,6 +86,7 @@ describe('assertNoDuplicates', () => {
     nom,
     quantiteBase: 6,
     prixVente: null,
+    prixMin: null,
     codeBarres,
   });
 
@@ -114,6 +119,7 @@ describe('buildPlan', () => {
     nom,
     quantiteBase,
     prixVente: null,
+    prixMin: null,
     codeBarres: null,
   });
 

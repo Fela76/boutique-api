@@ -26,7 +26,8 @@ export function toProductResponse(
         ? null
         : { id: row.category.id, nom: row.category.nom },
     fournisseurId: row.supplierId,
-    prixVente: Number(row.prixVente),
+    prixVente: row.prixVente === null ? null : Number(row.prixVente),
+    prixMin: row.prixMin === null ? null : Number(row.prixMin),
     ...(canReadCost
       ? {
           prixAchat: Number(row.prixAchat),
@@ -57,5 +58,6 @@ export function toScannedPackagingResponse(
     quantiteBase: packaging.quantiteBase,
     prixVente:
       packaging.prixVente === null ? null : Number(packaging.prixVente),
+    prixMin: packaging.prixMin === null ? null : Number(packaging.prixMin),
   };
 }

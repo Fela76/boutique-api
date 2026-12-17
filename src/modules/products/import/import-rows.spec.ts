@@ -48,6 +48,7 @@ describe('validateRows — lignes valides', () => {
           categoryId: null,
           supplierId: null,
           prixVente: 2500n,
+          prixMin: null,
           prixAchat: 0n,
           seuilAlerte: 0,
           datePeremption: null,

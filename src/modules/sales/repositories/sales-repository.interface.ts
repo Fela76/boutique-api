@@ -27,6 +27,7 @@ export interface SaleRow {
     quantiteSaisie: number;
     quantite: number;
     prixUnitaire: bigint;
+    prixIndicatif: bigint | null;
     totalLigne: bigint;
   }[];
   paiements: {
@@ -41,13 +42,15 @@ export interface SellableProduct {
   id: string;
   nom: string;
   actif: boolean;
-  prixVente: bigint;
+  prixVente: bigint | null;
+  prixMin: bigint | null;
   unit: { nom: string; decimale: boolean };
   packagings: {
     id: string;
     nom: string;
     quantiteBase: number;
     prixVente: bigint | null;
+    prixMin: bigint | null;
     actif: boolean;
   }[];
 }
@@ -61,6 +64,7 @@ export interface NewSaleLine {
   /** En unité de base : ce qui sort du stock. */
   quantite: number;
   prixUnitaireSaisi: bigint;
+  prixIndicatif: bigint | null;
   totalLigne: bigint;
 }
 

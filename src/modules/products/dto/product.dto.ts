@@ -48,12 +48,29 @@ export class CreateProductDto {
 
   @ApiProperty({
     example: 2500,
-    description: 'Prix de vente de l’unité de base, en GNF.',
+    nullable: true,
+    type: Number,
+    description:
+      'Prix de vente indicatif de l’unité de base, en GNF. Absent : le prix se fixe à la vente.',
   })
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(MAX_AMOUNT)
-  prixVente!: number;
+  prixVente?: number | null;
+
+  @ApiPropertyOptional({
+    example: 2200,
+    nullable: true,
+    type: Number,
+    description:
+      'Prix sous lequel un vendeur ne peut pas vendre, en GNF. Absent : pas de minimum.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT)
+  prixMin?: number | null;
 
   @ApiPropertyOptional({
     example: 1800,
@@ -151,7 +168,18 @@ export class UpdateProductDto {
   @IsInt()
   @Min(0)
   @Max(MAX_AMOUNT)
-  prixVente?: number;
+  prixVente?: number | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: Number,
+    description: '`null` enlève le prix minimum.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT)
+  prixMin?: number | null;
 
   @ApiPropertyOptional({
     description: 'Un changement de prix est ajouté à l’historique.',
@@ -291,8 +319,19 @@ export class ProductResponseDto {
   @ApiProperty({ format: 'uuid', nullable: true, type: String })
   fournisseurId!: string | null;
 
-  @ApiProperty({ description: 'GNF, par unité de base.' })
-  prixVente!: number;
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Prix indicatif, GNF, par unité de base.',
+  })
+  prixVente!: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Prix minimum, GNF.',
+  })
+  prixMin!: number | null;
 
   @ApiPropertyOptional({
     description: 'GNF. Absent sans la permission `products.read-cost`.',
@@ -353,6 +392,13 @@ export class ScannedPackagingDto {
     description: 'Prix de gros du conditionnement, en GNF.',
   })
   prixVente!: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Prix minimum, GNF.',
+  })
+  prixMin!: number | null;
 }
 
 export class ScanResultDto {

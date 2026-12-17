@@ -3,6 +3,7 @@ import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { normalizeName } from '../../common/text/normalize-name';
 import type { PackagingInputDto } from './dto/packaging.dto';
+import { assertMinimumBelowPrice } from './price-rules';
 import { assertPackagingQuantity, PackagingError } from './packaging';
 import type {
   PackagingPlan,
@@ -37,16 +38,23 @@ export function normalizeInput(input: PackagingInputDto): PackagingInput {
     }
     throw error;
   }
+  const prixVente =
+    input.prixVente === undefined || input.prixVente === null
+      ? null
+      : BigInt(input.prixVente);
+  const prixMin =
+    input.prixMin === undefined || input.prixMin === null
+      ? null
+      : BigInt(input.prixMin);
+  assertMinimumBelowPrice(prixVente, prixMin, nom);
   const code = input.codeBarres?.trim();
   return {
     ...(input.id !== undefined ? { id: input.id } : {}),
     ...(input.nouvelId !== undefined ? { nouvelId: input.nouvelId } : {}),
     nom,
     quantiteBase: input.quantiteBase,
-    prixVente:
-      input.prixVente === undefined || input.prixVente === null
-        ? null
-        : BigInt(input.prixVente),
+    prixVente,
+    prixMin,
     codeBarres: code === undefined || code === '' ? null : code,
   };
 }

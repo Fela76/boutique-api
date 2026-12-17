@@ -11,7 +11,8 @@ export interface ProductRow {
   unit: { id: string; nom: string; decimale: boolean };
   category: { id: string; nom: string } | null;
   supplierId: string | null;
-  prixVente: bigint;
+  prixVente: bigint | null;
+  prixMin: bigint | null;
   prixAchat: bigint;
   coutRevient: bigint;
   seuilAlerte: number;
@@ -31,6 +32,7 @@ export interface ScannedPackaging {
   nom: string;
   quantiteBase: number;
   prixVente: bigint | null;
+  prixMin: bigint | null;
 }
 
 /** Un produit actif, avec ses conditionnements actifs et son stock : de quoi le copier sur un appareil. */
@@ -40,7 +42,8 @@ export interface CatalogRow {
   unitId: string;
   categoryId: string | null;
   supplierId: string | null;
-  prixVente: bigint;
+  prixVente: bigint | null;
+  prixMin: bigint | null;
   prixAchat: bigint;
   coutRevient: bigint;
   seuilAlerte: number;
@@ -53,6 +56,7 @@ export interface CatalogRow {
     nom: string;
     quantiteBase: number;
     prixVente: bigint | null;
+    prixMin: bigint | null;
     codeBarres: string | null;
   }[];
 }
@@ -77,7 +81,8 @@ export interface NewProduct {
   unitId: string;
   categoryId: string | null;
   supplierId: string | null;
-  prixVente: bigint;
+  prixVente: bigint | null;
+  prixMin: bigint | null;
   prixAchat: bigint;
   seuilAlerte: number;
   datePeremption: Date | null;
@@ -90,7 +95,8 @@ export interface ProductChanges {
   nom?: string;
   categoryId?: string | null;
   supplierId?: string | null;
-  prixVente?: bigint;
+  prixVente?: bigint | null;
+  prixMin?: bigint | null;
   prixAchat?: bigint;
   seuilAlerte?: number;
   datePeremption?: Date | null;

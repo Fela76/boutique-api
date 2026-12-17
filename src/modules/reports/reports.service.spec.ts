@@ -47,6 +47,10 @@ describe('resolvePeriod', () => {
 });
 
 class FakeRepository implements IReportsRepository {
+  practicedPrices() {
+    return Promise.resolve([]);
+  }
+
   ranges: Range[] = [];
   shopName() {
     return Promise.resolve('Chez Fodé');

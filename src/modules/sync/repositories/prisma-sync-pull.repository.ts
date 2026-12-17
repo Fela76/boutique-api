@@ -32,7 +32,8 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
         category_id: string | null;
         unit_id: string;
         supplier_id: string | null;
-        prix_vente: string;
+        prix_vente: string | null;
+        prix_min: string | null;
         prix_achat: string;
         cout_revient: string;
         seuil_alerte: string;
@@ -43,7 +44,7 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
         seq: string;
       }[]
     >(Prisma.sql`
-      SELECT "id", "nom", "category_id", "unit_id", "supplier_id", "prix_vente"::text,
+      SELECT "id", "nom", "category_id", "unit_id", "supplier_id", "prix_vente"::text, "prix_min"::text,
              "prix_achat"::text, "cout_revient"::text, "seuil_alerte"::text,
              "code_barres", "image_url", "actif", "created_at", "change_seq"::text AS "seq"
       FROM "products"
@@ -57,7 +58,8 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
         categoryId: r.category_id,
         unitId: r.unit_id,
         supplierId: r.supplier_id,
-        prixVente: big(r.prix_vente),
+        prixVente: r.prix_vente === null ? null : big(r.prix_vente),
+        prixMin: r.prix_min === null ? null : big(r.prix_min),
         prixAchat: big(r.prix_achat),
         coutRevient: big(r.cout_revient),
         seuilAlerte: num(r.seuil_alerte),
@@ -81,12 +83,13 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
         nom: string;
         quantite_base: string;
         prix_vente: string | null;
+        prix_min: string | null;
         code_barres: string | null;
         actif: boolean;
         seq: string;
       }[]
     >(Prisma.sql`
-      SELECT "id", "product_id", "nom", "quantite_base"::text, "prix_vente"::text,
+      SELECT "id", "product_id", "nom", "quantite_base"::text, "prix_vente"::text, "prix_min"::text,
              "code_barres", "actif", "change_seq"::text AS "seq"
       FROM "product_packagings"
       WHERE "boutique_id" = ${b}::uuid AND "change_seq" > ${since}
@@ -99,6 +102,7 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
         nom: r.nom,
         quantiteBase: num(r.quantite_base),
         prixVente: r.prix_vente === null ? null : big(r.prix_vente),
+        prixMin: r.prix_min === null ? null : big(r.prix_min),
         codeBarres: r.code_barres,
         actif: r.actif,
       },

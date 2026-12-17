@@ -47,6 +47,9 @@ export class CatalogPackagingDto {
   })
   prixVente!: number | null;
 
+  @ApiProperty({ nullable: true, type: Number })
+  prixMin!: number | null;
+
   @ApiProperty({ nullable: true, type: String })
   codeBarres!: string | null;
 }
@@ -69,7 +72,10 @@ export class CatalogItemDto {
   supplierId!: string | null;
 
   @ApiProperty({ description: 'GNF, par unité de base.' })
-  prixVente!: number;
+  prixVente!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number })
+  prixMin!: number | null;
 
   @ApiPropertyOptional({
     description:

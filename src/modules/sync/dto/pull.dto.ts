@@ -62,7 +62,10 @@ export class PullProductDto {
   supplierId!: string | null;
 
   @ApiProperty({ description: 'Prix de l’unité de base, GNF.' })
-  prixVente!: number;
+  prixVente!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number })
+  prixMin!: number | null;
 
   @ApiPropertyOptional({
     description: 'Seulement avec `products.read-cost` (SYN-04).',
@@ -111,6 +114,9 @@ export class PullPackagingDto {
 
   @ApiProperty({ nullable: true, type: Number })
   prixVente!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number })
+  prixMin!: number | null;
 
   @ApiProperty({ nullable: true, type: String })
   codeBarres!: string | null;

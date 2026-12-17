@@ -96,7 +96,8 @@ export class SyncPullService {
         categoryId: p.categoryId,
         unitId: p.unitId,
         supplierId: p.supplierId,
-        prixVente: Number(p.prixVente),
+        prixVente: p.prixVente === null ? null : Number(p.prixVente),
+        prixMin: p.prixMin === null ? null : Number(p.prixMin),
         ...(canReadCost
           ? {
               prixAchat: Number(p.prixAchat),
@@ -112,6 +113,7 @@ export class SyncPullService {
       conditionnements: upTo(packagings).map((p) => ({
         ...p,
         prixVente: p.prixVente === null ? null : Number(p.prixVente),
+        prixMin: p.prixMin === null ? null : Number(p.prixMin),
       })),
       categories: upTo(categories),
       unites: upTo(units),

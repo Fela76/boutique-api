@@ -22,6 +22,7 @@ import {
   type IReportsRepository,
   type Range,
 } from './repositories/reports-repository.interface';
+import type { PricesReportDto } from './dto/prices-report.dto';
 
 const DAY_MS = 86_400_000;
 const day = (date: Date): string => date.toISOString().slice(0, 10);
@@ -175,6 +176,22 @@ export class ReportsService {
         quantite: r.quantite,
         montant: Number(r.montant),
       })),
+    };
+  }
+
+  /** Prix réellement pratiqués, par produit et par vendeur (RG-26). */
+  async prices(
+    current: AuthenticatedUser,
+    query: ReportPeriodQueryDto,
+    now: Date = new Date(),
+  ): Promise<PricesReportDto> {
+    const { range } = resolvePeriod(query, now);
+    return {
+      lignes: await this.repository.practicedPrices(
+        current.boutiqueId,
+        range,
+        100,
+      ),
     };
   }
 

@@ -27,6 +27,7 @@ import {
   type ReportKind,
 } from './reports-export.service';
 import { ReportsService } from './reports.service';
+import { PricesReportDto } from './dto/prices-report.dto';
 
 const FILE_TYPES = [
   'application/pdf',
@@ -102,6 +103,20 @@ export class ReportsController {
     return query.format === undefined
       ? this.reports.topProducts(user, query)
       : this.file('meilleures-ventes', user, query, query.format);
+  }
+
+  @Get('prices')
+  @RequirePermission('reports.read')
+  @ApiOkResponse({
+    type: PricesReportDto,
+    description:
+      'Prix réellement pratiqués sur la période, par produit et par vendeur, avec l’écart au prix affiché (RG-26).',
+  })
+  prices(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ReportPeriodQueryDto,
+  ): Promise<PricesReportDto> {
+    return this.reports.prices(user, query);
   }
 
   @Get('stock')

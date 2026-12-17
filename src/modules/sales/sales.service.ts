@@ -13,9 +13,14 @@ import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import type { AuthenticatedUser } from '../../types/auth';
 import type { CreateSaleDto, SaleDto, SaleLineInputDto } from './dto/sale.dto';
-import type { OfflineSaleLineDto } from './dto/offline-sale.dto';
 import { issues, type SaleIssue } from './offline-issues';
-import { baseQuantity, lineLabel, SalePlanError, unitPrice } from './sale-plan';
+import { baseQuantity, lineLabel, SalePlanError } from './sale-plan';
+import {
+  indicativePrice,
+  isBelowMinimum,
+  maxDiscountKeepingFloors,
+  minimumPrice,
+} from './sale-price';
 import {
   computeSaleTotals,
   isDiscountAllowed,
@@ -47,6 +52,7 @@ function toDto(row: SaleRow): SaleDto {
       quantiteSaisie: line.quantiteSaisie,
       quantite: line.quantite,
       prixUnitaire: Number(line.prixUnitaire),
+      prixIndicatif: nullable(line.prixIndicatif),
       totalLigne: Number(line.totalLigne),
     })),
     paiements: row.paiements.map((payment) => ({
@@ -71,14 +77,33 @@ function toDto(row: SaleRow): SaleDto {
   };
 }
 
+const nullable = (value: bigint | null): number | null =>
+  value === null ? null : Number(value);
+
+function priced<T extends { prixVente: bigint | null; prixMin: bigint | null }>(
+  row: T,
+): Omit<T, 'prixVente' | 'prixMin'> & {
+  prixVente: number | null;
+  prixMin: number | null;
+} {
+  return {
+    ...row,
+    prixVente: nullable(row.prixVente),
+    prixMin: nullable(row.prixMin),
+  };
+}
+
 interface PlannedLine extends NewSaleLine {
   unitPrice: number;
+  /** Prix minimum d'une unité saisie, au moment où la vente est enregistrée. */
+  minimum: number | null;
 }
 
 /**
  * Le service de vente (RG-04 à RG-12, RG-21). Il est appelé par `POST /sales` et le
- * sera par la synchronisation : une seule implémentation. Le prix vient toujours du
- * produit ; la quantité qui sort du stock est en unité de base.
+ * sera par la synchronisation : une seule implémentation. Le prix se négocie à la vente,
+ * sans descendre sous le minimum pour un vendeur (RG-26) ; la quantité qui sort du stock
+ * est en unité de base.
  */
 @Injectable()
 export class SalesService {
@@ -153,7 +178,9 @@ export class SalesService {
       montantRegle: BigInt(totals.montantRegle),
       monnaieRendue: BigInt(totals.monnaieRendue),
       resteDu: BigInt(totals.resteDu),
-      lignes: planned.map(({ unitPrice: _unused, ...line }) => line),
+      lignes: planned.map(
+        ({ unitPrice: _price, minimum: _minimum, ...line }) => line,
+      ),
       paiements: (dto.paiements ?? []).map((payment) => ({
         moyen: payment.moyen,
         montant: BigInt(payment.montant),
@@ -166,7 +193,7 @@ export class SalesService {
     return this.get(current, id);
   }
 
-  /** Chaque ligne : produit actif, conditionnement actif, quantité permise, prix du produit. */
+  /** Chaque ligne : produit actif, conditionnement actif, quantité permise, prix négocié permis. */
   private async planLines(
     current: AuthenticatedUser,
     inputs: SaleLineInputDto[],
@@ -177,11 +204,12 @@ export class SalesService {
     ]);
     const byId = new Map(products.map((product) => [product.id, product]));
     return inputs.map((input) =>
-      this.planOne(input, byId.get(input.productId), found),
+      this.planOne(current, input, byId.get(input.productId), found),
     );
   }
 
   private planOne(
+    current: AuthenticatedUser,
     input: SaleLineInputDto,
     product: SellableProduct | undefined,
     found: SaleIssue[] | null,
@@ -199,14 +227,27 @@ export class SalesService {
       packaging !== null,
     );
     try {
-      const listed = unitPrice(product, packaging);
-      const paid =
-        found === null ? undefined : (input as OfflineSaleLineDto).prixUnitaire;
-      const price = paid ?? listed;
-      if (price !== listed) {
-        found?.push(issues.price(product.nom, price, listed));
+      const listed = indicativePrice(
+        priced(product),
+        packaging === null ? null : priced(packaging),
+      );
+      const minimum = minimumPrice(
+        priced(product),
+        packaging === null ? null : priced(packaging),
+      );
+      const price = input.prixUnitaire ?? listed;
+      if (price === null) {
+        throw new AppException({
+          code: ErrorCode.PRICE_REQUIRED,
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          message: `« ${product.nom} » n'a pas de prix : indiquez le prix de vente.`,
+          details: { productId: product.id },
+        });
       }
+      this.assertPriceAllowed(current, product, price, minimum, found);
       return {
+        prixIndicatif: listed === null ? null : BigInt(listed),
+        minimum,
         productId: product.id,
         packagingId: packaging?.id ?? null,
         nomProduit: product.nom,
@@ -225,6 +266,28 @@ export class SalesService {
       }
       throw error;
     }
+  }
+
+  /** Un vendeur ne vend pas sous le prix minimum ; une vente déjà encaissée est gardée et signalée. */
+  private assertPriceAllowed(
+    current: AuthenticatedUser,
+    product: SellableProduct,
+    price: number,
+    minimum: number | null,
+    found: SaleIssue[] | null,
+  ): void {
+    if (current.role === 'ADMIN' || minimum === null) return;
+    if (!isBelowMinimum(price, minimum)) return;
+    if (found !== null) {
+      found.push(issues.belowMinimum(product.nom, price, minimum));
+      return;
+    }
+    throw new AppException({
+      code: ErrorCode.PRICE_BELOW_MIN,
+      status: HttpStatus.FORBIDDEN,
+      message: `« ${product.nom} » ne peut pas être vendu à ce prix : il est sous le prix minimum.`,
+      details: { productId: product.id, prixMin: minimum },
+    });
   }
 
   /** Le conditionnement demandé, qui doit être actif et être celui de ce produit ; `null` : l'unité de base. */
@@ -295,6 +358,7 @@ export class SalesService {
       throw error;
     }
     if (current.role !== 'ADMIN' && remise > 0) {
+      this.assertDiscountKeepsMinimums(remise, totals.sousTotal, lines, found);
       const ceiling = await this.repository.discountCeiling(current.boutiqueId);
       if (!isDiscountAllowed(remise, totals.sousTotal, ceiling)) {
         if (found !== null) {
@@ -310,6 +374,34 @@ export class SalesService {
       }
     }
     return totals;
+  }
+
+  /** La remise d'un vendeur ne fait passer aucun article sous son prix minimum (RG-26). */
+  private assertDiscountKeepsMinimums(
+    remise: number,
+    sousTotal: number,
+    lines: readonly PlannedLine[],
+    found: SaleIssue[] | null,
+  ): void {
+    // Une ligne déjà sous son minimum est signalée pour elle-même.
+    const max = maxDiscountKeepingFloors(
+      sousTotal,
+      lines.map((line) => ({
+        prixUnitaire: line.unitPrice,
+        plancher: line.minimum,
+      })),
+    );
+    if (remise <= max) return;
+    if (found !== null) {
+      found.push(issues.discountBelowMinimum(remise));
+      return;
+    }
+    throw new AppException({
+      code: ErrorCode.DISCOUNT_BELOW_MIN,
+      status: HttpStatus.FORBIDDEN,
+      message: 'Cette remise ferait passer un article sous son prix minimum.',
+      details: { remiseMax: max },
+    });
   }
 
   /** À crédit, un client est obligatoire (RG-08) ; un client donné doit exister et être actif. */

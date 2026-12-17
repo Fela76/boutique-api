@@ -48,6 +48,9 @@ export const ErrorCode = {
 
   // ── Ventes et dettes ──
   /** `details.plafondPct` : plafond de remise autorisé. */
+  PRICE_REQUIRED: 'PRICE_REQUIRED',
+  PRICE_BELOW_MIN: 'PRICE_BELOW_MIN',
+  DISCOUNT_BELOW_MIN: 'DISCOUNT_BELOW_MIN',
   DISCOUNT_ABOVE_LIMIT: 'DISCOUNT_ABOVE_LIMIT',
   SALE_ALREADY_CANCELLED: 'SALE_ALREADY_CANCELLED',
   /** `details.resteDu` : montant dû exact. */

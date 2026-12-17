@@ -39,6 +39,7 @@ const savon: SellableProduct = {
   nom: 'Savon Lux',
   actif: true,
   prixVente: 2_500n,
+  prixMin: null,
   unit: { nom: 'pièce', decimale: false },
   packagings: [
     {
@@ -46,10 +47,25 @@ const savon: SellableProduct = {
       nom: 'Carton',
       quantiteBase: 24,
       prixVente: 58_000n,
+      prixMin: null,
       actif: true,
     },
-    { id: 'k2', nom: 'Pack', quantiteBase: 6, prixVente: null, actif: true },
-    { id: 'k0', nom: 'Vieux', quantiteBase: 12, prixVente: null, actif: false },
+    {
+      id: 'k2',
+      nom: 'Pack',
+      quantiteBase: 6,
+      prixVente: null,
+      prixMin: null,
+      actif: true,
+    },
+    {
+      id: 'k0',
+      nom: 'Vieux',
+      quantiteBase: 12,
+      prixVente: null,
+      prixMin: null,
+      actif: false,
+    },
   ],
 };
 const riz: SellableProduct = {
@@ -57,6 +73,7 @@ const riz: SellableProduct = {
   nom: 'Riz en vrac',
   actif: true,
   prixVente: 12_000n,
+  prixMin: null,
   unit: { nom: 'kg', decimale: true },
   packagings: [],
 };
@@ -186,6 +203,7 @@ describe('SalesService.create', () => {
         libelle: 'pièce',
         quantiteSaisie: 3,
         quantite: 3,
+        prixIndicatif: 2_500n,
         prixUnitaireSaisi: 2_500n,
         totalLigne: 7_500n,
       },
@@ -208,6 +226,7 @@ describe('SalesService.create', () => {
       libelle: 'Carton de 24',
       quantiteSaisie: 2,
       quantite: 48,
+      prixIndicatif: 58_000n,
       prixUnitaireSaisi: 58_000n,
       totalLigne: 116_000n,
     });
@@ -226,6 +245,7 @@ describe('SalesService.create', () => {
     );
 
     expect(repository.created?.lignes[0]).toMatchObject({
+      prixIndicatif: 15_000n,
       prixUnitaireSaisi: 15_000n,
       quantite: 6,
     });

@@ -37,6 +37,7 @@ import {
   type ProductRow,
   type ProductSortKey,
 } from './repositories/products-repository.interface';
+import { assertMinimumBelowPrice } from './price-rules';
 
 /** Produits : PRD-01, PRD-02, PRD-05, PRD-06. Rien ne s'efface : un produit se désactive. */
 @Injectable()
@@ -180,6 +181,7 @@ export class ProductsService {
     }
     await this.assertCategory(current, dto.categoryId);
     await this.assertSupplier(current, dto.supplierId);
+    assertMinimumBelowPrice(toAmount(dto.prixVente), toAmount(dto.prixMin));
     const seuilAlerte = dto.seuilAlerte ?? 0;
     assertQuantityAllowed(unit, seuilAlerte);
     const codeBarres = cleanCode(dto.codeBarres);
@@ -195,7 +197,8 @@ export class ProductsService {
         unitId: unit.id,
         categoryId: dto.categoryId ?? null,
         supplierId: dto.supplierId ?? null,
-        prixVente: BigInt(dto.prixVente),
+        prixVente: toAmount(dto.prixVente),
+        prixMin: toAmount(dto.prixMin),
         prixAchat: BigInt(dto.prixAchat ?? 0),
         seuilAlerte,
         datePeremption: toDate(dto.datePeremption),
@@ -219,6 +222,7 @@ export class ProductsService {
     const priceChanged =
       (changes.prixVente !== undefined &&
         changes.prixVente !== existing.prixVente) ||
+      (changes.prixMin !== undefined && changes.prixMin !== existing.prixMin) ||
       (changes.prixAchat !== undefined &&
         changes.prixAchat !== existing.prixAchat);
     const row = await this.repository.update(
@@ -244,6 +248,12 @@ export class ProductsService {
       throw new BadRequestException('Le nom doit avoir au moins 2 caractères.');
     }
     await this.assertReferences(current, dto);
+    assertMinimumBelowPrice(
+      dto.prixVente === undefined
+        ? existing.prixVente
+        : toAmount(dto.prixVente),
+      dto.prixMin === undefined ? existing.prixMin : toAmount(dto.prixMin),
+    );
     if (dto.seuilAlerte !== undefined) {
       assertQuantityAllowed(existing.unit, dto.seuilAlerte);
     }
@@ -365,6 +375,10 @@ function cleanCode(code: string | null | undefined): string | null {
   return trimmed === undefined || trimmed === '' ? null : trimmed;
 }
 
+function toAmount(value: number | null | undefined): bigint | null {
+  return value === undefined || value === null ? null : BigInt(value);
+}
+
 function toDate(value: string | null | undefined): Date | null {
   return value === undefined || value === null ? null : new Date(value);
 }
@@ -379,8 +393,9 @@ function toChanges(
     ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
     ...(dto.supplierId !== undefined ? { supplierId: dto.supplierId } : {}),
     ...(dto.prixVente !== undefined
-      ? { prixVente: BigInt(dto.prixVente) }
+      ? { prixVente: toAmount(dto.prixVente) }
       : {}),
+    ...(dto.prixMin !== undefined ? { prixMin: toAmount(dto.prixMin) } : {}),
     ...(dto.prixAchat !== undefined
       ? { prixAchat: BigInt(dto.prixAchat) }
       : {}),
