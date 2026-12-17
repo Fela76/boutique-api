@@ -244,21 +244,7 @@ export class SalesService {
           details: { productId: product.id },
         });
       }
-      if (
-        current.role !== 'ADMIN' &&
-        minimum !== null &&
-        isBelowMinimum(price, minimum)
-      ) {
-        if (found === null) {
-          throw new AppException({
-            code: ErrorCode.PRICE_BELOW_MIN,
-            status: HttpStatus.FORBIDDEN,
-            message: `« ${product.nom} » ne peut pas être vendu à ce prix : il est sous le prix minimum.`,
-            details: { productId: product.id, prixMin: minimum },
-          });
-        }
-        found.push(issues.belowMinimum(product.nom, price, minimum));
-      }
+      this.assertPriceAllowed(current, product, price, minimum, found);
       return {
         prixIndicatif: listed === null ? null : BigInt(listed),
         minimum,
@@ -280,6 +266,28 @@ export class SalesService {
       }
       throw error;
     }
+  }
+
+  /** Un vendeur ne vend pas sous le prix minimum ; une vente déjà encaissée est gardée et signalée. */
+  private assertPriceAllowed(
+    current: AuthenticatedUser,
+    product: SellableProduct,
+    price: number,
+    minimum: number | null,
+    found: SaleIssue[] | null,
+  ): void {
+    if (current.role === 'ADMIN' || minimum === null) return;
+    if (!isBelowMinimum(price, minimum)) return;
+    if (found !== null) {
+      found.push(issues.belowMinimum(product.nom, price, minimum));
+      return;
+    }
+    throw new AppException({
+      code: ErrorCode.PRICE_BELOW_MIN,
+      status: HttpStatus.FORBIDDEN,
+      message: `« ${product.nom} » ne peut pas être vendu à ce prix : il est sous le prix minimum.`,
+      details: { productId: product.id, prixMin: minimum },
+    });
   }
 
   /** Le conditionnement demandé, qui doit être actif et être celui de ce produit ; `null` : l'unité de base. */
