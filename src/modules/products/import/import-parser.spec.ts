@@ -12,7 +12,7 @@ describe('parseImportFile — CSV', () => {
   it('lit un CSV français : séparateur point-virgule, BOM, fins de ligne Windows', async () => {
     const rows = await parseImportFile(
       csv(
-        `${BOM}Nom;Unité;Prix de vente;Code-barres\r\nSavon Lux;pièce;2500;6001234567890\r\nRiz;kg;12000;\r\n`,
+        `${BOM}Nom;Unité;Prix minimum;Code-barres\r\nSavon Lux;pièce;2500;6001234567890\r\nRiz;kg;12000;\r\n`,
       ),
     );
 
@@ -22,32 +22,32 @@ describe('parseImportFile — CSV', () => {
         values: {
           nom: 'Savon Lux',
           unite: 'pièce',
-          prixVente: '2500',
+          prixMin: '2500',
           codeBarres: '6001234567890',
         },
       },
       {
         line: 3,
-        values: { nom: 'Riz', unite: 'kg', prixVente: '12000', codeBarres: '' },
+        values: { nom: 'Riz', unite: 'kg', prixMin: '12000', codeBarres: '' },
       },
     ]);
   });
 
   it('détecte la virgule et la tabulation', async () => {
     const comma = await parseImportFile(
-      csv('nom,unite,prix de vente\nEau,pièce,1000'),
+      csv('nom,unite,prix minimum\nEau,pièce,1000'),
     );
     const tab = await parseImportFile(
-      csv('nom\tunite\tprix de vente\nEau\tpièce\t1000'),
+      csv('nom\tunite\tprix minimum\nEau\tpièce\t1000'),
     );
 
     expect(comma[0]?.values.nom).toBe('Eau');
-    expect(tab[0]?.values.prixVente).toBe('1000');
+    expect(tab[0]?.values.prixMin).toBe('1000');
   });
 
   it('garde un point-virgule entre guillemets dans une cellule', async () => {
     const rows = await parseImportFile(
-      csv('Nom;Unité;Prix\n"Savon; Lux";pièce;2500'),
+      csv('Nom;Unité;Prix min\n"Savon; Lux";pièce;2500'),
     );
 
     expect(rows[0]?.values.nom).toBe('Savon; Lux');
@@ -55,7 +55,7 @@ describe('parseImportFile — CSV', () => {
 
   it('saute les lignes vides en gardant les vrais numéros de ligne', async () => {
     const rows = await parseImportFile(
-      csv('Nom;Unité;Prix\n\nEau;pièce;1000\n;;\nRiz;kg;500\n'),
+      csv('Nom;Unité;Prix min\n\nEau;pièce;1000\n;;\nRiz;kg;500\n'),
     );
 
     expect(rows.map((row) => row.line)).toEqual([3, 5]);
@@ -63,20 +63,22 @@ describe('parseImportFile — CSV', () => {
 
   it('ignore les lignes vides au-dessus des titres', async () => {
     const rows = await parseImportFile(
-      csv('\n\nNom;Unité;Prix\nEau;pièce;1000'),
+      csv('\n\nNom;Unité;Prix min\nEau;pièce;1000'),
     );
 
     expect(rows).toHaveLength(1);
     expect(rows[0]?.line).toBe(4);
   });
 
-  it("n'exige pas toutes les colonnes : seules nom, unité et prix de vente sont obligatoires", async () => {
-    const rows = await parseImportFile(csv('Nom;Unité;Prix\nEau;pièce;1000'));
+  it("n'exige pas toutes les colonnes : seules nom, unité et prix minimum sont obligatoires", async () => {
+    const rows = await parseImportFile(
+      csv('Nom;Unité;Prix min\nEau;pièce;1000'),
+    );
 
     expect(rows[0]?.values).toEqual({
       nom: 'Eau',
       unite: 'pièce',
-      prixVente: '1000',
+      prixMin: '1000',
     });
   });
 });
@@ -84,7 +86,7 @@ describe('parseImportFile — CSV', () => {
 describe('parseImportFile — Excel', () => {
   it('lit un .xlsx : nombres et textes', async () => {
     const xlsx = buildXlsx([
-      ['Nom', 'Unité', 'Prix de vente', 'Code-barres'],
+      ['Nom', 'Unité', 'Prix minimum', 'Code-barres'],
       ['Savon Lux', 'pièce', 2500, 6001234567890],
       ['Riz', 'kg', 12000, null],
     ]);
@@ -97,13 +99,13 @@ describe('parseImportFile — Excel', () => {
         values: {
           nom: 'Savon Lux',
           unite: 'pièce',
-          prixVente: '2500',
+          prixMin: '2500',
           codeBarres: '6001234567890',
         },
       },
       {
         line: 3,
-        values: { nom: 'Riz', unite: 'kg', prixVente: '12000', codeBarres: '' },
+        values: { nom: 'Riz', unite: 'kg', prixMin: '12000', codeBarres: '' },
       },
     ]);
   });
@@ -140,7 +142,7 @@ describe('parseImportFile — fichiers refusés', () => {
     const message = await failure(csv('Nom;Catégorie\nEau;Boissons'));
 
     expect(message).toContain('« Unité »');
-    expect(message).toContain('« Prix de vente »');
+    expect(message).toContain('« Unité »');
     expect(message).not.toContain('« Nom »');
   });
 

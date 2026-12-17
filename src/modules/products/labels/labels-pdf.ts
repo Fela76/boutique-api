@@ -4,8 +4,6 @@ import { labelBoxes, type LabelBox } from './label-layout';
 export interface LabelContent {
   /** Nom du produit (et du conditionnement, le cas échéant). */
   title: string;
-  /** Prix de vente, en GNF. */
-  price: number;
   /** PNG du code-barres, déjà dessiné. */
   barcode: Buffer;
 }
@@ -49,15 +47,7 @@ function drawLabel(
       height: TITLE_HEIGHT,
       ellipsis: true,
     });
-  doc
-    .fontSize(15)
-    .text(
-      pdfAmount(content.price),
-      box.x + PADDING,
-      box.y + PADDING + TITLE_HEIGHT + 2,
-      { width: inner, lineBreak: false },
-    );
-  const top = box.y + PADDING + TITLE_HEIGHT + 24;
+  const top = box.y + PADDING + TITLE_HEIGHT + 4;
   doc.image(image, box.x + PADDING, top, {
     fit: [inner, box.y + box.height - PADDING / 2 - top],
     align: 'center',

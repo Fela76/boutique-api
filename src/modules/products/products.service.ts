@@ -37,7 +37,6 @@ import {
   type ProductRow,
   type ProductSortKey,
 } from './repositories/products-repository.interface';
-import { assertMinimumBelowPrice } from './price-rules';
 
 /** Produits : PRD-01, PRD-02, PRD-05, PRD-06. Rien ne s'efface : un produit se désactive. */
 @Injectable()
@@ -181,7 +180,6 @@ export class ProductsService {
     }
     await this.assertCategory(current, dto.categoryId);
     await this.assertSupplier(current, dto.supplierId);
-    assertMinimumBelowPrice(toAmount(dto.prixVente), toAmount(dto.prixMin));
     const seuilAlerte = dto.seuilAlerte ?? 0;
     assertQuantityAllowed(unit, seuilAlerte);
     const codeBarres = cleanCode(dto.codeBarres);
@@ -248,12 +246,6 @@ export class ProductsService {
       throw new BadRequestException('Le nom doit avoir au moins 2 caractères.');
     }
     await this.assertReferences(current, dto);
-    assertMinimumBelowPrice(
-      dto.prixVente === undefined
-        ? existing.prixVente
-        : toAmount(dto.prixVente),
-      dto.prixMin === undefined ? existing.prixMin : toAmount(dto.prixMin),
-    );
     if (dto.seuilAlerte !== undefined) {
       assertQuantityAllowed(existing.unit, dto.seuilAlerte);
     }

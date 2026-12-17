@@ -3,7 +3,6 @@ import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { normalizeName } from '../../common/text/normalize-name';
 import type { PackagingInputDto } from './dto/packaging.dto';
-import { assertMinimumBelowPrice } from './price-rules';
 import { assertPackagingQuantity, PackagingError } from './packaging';
 import type {
   PackagingPlan,
@@ -46,7 +45,6 @@ export function normalizeInput(input: PackagingInputDto): PackagingInput {
     input.prixMin === undefined || input.prixMin === null
       ? null
       : BigInt(input.prixMin);
-  assertMinimumBelowPrice(prixVente, prixMin, nom);
   const code = input.codeBarres?.trim();
   return {
     ...(input.id !== undefined ? { id: input.id } : {}),

@@ -61,7 +61,7 @@ class FakeImportRepository implements IImportRepository {
 const file = (text: string) => Buffer.from(text, 'utf8');
 
 const CSV = [
-  'Nom;Unité;Prix de vente;Catégorie;Code-barres',
+  'Nom;Unité;Prix minimum;Catégorie;Code-barres',
   'Savon Lux;pièce;2500;Hygiène et beauté;6001234567890',
   'Riz;kg;12000;;',
   'Mauvais;planche;abc;;',
@@ -93,7 +93,8 @@ describe('ProductsImportService', () => {
     expect(repository.created[0]).toMatchObject({
       unitId: 'u-piece',
       categoryId: 'c-hyg',
-      prixVente: 2500n,
+      prixVente: null,
+      prixMin: 2500n,
       codeBarres: '6001234567890',
     });
   });

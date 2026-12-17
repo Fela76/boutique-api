@@ -4,7 +4,7 @@ import { normalizeName } from '../../../common/text/normalize-name';
 export const COLUMN_KEYS = [
   'nom',
   'unite',
-  'prixVente',
+  'prixMin',
   'prixAchat',
   'categorie',
   'seuilAlerte',
@@ -14,17 +14,13 @@ export const COLUMN_KEYS = [
 export type ColumnKey = (typeof COLUMN_KEYS)[number];
 
 /** Sans ces colonnes, rien ne peut être importé : le fichier est refusé en entier. */
-export const REQUIRED_COLUMNS: readonly ColumnKey[] = [
-  'nom',
-  'unite',
-  'prixVente',
-];
+export const REQUIRED_COLUMNS: readonly ColumnKey[] = ['nom', 'unite'];
 
 /** Les titres que l'on accepte pour chaque colonne (comparés sans accent ni casse). */
 const ALIASES: Record<ColumnKey, readonly string[]> = {
   nom: ['nom', 'produit', 'designation', 'libelle', 'nom du produit'],
   unite: ['unite', 'unite de vente'],
-  prixVente: ['prix de vente', 'prix vente', 'pv', 'prix'],
+  prixMin: ['prix minimum', 'prix min', 'minimum'],
   prixAchat: ['prix d achat', 'prix achat', 'pa'],
   categorie: ['categorie'],
   seuilAlerte: ['seuil d alerte', 'seuil alerte', 'seuil'],
@@ -69,7 +65,7 @@ export function mapHeaders(titles: readonly string[]): ColumnMap {
 export const COLUMN_TITLES: Record<ColumnKey, string> = {
   nom: 'Nom',
   unite: 'Unité',
-  prixVente: 'Prix de vente',
+  prixMin: 'Prix minimum',
   prixAchat: "Prix d'achat",
   categorie: 'Catégorie',
   seuilAlerte: "Seuil d'alerte",

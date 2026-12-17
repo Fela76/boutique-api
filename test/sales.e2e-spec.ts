@@ -512,7 +512,7 @@ describe('Ventes — service de vente (e2e)', () => {
       ).toMatchObject({ quantite: 1, prixMoyen: 310_000 });
     });
 
-    it('l’admin crée un produit sans prix, puis lui met un minimum ; un minimum au-dessus du prix est refusé', async () => {
+    it('l’admin crée un produit sans prix de vente, lui met un minimum, puis le retire', async () => {
       const api = () => request(server);
       const created = await api()
         .post('/api/v1/products')
@@ -524,24 +524,19 @@ describe('Ventes — service de vente (e2e)', () => {
         prixVente: null,
         prixMin: null,
       });
-      await api()
-        .patch(`/api/v1/products/${id}`)
-        .set(auth(admin))
-        .send({ prixVente: 50_000, prixMin: 60_000 })
-        .expect(422);
       const updated = await api()
         .patch(`/api/v1/products/${id}`)
         .set(auth(admin))
-        .send({ prixVente: 50_000, prixMin: 40_000 })
+        .send({ prixMin: 40_000 })
         .expect(200);
       expect((updated.body as Envelope<object>).data).toMatchObject({
-        prixVente: 50_000,
+        prixVente: null,
         prixMin: 40_000,
       });
       const cleared = await api()
         .patch(`/api/v1/products/${id}`)
         .set(auth(admin))
-        .send({ prixVente: null, prixMin: null })
+        .send({ prixMin: null })
         .expect(200);
       expect((cleared.body as Envelope<object>).data).toMatchObject({
         prixVente: null,
