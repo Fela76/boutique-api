@@ -77,6 +77,11 @@ const LABELS: Readonly<Record<string, string>> = {
   observations: 'les observations',
   contact: 'le contact',
   email: 'l’e-mail',
+  montant: 'le montant',
+  moyen: 'le moyen de paiement',
+  date: 'la date',
+  description: 'la description',
+  plafondRemisePct: 'le plafond de remise',
 };
 
 /** Ce qu'on montre au commerçant dans « À vérifier ». */

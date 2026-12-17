@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { StockLedger } from '../../stock/stock-ledger';
-import { inventoryGap } from '../../stock/stock-rules';
+import { applyCounts } from './inventory-counts';
 import type { InventoryStatusValue } from '../dto/inventory.dto';
 import type {
   CreateOutcome,
@@ -14,6 +14,7 @@ import type {
   InventoryLineRow,
   InventoryRow,
   OperationProduct,
+  RecordInput,
   ValidateInput,
   ValidateOutcome,
 } from './inventories-repository.interface';
@@ -240,34 +241,7 @@ export class PrismaInventoriesRepository implements IInventoriesRepository {
         if (items.length === 0) {
           return { kind: 'empty' } as const;
         }
-        for (const item of items) {
-          const counted = toNumber(item.quantiteComptee);
-          const result = await this.ledger.recordCount(tx, {
-            boutiqueId,
-            productId: item.productId,
-            quantiteComptee: counted,
-            type: 'INVENTAIRE',
-            motif: 'COMPTAGE',
-            refType: 'inventory',
-            refId: id,
-            userId: input.userId,
-            occurredAt: input.now,
-            ...(input.deviceId !== null ? { deviceId: input.deviceId } : {}),
-          });
-          const gap = inventoryGap(
-            result.stockAvant,
-            counted,
-            Number(result.coutUnitaire),
-          );
-          await tx.inventoryItem.update({
-            where: { id: item.id },
-            data: {
-              quantiteTheorique: result.stockAvant,
-              ecart: gap.ecart,
-              valeurEcart: BigInt(gap.valeurEcart),
-            },
-          });
-        }
+        await applyCounts(tx, this.ledger, boutiqueId, id, items, input);
         await tx.inventory.update({
           where: { id },
           data: {
@@ -277,6 +251,51 @@ export class PrismaInventoriesRepository implements IInventoriesRepository {
           },
         });
         return { kind: 'validated' } as const;
+      },
+      { maxWait: 10_000, timeout: VALIDATE_TIMEOUT_MS },
+    );
+  }
+
+  /** Un inventaire compté et validé sur l'appareil, sans Internet : créé déjà validé. */
+  record(boutiqueId: string, id: string, input: RecordInput): Promise<void> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`inventory:${boutiqueId}`}))`;
+        const known = await tx.inventory.findFirst({
+          where: { id, boutiqueId },
+          select: { id: true },
+        });
+        if (known !== null) return;
+        const count = await tx.inventory.count({ where: { boutiqueId } });
+        await tx.inventory.create({
+          data: {
+            id,
+            boutiqueId,
+            numero: `INV-${String(count + 1).padStart(3, '0')}`,
+            note: input.note,
+            statut: 'VALIDE',
+            creeParId: input.userId,
+            valideParId: input.userId,
+            valideLe: input.now,
+          },
+        });
+        await tx.inventoryItem.createMany({
+          data: input.lines.map((line) => ({
+            id: randomUUID(),
+            inventoryId: id,
+            productId: line.productId,
+            quantiteComptee: line.quantiteComptee,
+            compteLe: line.compteLe,
+          })),
+        });
+        const items = await tx.inventoryItem.findMany({
+          where: { inventoryId: id },
+          orderBy: { productId: 'asc' },
+        });
+        await applyCounts(tx, this.ledger, boutiqueId, id, items, {
+          ...input,
+          depuisComptage: true,
+        });
       },
       { maxWait: 10_000, timeout: VALIDATE_TIMEOUT_MS },
     );

@@ -59,6 +59,10 @@ export async function findEditableRecord(
         },
       };
     }
+    case 'expense':
+      return findExpense(prisma, boutiqueId, id);
+    case 'boutique':
+      return findBoutique(prisma, boutiqueId);
     case 'category': {
       const row = await prisma.category.findFirst({ where });
       if (row === null) return null;
@@ -68,4 +72,41 @@ export async function findEditableRecord(
       };
     }
   }
+}
+
+async function findExpense(
+  prisma: PrismaService,
+  boutiqueId: string,
+  id: string,
+): Promise<EditableRecord | null> {
+  const row = await prisma.expense.findFirst({ where: { id, boutiqueId } });
+  if (row === null) return null;
+  return {
+    updatedAt: row.updatedAt,
+    values: {
+      categoryId: row.categoryId,
+      montant: Number(row.montant),
+      moyen: row.moyen,
+      date: row.date.toISOString().slice(0, 10),
+      description: row.description,
+      annulee: row.annuleeLe !== null,
+    },
+  };
+}
+
+async function findBoutique(
+  prisma: PrismaService,
+  boutiqueId: string,
+): Promise<EditableRecord | null> {
+  const row = await prisma.boutique.findUnique({ where: { id: boutiqueId } });
+  if (row === null) return null;
+  return {
+    updatedAt: row.updatedAt,
+    values: {
+      nom: row.nom,
+      adresse: row.adresse,
+      telephone: row.telephone,
+      plafondRemisePct: row.plafondRemisePct,
+    },
+  };
 }

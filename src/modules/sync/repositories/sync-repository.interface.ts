@@ -29,7 +29,8 @@ export interface SyncUser {
 }
 
 /** Les fiches qu'un appareil peut modifier sans Internet. */
-export type EditableKind = 'product' | 'customer' | 'supplier' | 'category';
+export type EditableKind =
+  'product' | 'customer' | 'supplier' | 'category' | 'expense' | 'boutique';
 
 export interface EditableRecord {
   /** Les champs, sous les noms qu'ils ont dans les routes de modification. */

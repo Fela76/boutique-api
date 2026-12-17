@@ -30,6 +30,11 @@ import {
   type CatalogOperationType,
   SyncCatalogHandlers,
 } from './sync-catalog-handlers';
+import {
+  type AdminOperationType,
+  isAdminOperation,
+  SyncAdminHandlers,
+} from './sync-admin-handlers';
 import { doneAt, parse } from './sync-parse';
 import {
   SYNC_REPOSITORY,
@@ -53,6 +58,16 @@ export const OPERATION_PERMISSIONS: Readonly<
   'category.create': 'categories.write',
   'category.update': 'categories.write',
   'unit.create': 'units.write',
+  'expense.update': 'expenses.manage',
+  'expense.cancel': 'expenses.manage',
+  'stock.reverse': 'stock.reverse',
+  'inventory.record': 'inventories.manage',
+  'inventory.count': 'inventories.manage',
+  'inventory.uncount': 'inventories.manage',
+  'inventory.validate': 'inventories.manage',
+  'inventory.abandon': 'inventories.manage',
+  'anomaly.resolve': 'anomalies.manage',
+  'boutique.update': 'boutique.write',
   'stock.correction': 'stock.adjust',
   'stock.exit': 'stock.adjust',
   'expense.create': 'expenses.manage',
@@ -80,6 +95,7 @@ export class SyncHandlers {
     private readonly payments: PaymentsService,
     private readonly expenses: ExpensesService,
     private readonly catalog: SyncCatalogHandlers,
+    private readonly admin: SyncAdminHandlers,
   ) {}
 
   /** Les identifiants à regarder pour savoir si l'opération a laissé une anomalie. */
@@ -118,6 +134,13 @@ export class SyncHandlers {
         );
         return;
       default:
+        if (isAdminOperation(op.type)) {
+          return this.admin.apply(
+            user,
+            op as PushOperationDto & { type: AdminOperationType },
+            now,
+          );
+        }
         return this.catalog.apply(
           user,
           op as PushOperationDto & { type: CatalogOperationType },
