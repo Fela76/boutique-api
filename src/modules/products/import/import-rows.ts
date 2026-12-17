@@ -150,6 +150,13 @@ function checkDate(text: string): Checked<Date | null> {
     : { value: date };
 }
 
+/** Le prix minimum est facultatif : une case vide veut dire « pas de minimum » (RG-26). */
+function checkMinimum(text: string): Checked<bigint | null> {
+  return text.trim() === ''
+    ? { value: null }
+    : checkPrice(text, 'Prix minimum');
+}
+
 /** RG-15 : un code ne peut pas être attribué à deux produits actifs, ni apparaître deux fois dans le fichier. */
 function checkBarcode(
   code: string,
@@ -198,7 +205,7 @@ export function validateRows(
   for (const { line, values } of rows) {
     const nom = checkName(values.nom ?? '');
     const unit = checkUnit(values.unite ?? '', units);
-    const prixVente = checkPrice(values.prixVente ?? '', 'Prix de vente');
+    const prixMin = checkMinimum(values.prixMin ?? '');
     const prixAchat = checkOptionalPrice(values.prixAchat ?? '');
     const category = checkCategory(values.categorie ?? '', categories);
     const threshold = checkThreshold(values.seuilAlerte ?? '', unit.value);
@@ -208,7 +215,7 @@ export function validateRows(
     const problems = [
       nom,
       unit,
-      prixVente,
+      prixMin,
       prixAchat,
       category,
       threshold,
@@ -234,8 +241,8 @@ export function validateRows(
         unitId: unit.value.id,
         categoryId: category.value,
         supplierId: null,
-        prixVente: prixVente.value,
-        prixMin: null,
+        prixVente: null,
+        prixMin: prixMin.value,
         prixAchat: prixAchat.value,
         seuilAlerte: threshold.value,
         datePeremption: expiry.value,

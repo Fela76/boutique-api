@@ -28,14 +28,14 @@ function row(line: number, values: RawRow['values']): RawRow {
   return { line, values };
 }
 
-const base = { nom: 'Savon Lux', unite: 'pièce', prixVente: '2500' };
+const base = { nom: 'Savon Lux', unite: 'pièce', prixMin: '2500' };
 
 function run(...rows: RawRow[]): ValidationResult {
   return validateRows(rows, reference);
 }
 
 describe('validateRows — lignes valides', () => {
-  it('accepte le minimum : nom, unité, prix de vente', () => {
+  it('accepte le minimum : nom, unité, et le prix minimum s’il est donné', () => {
     const { valid, errors } = run(row(2, base));
 
     expect(errors).toEqual([]);
@@ -47,8 +47,8 @@ describe('validateRows — lignes valides', () => {
           unitId: 'u-piece',
           categoryId: null,
           supplierId: null,
-          prixVente: 2500n,
-          prixMin: null,
+          prixVente: null,
+          prixMin: 2500n,
           prixAchat: 0n,
           seuilAlerte: 0,
           datePeremption: null,
@@ -102,14 +102,14 @@ describe('validateRows — lignes en erreur', () => {
     run(row(7, values)).errors[0]?.message;
 
   it('signale nom trop court, unité absente, prix invalide', () => {
-    const error = run(row(5, { nom: 'x', unite: '', prixVente: 'abc' }))
+    const error = run(row(5, { nom: 'x', unite: '', prixMin: 'abc' }))
       .errors[0];
 
     expect(error?.ligne).toBe(5);
     expect(error?.produit).toBe('x');
     expect(error?.message).toContain('Le nom doit avoir');
     expect(error?.message).toContain("L'unité est obligatoire.");
-    expect(error?.message).toContain('Prix de vente');
+    expect(error?.message).toContain('Prix minimum');
   });
 
   it('nomme l’unité ou la catégorie inconnue ou désactivée', () => {
@@ -128,9 +128,7 @@ describe('validateRows — lignes en erreur', () => {
   });
 
   it('refuse un prix décimal ou négatif', () => {
-    expect(messageOf({ ...base, prixVente: '12,5' })).toContain(
-      'Prix de vente',
-    );
+    expect(messageOf({ ...base, prixMin: '12,5' })).toContain('Prix minimum');
     expect(messageOf({ ...base, prixAchat: '-3' })).toContain("Prix d'achat");
   });
 
@@ -189,14 +187,14 @@ describe('validateRows — lignes en erreur', () => {
   it('une ligne en erreur ne bloque pas les autres, et cumule ses problèmes', () => {
     const { valid, errors } = run(
       row(2, base),
-      row(3, { nom: 'Mauvaise', unite: 'planche', prixVente: 'x' }),
-      row(4, { ...base, nom: 'Riz', unite: 'kg', prixVente: '12000' }),
+      row(3, { nom: 'Mauvaise', unite: 'planche', prixMin: 'x' }),
+      row(4, { ...base, nom: 'Riz', unite: 'kg', prixMin: '12000' }),
     );
 
     expect(valid.map((v) => v.ligne)).toEqual([2, 4]);
     expect(errors).toHaveLength(1);
     expect(errors[0]?.message).toContain('Unité « planche » inconnue.');
-    expect(errors[0]?.message).toContain('Prix de vente');
+    expect(errors[0]?.message).toContain('Prix minimum');
   });
 
   it('une ligne sans nom est signalée sans nom de produit', () => {

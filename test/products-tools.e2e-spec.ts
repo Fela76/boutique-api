@@ -342,7 +342,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
   describe('import CSV et Excel (PRD-07)', () => {
     const csv = (text: string) => Buffer.from(text, 'utf8');
     const header =
-      "Nom;Unité;Prix de vente;Prix d'achat;Catégorie;Seuil d'alerte;Date de péremption;Code-barres";
+      "Nom;Unité;Prix minimum;Prix d'achat;Catégorie;Seuil d'alerte;Date de péremption;Code-barres";
 
     it('fournit un modèle CSV à télécharger', async () => {
       const res = await request(server)
@@ -417,7 +417,8 @@ describe('Code interne, étiquettes et import (e2e)', () => {
       });
       expect(milk).toMatchObject({
         unitId,
-        prixVente: 8000n,
+        prixVente: null,
+        prixMin: 8000n,
         prixAchat: 6000n,
         codeBarres: '6007770000001',
         categoryId: '00000000-0000-4000-8000-0000000000c1',
@@ -458,7 +459,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
 
     it('lit un fichier Excel (.xlsx), nombres et textes', async () => {
       const xlsx = buildXlsx([
-        ['Nom', 'Unité', 'Prix de vente', 'Code-barres'],
+        ['Nom', 'Unité', 'Prix minimum', 'Code-barres'],
         ['Thé vert', 'pièce', 1500, 6008880000001],
         ['Thé noir', 'pièce', 1600, null],
       ]);

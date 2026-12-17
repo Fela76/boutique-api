@@ -9,7 +9,6 @@ import type { AuthenticatedUser } from '../../types/auth';
 import type { LabelsQueryDto } from './dto/labels.dto';
 import { BarcodeRenderError, renderBarcode } from './labels/barcode-image';
 import { buildLabelsPdf } from './labels/labels-pdf';
-import { packagingSalePrice } from './packaging';
 import {
   PACKAGINGS_REPOSITORY,
   type IPackagingsRepository,
@@ -47,7 +46,6 @@ export class ProductLabelsService {
     }
 
     let title = product.nom;
-    let price = product.prixVente === null ? null : Number(product.prixVente);
     let code = product.codeBarres;
     if (query.packagingId !== undefined) {
       const rows = await this.packagings.list(productId, current.boutiqueId);
@@ -58,26 +56,15 @@ export class ProductLabelsService {
         throw new NotFoundException('Conditionnement introuvable.');
       }
       title = `${product.nom} — ${packaging.nom}`;
-      price =
-        packaging.prixVente !== null
-          ? Number(packaging.prixVente)
-          : price === null
-            ? null
-            : packagingSalePrice(packaging.quantiteBase, price, null);
       code = packaging.codeBarres;
     }
     if (code === null) {
       throw new UnprocessableEntityException(NO_BARCODE);
     }
-    if (price === null) {
-      throw new UnprocessableEntityException(
-        'Ce produit n’a pas de prix de vente : ajoutez-en un pour imprimer son étiquette.',
-      );
-    }
 
     try {
       const barcode = await renderBarcode(code);
-      const pdf = await buildLabelsPdf({ title, price, barcode }, query.copies);
+      const pdf = await buildLabelsPdf({ title, barcode }, query.copies);
       return { pdf, filename: `etiquettes-${slug(title)}.pdf` };
     } catch (error) {
       if (error instanceof BarcodeRenderError) {

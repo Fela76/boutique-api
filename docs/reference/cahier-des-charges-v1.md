@@ -45,7 +45,7 @@ Toutes les listes de l'application (produits, stock, mouvements, achats, fournis
 
 ### 4.1 Produits et catégories
 
-- Fiche produit : nom, unité de base, catégorie, fournisseur principal (facultatif), prix d'achat, prix de vente indicatif et prix minimum (facultatifs), seuil d'alerte, date de péremption (facultative), code-barres, statut actif ou inactif.
+- Fiche produit : nom, unité de base, catégorie, fournisseur principal (facultatif), prix d'achat, prix minimum (facultatif), seuil d'alerte, date de péremption (facultative), code-barres, statut actif ou inactif.
 - Unités proposées : pièce, kg, g, litre, ml, mètre, sac, carton, paquet, boîte, bouteille, sachet, bidon, douzaine, lot, plus des unités créées par la boutique.
 - **Conditionnements** : un produit peut avoir des conditionnements (Carton = 24 pièces, Pack = 6), chacun avec son prix de gros indicatif et son prix minimum.
 - Code-barres : scan du code fabricant (lecteur USB/Bluetooth ou caméra), ou code interne EAN-13 généré par l'application, avec étiquettes PDF à imprimer.
@@ -148,7 +148,7 @@ Le PRD (section 6) détaille ces règles sous leurs numéros RG-01 à RG-25.
 6. **Le fournisseur est toujours facultatif.** Sans fournisseur, un reste dû ne peut pas être suivi : l'application l'avertit sans bloquer.
 7. **Motifs neutres** : produit endommagé, date dépassée, produit manquant, consommation de la boutique, retour au fournisseur, erreur de saisie, comptage, autre (précision obligatoire).
 8. **Une vente n'est jamais bloquée par le stock.** Si le stock devient négatif, le produit est signalé.
-9. **Prix négocié à chaque vente.** Le prix de la fiche n'est qu'indicatif : le vendeur comme l'administrateur fixent le prix de chaque article avec le client, à la pièce ou au carton. Sous le prix minimum du produit, l'application refuse au vendeur ; l'administrateur peut passer après confirmation. Sous le coût de revient, elle alerte l'administrateur seul (« Vente à perte »), pour ne pas révéler le prix d'achat. Une remise sur le total reste possible, plafonnée pour le vendeur, et ne fait jamais passer un article sous son prix minimum. Une vente garde le prix négocié, le prix indicatif et le coût du moment.
+9. **Prix négocié à chaque vente.** Il n'y a pas de prix de vente sur la fiche, ni pour la pièce ni pour le carton : le vendeur comme l'administrateur fixent le prix de chaque article avec le client, à la pièce ou au carton. Sous le prix minimum du produit, l'application refuse au vendeur ; l'administrateur peut passer après confirmation. Sous le coût de revient, elle alerte l'administrateur seul (« Vente à perte »), pour ne pas révéler le prix d'achat. Une remise sur le total reste possible, plafonnée pour le vendeur, et ne fait jamais passer un article sous son prix minimum. Une vente garde le prix négocié et le coût du moment.
 10. **Crédit** : si le client paie moins que le total, la vente est à crédit, un client est obligatoire et le reste s'ajoute à sa dette. Un remboursement ne dépasse jamais la dette.
 11. **Montants** : entiers en GNF. Quantités décimales seulement pour les unités au poids, au volume ou à la longueur.
 12. **Codes-barres** : un code n'appartient qu'à un produit actif ; les codes internes sont des EAN-13 commençant par 20 à 29.

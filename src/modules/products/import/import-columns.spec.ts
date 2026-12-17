@@ -16,7 +16,7 @@ describe('mapHeaders', () => {
       'Nom',
       'Code-barres',
       'Unité',
-      'Prix de vente',
+      'Prix minimum',
       'Catégorie',
       "Seuil d'alerte",
       'Date de péremption',
@@ -28,7 +28,7 @@ describe('mapHeaders', () => {
       nom: 1,
       codeBarres: 2,
       unite: 3,
-      prixVente: 4,
+      prixMin: 4,
       categorie: 5,
       seuilAlerte: 6,
       datePeremption: 7,
@@ -39,7 +39,7 @@ describe('mapHeaders', () => {
     const { index, missing } = mapHeaders([
       'Désignation',
       'Unite',
-      'PV',
+      'Prix min',
       'EAN',
     ]);
 
@@ -47,16 +47,13 @@ describe('mapHeaders', () => {
     expect(index).toMatchObject({
       nom: 0,
       unite: 1,
-      prixVente: 2,
+      prixMin: 2,
       codeBarres: 3,
     });
   });
 
   it('signale les colonnes obligatoires absentes', () => {
-    expect(mapHeaders(['Nom', 'Catégorie']).missing).toEqual([
-      'unite',
-      'prixVente',
-    ]);
+    expect(mapHeaders(['Nom', 'Catégorie']).missing).toEqual(['unite']);
   });
 
   it('ignore les colonnes inconnues et garde la première colonne en double', () => {
@@ -64,11 +61,11 @@ describe('mapHeaders', () => {
       'Nom',
       'Commentaire',
       'Unité',
-      'Prix',
-      'Prix de vente',
+      'Prix minimum',
+      'Prix min',
     ]);
 
-    expect(index.prixVente).toBe(3);
-    expect(Object.keys(index)).toEqual(['nom', 'unite', 'prixVente']);
+    expect(index.prixMin).toBe(3);
+    expect(Object.keys(index)).toEqual(['nom', 'unite', 'prixMin']);
   });
 });
