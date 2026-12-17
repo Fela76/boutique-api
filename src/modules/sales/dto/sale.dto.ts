@@ -47,13 +47,23 @@ export class SaleLineInputDto {
 
   @ApiProperty({
     example: 2,
-    description:
-      'Quantité dans l’unité choisie (2 cartons, ou 1,5 kg). Le prix n’est jamais envoyé : il vient du produit (RG-04).',
+    description: 'Quantité dans l’unité choisie (2 cartons, ou 1,5 kg).',
   })
   @IsNumber({ maxDecimalPlaces: 3 })
   @Min(0.001)
   @Max(MAX_QUANTITY)
   quantiteSaisie!: number;
+
+  @ApiPropertyOptional({
+    example: 330000,
+    description:
+      'Prix négocié d’une unité saisie (pièce ou carton), GNF. Absent : le prix indicatif. Un vendeur ne descend pas sous le prix minimum (RG-26).',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000_000_000)
+  prixUnitaire?: number;
 }
 
 export class SalePaymentInputDto {
@@ -193,6 +203,14 @@ export class SaleLineDto {
     description: 'Prix d’une unité choisie, figé à la vente (RG-05).',
   })
   prixUnitaire!: number;
+
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description:
+      'Prix proposé par la fiche au moment de la vente ; `null` : aucun.',
+  })
+  prixIndicatif!: number | null;
 
   @ApiProperty({ example: 116000 })
   totalLigne!: number;

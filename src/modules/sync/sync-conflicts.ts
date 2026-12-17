@@ -66,6 +66,7 @@ const LABELS: Readonly<Record<string, string>> = {
   categoryId: 'la catégorie',
   supplierId: 'le fournisseur',
   prixVente: 'le prix de vente',
+  prixMin: 'le prix minimum',
   prixAchat: 'le prix d’achat',
   seuilAlerte: 'le seuil d’alerte',
   datePeremption: 'la date de péremption',

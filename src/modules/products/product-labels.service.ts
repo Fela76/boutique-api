@@ -47,7 +47,7 @@ export class ProductLabelsService {
     }
 
     let title = product.nom;
-    let price = Number(product.prixVente);
+    let price = product.prixVente === null ? null : Number(product.prixVente);
     let code = product.codeBarres;
     if (query.packagingId !== undefined) {
       const rows = await this.packagings.list(productId, current.boutiqueId);
@@ -58,15 +58,21 @@ export class ProductLabelsService {
         throw new NotFoundException('Conditionnement introuvable.');
       }
       title = `${product.nom} — ${packaging.nom}`;
-      price = packagingSalePrice(
-        packaging.quantiteBase,
-        Number(product.prixVente),
-        packaging.prixVente === null ? null : Number(packaging.prixVente),
-      );
+      price =
+        packaging.prixVente !== null
+          ? Number(packaging.prixVente)
+          : price === null
+            ? null
+            : packagingSalePrice(packaging.quantiteBase, price, null);
       code = packaging.codeBarres;
     }
     if (code === null) {
       throw new UnprocessableEntityException(NO_BARCODE);
+    }
+    if (price === null) {
+      throw new UnprocessableEntityException(
+        'Ce produit n’a pas de prix de vente : ajoutez-en un pour imprimer son étiquette.',
+      );
     }
 
     try {

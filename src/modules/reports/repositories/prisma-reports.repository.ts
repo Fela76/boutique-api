@@ -202,6 +202,46 @@ export class PrismaReportsRepository implements IReportsRepository {
     }));
   }
 
+  async practicedPrices(boutiqueId: string, range: Range, limit: number) {
+    const rows = await this.prisma.$queryRaw<
+      {
+        id: string;
+        nom: string;
+        libelle: string;
+        vendeur_id: string;
+        vendeur: string;
+        quantite: string;
+        prix_moyen: string;
+        ecart_moyen: string | null;
+      }[]
+    >(Prisma.sql`
+      SELECT si."product_id" AS id, MAX(si."nom_produit") AS nom,
+             si."libelle_conditionnement" AS libelle,
+             s."user_id" AS vendeur_id, MAX(u."nom") AS vendeur,
+             SUM(si."quantite_saisie")::text AS quantite,
+             ROUND(SUM(si."prix_unitaire_saisi" * si."quantite_saisie") / SUM(si."quantite_saisie"))::text AS prix_moyen,
+             ROUND(SUM((si."prix_unitaire_saisi" - si."prix_indicatif") * si."quantite_saisie")
+               / NULLIF(SUM(si."quantite_saisie") FILTER (WHERE si."prix_indicatif" IS NOT NULL), 0))::text AS ecart_moyen
+      FROM "sale_items" si
+      JOIN "sales" s ON s."id" = si."sale_id"
+      JOIN "users" u ON u."id" = s."user_id"
+      WHERE s."boutique_id" = ${boutiqueId}::uuid AND s."statut" = 'VALIDEE'
+        AND s."occurred_at" BETWEEN ${range.from} AND ${range.to}
+      GROUP BY si."product_id", si."libelle_conditionnement", s."user_id"
+      ORDER BY SUM(si."total_ligne") DESC, MAX(si."nom_produit") ASC
+      LIMIT ${limit}`);
+    return rows.map((r) => ({
+      productId: r.id,
+      nom: r.nom,
+      libelle: r.libelle,
+      vendeurId: r.vendeur_id,
+      vendeur: r.vendeur,
+      quantite: num(r.quantite),
+      prixMoyen: num(r.prix_moyen),
+      ecartMoyen: r.ecart_moyen === null ? null : num(r.ecart_moyen),
+    }));
+  }
+
   async losses(boutiqueId: string, range: Range): Promise<LossRow[]> {
     // Un mouvement déjà annulé par un mouvement inverse ne compte pas.
     const rows = await this.prisma.$queryRaw<

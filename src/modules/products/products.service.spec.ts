@@ -41,7 +41,7 @@ const vendeur: AuthenticatedUser = { ...admin, userId: 'u-2', role: 'VENDEUR' };
 
 interface PriceLine {
   productId: string;
-  prixVente: bigint;
+  prixVente: bigint | null;
   prixAchat: bigint;
   userId: string;
 }
@@ -66,6 +66,7 @@ class InMemoryProductsRepository implements IProductsRepository {
       category: null,
       supplierId: null,
       prixVente: 1000n,
+      prixMin: null,
       prixAchat: 700n,
       coutRevient: 650n,
       seuilAlerte: 0,
@@ -153,6 +154,7 @@ class InMemoryProductsRepository implements IProductsRepository {
         categoryId: row.category?.id ?? null,
         supplierId: row.supplierId,
         prixVente: row.prixVente,
+        prixMin: row.prixMin,
         prixAchat: row.prixAchat,
         coutRevient: row.coutRevient,
         seuilAlerte: row.seuilAlerte,
@@ -394,13 +396,19 @@ describe('ProductsService', () => {
       const row = repository.add({
         nom: 'Riz',
         prixVente: 1000n,
+        prixMin: null,
         prixAchat: 700n,
       });
 
       await service.update(admin, row.id, { prixVente: 1200 });
 
       expect(repository.history).toEqual([
-        { productId: row.id, prixVente: 1200n, prixAchat: 700n, userId: 'u-1' },
+        {
+          productId: row.id,
+          prixVente: 1200n,
+          prixAchat: 700n,
+          userId: 'u-1',
+        },
       ]);
     });
 
@@ -553,6 +561,7 @@ describe('ProductsService', () => {
           nom: 'Sac',
           quantiteBase: 25,
           prixVente: 250000n,
+          prixMin: null,
           codeBarres: '601',
         },
       ];
@@ -573,6 +582,7 @@ describe('ProductsService', () => {
               nom: 'Sac',
               quantiteBase: 25,
               prixVente: 250000,
+              prixMin: null,
               codeBarres: '601',
             },
           ],
@@ -600,6 +610,7 @@ describe('ProductsService', () => {
           nom: 'Pack',
           quantiteBase: 6,
           prixVente: null,
+          prixMin: null,
           codeBarres: null,
         },
       ];
@@ -608,6 +619,7 @@ describe('ProductsService', () => {
 
       expect(item?.conditionnements[0]).toMatchObject({
         prixVente: null,
+        prixMin: null,
         codeBarres: null,
       });
     });

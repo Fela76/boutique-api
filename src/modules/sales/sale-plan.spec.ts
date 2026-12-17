@@ -1,22 +1,6 @@
-import { baseQuantity, lineLabel, SalePlanError, unitPrice } from './sale-plan';
+import { baseQuantity, lineLabel, SalePlanError } from './sale-plan';
 
-const savon = { prixVente: 2_500n };
 const carton = { nom: 'Carton', quantiteBase: 24, prixVente: 58_000n };
-const cartonSansPrix = { nom: 'Carton', quantiteBase: 24, prixVente: null };
-
-describe('unitPrice — le prix vient du produit, jamais du vendeur (RG-04)', () => {
-  it('l’unité de base : le prix du produit', () => {
-    expect(unitPrice(savon, null)).toBe(2_500);
-  });
-
-  it('un conditionnement avec son prix de gros : ce prix', () => {
-    expect(unitPrice(savon, carton)).toBe(58_000);
-  });
-
-  it('un conditionnement sans prix : le contenu × le prix de l’unité (RG-21)', () => {
-    expect(unitPrice(savon, cartonSansPrix)).toBe(60_000);
-  });
-});
 
 describe('lineLabel', () => {
   it('« pièce » ou « Carton de 24 »', () => {

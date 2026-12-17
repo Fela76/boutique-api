@@ -235,6 +235,7 @@ export function validateRows(
         categoryId: category.value,
         supplierId: null,
         prixVente: prixVente.value,
+        prixMin: null,
         prixAchat: prixAchat.value,
         seuilAlerte: threshold.value,
         datePeremption: expiry.value,

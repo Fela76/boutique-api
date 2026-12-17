@@ -353,13 +353,200 @@ describe('Ventes — service de vente (e2e)', () => {
 
       expect((res.body as Envelope<Sale>).data.numero).toBe('W-000002');
     });
+  });
 
-    it('le prix n’est jamais accepté du vendeur : un champ prix est refusé', async () => {
+  describe('prix négocié (RG-26)', () => {
+    const RIZ_SAC = '00000000-0000-4000-8000-00000000d0a1';
+    const SANS_PRIX = '00000000-0000-4000-8000-00000000d0a2';
+    const sac = (prixUnitaire: number) => [piece(RIZ_SAC, 1, { prixUnitaire })];
+
+    beforeAll(async () => {
+      for (const data of [
+        {
+          id: RIZ_SAC,
+          nom: 'Riz 50 kg',
+          prixVente: 350_000n,
+          prixMin: 320_000n,
+        },
+        { id: SANS_PRIX, nom: 'Marmite', prixVente: null, prixMin: null },
+      ]) {
+        await prisma.product.create({ data: { ...data, boutiqueId, unitId } });
+      }
+      await prisma.boutique.update({
+        where: { id: boutiqueId },
+        data: { plafondRemisePct: 20 },
+      });
+    });
+
+    afterAll(async () => {
+      await prisma.boutique.update({
+        where: { id: boutiqueId },
+        data: { plafondRemisePct: 0 },
+      });
+    });
+
+    it('le vendeur vend à 330 000 : la vente garde 330 000 et le prix affiché de 350 000', async () => {
+      const res = await sell({
+        lignes: sac(330_000),
+        paiements: cash(330_000),
+      }).expect(201);
+      expect((res.body as Envelope<Sale>).data.lignes[0]).toMatchObject({
+        prixUnitaire: 330_000,
+        prixIndicatif: 350_000,
+        totalLigne: 330_000,
+      });
+    });
+
+    it('le vendeur peut vendre pile au minimum', async () => {
+      await sell({ lignes: sac(320_000), paiements: cash(320_000) }).expect(
+        201,
+      );
+    });
+
+    it('le vendeur est refusé à 310 000, et rien ne sort du stock', async () => {
+      const before = await stockOf(RIZ_SAC);
+      const res = await sell({
+        lignes: sac(310_000),
+        paiements: cash(310_000),
+      }).expect(403);
+      expect(code(res)).toBe('PRICE_BELOW_MIN');
+      expect(await stockOf(RIZ_SAC)).toBe(before);
+    });
+
+    it('l’admin vend à 310 000', async () => {
+      await sell(
+        { lignes: sac(310_000), paiements: cash(310_000) },
+        admin,
+      ).expect(201);
+    });
+
+    it('la remise du vendeur ne contourne pas le minimum', async () => {
+      const res = await sell({
+        lignes: sac(320_000),
+        remise: 32_000,
+        paiements: cash(288_000),
+      }).expect(403);
+      expect(code(res)).toBe('DISCOUNT_BELOW_MIN');
+    });
+
+    it('la remise du vendeur passe tant qu’elle reste au-dessus du minimum', async () => {
       await sell({
-        lignes: [{ productId: SAVON, quantiteSaisie: 1, prixUnitaire: 1 }],
-        paiements: cash(1),
-      }).expect(400);
-      expect(await stockOf(SAVON)).toBe(31);
+        lignes: sac(350_000),
+        remise: 30_000,
+        paiements: cash(320_000),
+      }).expect(201);
+      await sell({
+        lignes: sac(350_000),
+        remise: 30_001,
+        paiements: cash(319_999),
+      }).expect(403);
+    });
+
+    it('ajouter un article sans minimum ne permet pas de brader le riz', async () => {
+      const res = await sell({
+        lignes: [
+          ...sac(320_000),
+          piece(SANS_PRIX, 1, { prixUnitaire: 320_000 }),
+        ],
+        remise: 32_000,
+        paiements: cash(608_000),
+      }).expect(403);
+      expect(code(res)).toBe('DISCOUNT_BELOW_MIN');
+    });
+
+    it('un produit sans prix se vend au prix saisi, et pas sans prix', async () => {
+      const refused = await sell({
+        lignes: [piece(SANS_PRIX, 1)],
+        paiements: cash(75_000),
+      }).expect(422);
+      expect(code(refused)).toBe('PRICE_REQUIRED');
+      const res = await sell({
+        lignes: [piece(SANS_PRIX, 1, { prixUnitaire: 75_000 })],
+        paiements: cash(75_000),
+      }).expect(201);
+      expect((res.body as Envelope<Sale>).data.lignes[0]).toMatchObject({
+        prixUnitaire: 75_000,
+        prixIndicatif: null,
+      });
+    });
+
+    it('en carton sans minimum propre, le minimum de la pièce × le contenu s’applique', async () => {
+      const packagingId = '00000000-0000-4000-8000-00000000e0a1';
+      await prisma.productPackaging.create({
+        data: {
+          id: packagingId,
+          boutiqueId,
+          productId: RIZ_SAC,
+          nom: 'Palette',
+          quantiteBase: 10,
+        },
+      });
+      const palette = (prixUnitaire: number) => ({
+        lignes: [piece(RIZ_SAC, 1, { packagingId, prixUnitaire })],
+        paiements: cash(prixUnitaire),
+      });
+      await sell(palette(3_199_999)).expect(403);
+      await sell(palette(3_200_000)).expect(201);
+    });
+
+    it('le rapport des prix pratiqués est réservé à l’admin et calcule la moyenne', async () => {
+      const day = new Date().toISOString().slice(0, 10);
+      const path = `/api/v1/reports/prices?from=${day}&to=${day}`;
+      await request(server).get(path).set(auth(vendeur)).expect(403);
+      const res = await request(server).get(path).set(auth(admin)).expect(200);
+      const { lignes } = (
+        res.body as Envelope<{
+          lignes: {
+            productId: string;
+            libelle: string;
+            quantite: number;
+            prixMoyen: number;
+            ecartMoyen: number | null;
+          }[];
+        }>
+      ).data;
+      const marmite = lignes.find((l) => l.productId === SANS_PRIX);
+      expect(marmite).toMatchObject({ prixMoyen: 75_000, ecartMoyen: null });
+      expect(
+        lignes.find((l) => l.productId === RIZ_SAC && l.ecartMoyen === -40_000),
+      ).toMatchObject({ quantite: 1, prixMoyen: 310_000 });
+    });
+
+    it('l’admin crée un produit sans prix, puis lui met un minimum ; un minimum au-dessus du prix est refusé', async () => {
+      const api = () => request(server);
+      const created = await api()
+        .post('/api/v1/products')
+        .set(auth(admin))
+        .send({ nom: 'Bassine', unitId })
+        .expect(201);
+      const { id } = (created.body as Envelope<{ id: string }>).data;
+      expect((created.body as Envelope<object>).data).toMatchObject({
+        prixVente: null,
+        prixMin: null,
+      });
+      await api()
+        .patch(`/api/v1/products/${id}`)
+        .set(auth(admin))
+        .send({ prixVente: 50_000, prixMin: 60_000 })
+        .expect(422);
+      const updated = await api()
+        .patch(`/api/v1/products/${id}`)
+        .set(auth(admin))
+        .send({ prixVente: 50_000, prixMin: 40_000 })
+        .expect(200);
+      expect((updated.body as Envelope<object>).data).toMatchObject({
+        prixVente: 50_000,
+        prixMin: 40_000,
+      });
+      const cleared = await api()
+        .patch(`/api/v1/products/${id}`)
+        .set(auth(admin))
+        .send({ prixVente: null, prixMin: null })
+        .expect(200);
+      expect((cleared.body as Envelope<object>).data).toMatchObject({
+        prixVente: null,
+        prixMin: null,
+      });
     });
   });
 

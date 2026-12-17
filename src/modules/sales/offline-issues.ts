@@ -12,9 +12,13 @@ const gnf = (amount: number): string =>
   `${String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} GNF`;
 
 export const issues = {
-  price: (name: string, paid: number, current: number): SaleIssue => ({
+  belowMinimum: (name: string, paid: number, minimum: number): SaleIssue => ({
     type: 'PRIX_DIFFERENT',
-    message: `${name} : vendu ${gnf(paid)}, le prix est maintenant ${gnf(current)}.`,
+    message: `${name} : vendu ${gnf(paid)}, sous le prix minimum de ${gnf(minimum)}.`,
+  }),
+  discountBelowMinimum: (discount: number): SaleIssue => ({
+    type: 'PRIX_DIFFERENT',
+    message: `La remise de ${gnf(discount)} fait passer un article sous son prix minimum.`,
   }),
   productDisabled: (name: string): SaleIssue => ({
     type: 'PRODUIT_DESACTIVE',

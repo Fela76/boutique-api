@@ -14,6 +14,7 @@ function toRow(packaging: ProductPackaging): PackagingRow {
     nom: packaging.nom,
     quantiteBase: Number(packaging.quantiteBase.toString()),
     prixVente: packaging.prixVente,
+    prixMin: packaging.prixMin,
     codeBarres: packaging.codeBarres,
     actif: packaging.actif,
   };

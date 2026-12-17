@@ -30,6 +30,7 @@ function product(partial: Partial<ProductRow> = {}): ProductRow {
     category: null,
     supplierId: null,
     prixVente: 1000n,
+    prixMin: null,
     prixAchat: 0n,
     coutRevient: 0n,
     seuilAlerte: 0,
@@ -112,6 +113,7 @@ describe('ProductPackagingsService', () => {
           nom: 'Carton',
           quantiteBase: 24,
           prixVente: 58000,
+          prixMin: null,
           codeBarres: '600111',
         },
       ],
@@ -123,6 +125,7 @@ describe('ProductPackagingsService', () => {
         nom: 'Carton',
         quantiteBase: 24,
         prixVente: 58000,
+        prixMin: null,
         prixParUnite: 2417,
         codeBarres: '600111',
       },
@@ -134,7 +137,11 @@ describe('ProductPackagingsService', () => {
       conditionnements: [{ nom: 'Pack', quantiteBase: 6 }],
     });
 
-    expect(carton).toMatchObject({ prixVente: null, prixParUnite: null });
+    expect(carton).toMatchObject({
+      prixVente: null,
+      prixMin: null,
+      prixParUnite: null,
+    });
   });
 
   it('remplace la liste : ce qui disparaît est désactivé, pas supprimé, et ne se liste plus', async () => {

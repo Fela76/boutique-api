@@ -508,6 +508,8 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
 
     const setPrice = (prixVente: bigint) =>
       prisma.product.update({ where: { id: produit }, data: { prixVente } });
+    const setMinimum = (prixMin: bigint) =>
+      prisma.product.update({ where: { id: produit }, data: { prixMin } });
 
     it('rien n’a changé : appliquée, sans alerte', async () => {
       const op = vente(5_000);
@@ -517,8 +519,16 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
       expect(await flagsOf(op.entityId)).toEqual([]);
     });
 
-    it('le prix a monté : la vente garde les 5 000 payés, à vérifier', async () => {
+    it('le prix indicatif a changé, sans minimum : rien à vérifier', async () => {
       await setPrice(6_000n);
+      const op = vente(5_000);
+      const [result] = await results([op]);
+      expect(result?.statut).toBe('APPLIQUEE');
+      expect(await flagsOf(op.entityId)).toEqual([]);
+    });
+
+    it('vendu sous le prix minimum : la vente garde les 5 000 payés, à vérifier', async () => {
+      await setMinimum(5_500n);
       const op = vente(5_000);
 
       const [result] = await results([op]);
@@ -532,13 +542,13 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
       expect(await flagsOf(op.entityId)).toEqual(['PRIX_DIFFERENT']);
     });
 
-    it('le prix a baissé : la vente garde les 5 000 payés, à vérifier', async () => {
-      await setPrice(4_000n);
+    it('vendu au-dessus du minimum : rien à vérifier', async () => {
+      await setMinimum(4_000n);
       const op = vente(5_000);
 
       const [result] = await results([op]);
 
-      expect(result?.statut).toBe('A_VERIFIER');
+      expect(result?.statut).toBe('APPLIQUEE');
       expect((await saleOf(op.entityId)).total).toBe(5_000n);
     });
 
@@ -546,7 +556,7 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
       const client = await prisma.customer.create({
         data: { id: randomUUID(), boutiqueId, nom: 'Mamadou' },
       });
-      await setPrice(6_000n);
+      await setMinimum(5_500n);
       const op = vente(5_000, 5_000, { customerId: client.id });
 
       await results([op]);
@@ -554,10 +564,10 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
       expect((await saleOf(op.entityId)).resteDu).toBe(0n);
     });
 
-    it('le prix d’un carton a changé : le prix payé pour le carton est gardé', async () => {
+    it('carton vendu sous son minimum : le prix payé est gardé, à vérifier', async () => {
       await prisma.productPackaging.update({
         where: { id: carton },
-        data: { prixVente: 120_000n },
+        data: { prixMin: 110_000n },
       });
       const op = vente(100_000, 100_000, {}, { packagingId: carton });
 
@@ -623,7 +633,7 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
     });
 
     it('rejouée : même verdict, une seule vente, une seule alerte', async () => {
-      await setPrice(6_000n);
+      await setMinimum(5_500n);
       const op = vente(5_000);
       await results([op]);
 
@@ -635,7 +645,8 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
       expect(await stockOf(produit)).toBe(499);
     });
 
-    it('la route de vente normale refuse toujours un prix envoyé par le navigateur', async () => {
+    it('la route de vente normale refuse au vendeur un prix sous le minimum', async () => {
+      await setMinimum(5_500n);
       await request(server)
         .post('/api/v1/sales')
         .set(auth(vendeur))
@@ -643,7 +654,7 @@ describe('Synchronisation — POST /sync/push (e2e)', () => {
           lignes: [{ productId: produit, quantiteSaisie: 1, prixUnitaire: 1 }],
           paiements: [{ moyen: 'ESPECES', montant: 1 }],
         })
-        .expect(400);
+        .expect(403);
     });
 
     it('une correction de stock faite lundi reste datée de lundi', async () => {
