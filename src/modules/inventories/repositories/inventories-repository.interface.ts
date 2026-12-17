@@ -34,6 +34,8 @@ export interface InventoryLineRow {
   valeurEcartFige: bigint | null;
   /** Le stock et le coût d'aujourd'hui, pour l'écart d'une session en cours. */
   stockActuel: number;
+  /** Ce qui a bougé depuis l'heure du comptage (session en cours). */
+  bougeDepuis: number;
   coutRevient: bigint;
 }
 
@@ -73,8 +75,6 @@ export interface ValidateInput {
   userId: string;
   deviceId: string | null;
   now: Date;
-  /** Comptages faits sans Internet : ce qui a bougé depuis chaque comptage est gardé. */
-  depuisComptage?: boolean;
 }
 
 export interface RecordInput extends ValidateInput {

@@ -51,7 +51,7 @@ function toSummary(row: InventoryRow): InventorySummaryDto {
 
 /**
  * Une session validée garde les chiffres figés à la validation ; tant qu'elle est
- * ouverte, l'écart se calcule avec le stock et le coût d'aujourd'hui.
+ * ouverte, l'écart se calcule avec le stock à l'heure du comptage et le coût d'aujourd'hui.
  */
 export function toLine(
   row: InventoryLineRow,
@@ -62,8 +62,10 @@ export function toLine(
     row.theoriqueFige !== null &&
     row.ecartFige !== null &&
     row.valeurEcartFige !== null;
+  const theorique =
+    Math.round((row.stockActuel - row.bougeDepuis) * 1000) / 1000;
   const gap = inventoryGap(
-    row.stockActuel,
+    theorique,
     row.quantiteComptee,
     Number(row.coutRevient),
   );
@@ -74,7 +76,7 @@ export function toLine(
     categorie: row.category,
     unite: row.unit.nom,
     decimale: row.unit.decimale,
-    quantiteTheorique: frozen ? (row.theoriqueFige ?? 0) : row.stockActuel,
+    quantiteTheorique: frozen ? (row.theoriqueFige ?? 0) : theorique,
     quantiteComptee: row.quantiteComptee,
     ecart: frozen ? (row.ecartFige ?? 0) : gap.ecart,
     valeurEcart: frozen ? Number(row.valeurEcartFige ?? 0n) : gap.valeurEcart,
@@ -248,13 +250,11 @@ export class InventoriesService {
     current: AuthenticatedUser,
     id: string,
     now: Date = new Date(),
-    options: { depuisComptage?: boolean } = {},
   ): Promise<InventoryDetailDto> {
     const outcome = await this.repository.validate(current.boutiqueId, id, {
       userId: current.userId,
       deviceId: current.deviceId,
       now,
-      ...options,
     });
     if (outcome.kind === 'notFound') {
       throw new NotFoundException('Inventaire introuvable.');

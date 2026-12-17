@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { StockLedger } from '../../stock/stock-ledger';
-import { applyCounts } from './inventory-counts';
+import { applyCounts, movedSinceCounted } from './inventory-counts';
 import type { InventoryStatusValue } from '../dto/inventory.dto';
 import type {
   CreateOutcome,
@@ -103,7 +103,12 @@ export class PrismaInventoriesRepository implements IInventoriesRepository {
         },
       },
     });
+    const moved =
+      record.statut === 'EN_COURS'
+        ? await movedSinceCounted(this.prisma, boutiqueId, id)
+        : new Map<string, number>();
     const lines: InventoryLineRow[] = items.map((item) => ({
+      bougeDepuis: moved.get(item.productId) ?? 0,
       productId: item.productId,
       nom: item.product.nom,
       imageUrl: item.product.imageUrl,
@@ -292,10 +297,7 @@ export class PrismaInventoriesRepository implements IInventoriesRepository {
           where: { inventoryId: id },
           orderBy: { productId: 'asc' },
         });
-        await applyCounts(tx, this.ledger, boutiqueId, id, items, {
-          ...input,
-          depuisComptage: true,
-        });
+        await applyCounts(tx, this.ledger, boutiqueId, id, items, input);
       },
       { maxWait: 10_000, timeout: VALIDATE_TIMEOUT_MS },
     );
