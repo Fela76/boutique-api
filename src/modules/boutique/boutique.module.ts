@@ -6,6 +6,7 @@ import { PrismaBoutiqueRepository } from './repositories/prisma-boutique.reposit
 
 @Module({
   controllers: [BoutiqueController],
+  exports: [BoutiqueService],
   providers: [
     BoutiqueService,
     { provide: BOUTIQUE_REPOSITORY, useClass: PrismaBoutiqueRepository },

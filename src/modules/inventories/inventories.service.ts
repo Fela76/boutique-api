@@ -16,6 +16,7 @@ import type {
   InventoryLineDto,
   InventorySummaryDto,
   ListInventoriesQueryDto,
+  RecordInventoryDto,
   SetCountDto,
 } from './dto/inventory.dto';
 import {
@@ -206,15 +207,54 @@ export class InventoriesService {
     );
   }
 
+  /** Un inventaire fait en entier sans Internet, envoyé au moment où il est validé. */
+  async record(
+    current: AuthenticatedUser,
+    id: string,
+    dto: RecordInventoryDto,
+    now: Date,
+  ): Promise<void> {
+    for (const line of dto.lignes) {
+      const product = await this.repository.findProduct(
+        current.boutiqueId,
+        line.productId,
+      );
+      if (product === null) {
+        throw new NotFoundException('Produit introuvable.');
+      }
+      if (!product.unit.decimale && !Number.isInteger(line.quantiteComptee)) {
+        throw new UnprocessableEntityException(
+          `L'unité « ${product.unit.nom} » se compte en entiers : ${line.quantiteComptee} n'est pas permis.`,
+        );
+      }
+    }
+    await this.repository.record(current.boutiqueId, id, {
+      userId: current.userId,
+      deviceId: current.deviceId,
+      now,
+      note: clean(dto.note),
+      lines: dto.lignes.map((line) => {
+        const at = new Date(line.compteLe);
+        return {
+          productId: line.productId,
+          quantiteComptee: line.quantiteComptee,
+          compteLe: at.getTime() < now.getTime() ? at : now,
+        };
+      }),
+    });
+  }
+
   async validate(
     current: AuthenticatedUser,
     id: string,
     now: Date = new Date(),
+    options: { depuisComptage?: boolean } = {},
   ): Promise<InventoryDetailDto> {
     const outcome = await this.repository.validate(current.boutiqueId, id, {
       userId: current.userId,
       deviceId: current.deviceId,
       now,
+      ...options,
     });
     if (outcome.kind === 'notFound') {
       throw new NotFoundException('Inventaire introuvable.');

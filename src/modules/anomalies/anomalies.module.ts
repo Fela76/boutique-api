@@ -14,6 +14,7 @@ import { PrismaAnomaliesRepository } from './repositories/prisma-anomalies.repos
 @Module({
   imports: [StockModule, SalesModule],
   controllers: [AnomaliesController],
+  exports: [AnomaliesService],
   providers: [
     AnomaliesService,
     { provide: ANOMALIES_REPOSITORY, useClass: PrismaAnomaliesRepository },

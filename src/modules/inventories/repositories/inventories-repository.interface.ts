@@ -73,9 +73,19 @@ export interface ValidateInput {
   userId: string;
   deviceId: string | null;
   now: Date;
+  /** Comptages faits sans Internet : ce qui a bougé depuis chaque comptage est gardé. */
+  depuisComptage?: boolean;
+}
+
+export interface RecordInput extends ValidateInput {
+  note: string | null;
+  lines: { productId: string; quantiteComptee: number; compteLe: Date }[];
 }
 
 export interface IInventoriesRepository {
+  /** Crée un inventaire déjà validé ; rejoué avec le même identifiant, ne fait rien. */
+  record(boutiqueId: string, id: string, input: RecordInput): Promise<void>;
+
   list(
     boutiqueId: string,
     filters: InventoryFilters,

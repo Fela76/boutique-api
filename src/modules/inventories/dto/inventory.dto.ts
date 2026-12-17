@@ -1,12 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsDateString,
   IsIn,
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { StockCategoryDto } from '../../stock/dto/stock.dto';
@@ -57,6 +65,36 @@ export class SetCountDto {
   @Min(0)
   @Max(MAX_QUANTITY)
   quantiteComptee!: number;
+}
+
+export class RecordedCountDto {
+  @IsUUID()
+  productId!: string;
+
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(MAX_QUANTITY)
+  quantiteComptee!: number;
+
+  /** L'heure du comptage sur l'appareil. */
+  @IsDateString()
+  compteLe!: string;
+}
+
+/** Corps de l'opération `inventory.record` : pas de route HTTP. */
+export class RecordInventoryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  note?: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(5000)
+  @ArrayUnique((line: RecordedCountDto) => line.productId)
+  @ValidateNested({ each: true })
+  @Type(() => RecordedCountDto)
+  lignes!: RecordedCountDto[];
 }
 
 export class InventorySummaryDto {

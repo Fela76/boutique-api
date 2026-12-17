@@ -66,6 +66,7 @@ function line(partial: Partial<InventoryLineRow> = {}): InventoryLineRow {
 }
 
 class FakeRepository implements IInventoriesRepository {
+  record = () => Promise.resolve();
   filters: InventoryFilters | undefined;
   created: { userId: string; note: string | null } | undefined;
   set: { productId: string; quantity: number } | undefined;

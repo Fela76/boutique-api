@@ -15,6 +15,7 @@ import { PrismaInventoriesRepository } from './repositories/prisma-inventories.r
 @Module({
   imports: [StockModule],
   controllers: [InventoriesController],
+  exports: [InventoriesService],
   providers: [
     InventoriesService,
     { provide: INVENTORIES_REPOSITORY, useClass: PrismaInventoriesRepository },
