@@ -557,6 +557,46 @@ describe('Inventaires (e2e)', () => {
     });
   });
 
+  describe('une vente faite avant le comptage, reçue après la validation', () => {
+    const sell = (quantite: number, occurredAt: Date) =>
+      prisma.$transaction((tx) =>
+        ledger.record(tx, {
+          boutiqueId,
+          productId: SUCRE,
+          type: 'VENTE',
+          quantite: -quantite,
+          userId: adminUserId,
+          occurredAt,
+        }),
+      );
+
+    it('était déjà dans le comptage : le stock ne baisse pas deux fois, et ce n’est pas une perte', async () => {
+      await move(SUCRE, 40 - (await stockOf(SUCRE)));
+      const beforeCount = new Date();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const id = ((await post('').expect(201)).body as Envelope<Inventory>).data
+        .id;
+      // 5 vendus sur un autre téléphone, sans Internet : il en reste 35 en rayon.
+      await count(id, SUCRE, 35).expect(200);
+      await post(`/${id}/validate`).expect(200);
+      expect(await stockOf(SUCRE)).toBe(35);
+
+      await sell(5, beforeCount);
+
+      expect(await stockOf(SUCRE)).toBe(35);
+      expect((await detail(id)).lignes[0]).toMatchObject({
+        quantiteTheorique: 35,
+        quantiteComptee: 35,
+        ecart: 0,
+        valeurEcart: 0,
+      });
+
+      await sell(2, new Date());
+
+      expect(await stockOf(SUCRE)).toBe(33);
+    });
+  });
+
   describe('abandon', () => {
     it('ne touche pas au stock et ne crée aucun mouvement', async () => {
       const id = ((await post('').expect(201)).body as Envelope<Inventory>).data

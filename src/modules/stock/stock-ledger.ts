@@ -122,7 +122,64 @@ export class StockLedger {
     assertQuantity(input.quantite);
     const coutRevient = await this.findCost(tx, input);
     const avant = await this.lockStock(tx, input.boutiqueId, input.productId);
-    return this.write(tx, input, coutRevient, avant, toMilli(input.quantite));
+    const delta = toMilli(input.quantite);
+    const movement = await this.write(tx, input, coutRevient, avant, delta);
+    await this.alreadyCounted(tx, input, coutRevient, avant + delta);
+    return movement;
+  }
+
+  /**
+   * Un mouvement fait sans Internet peut arriver après la validation d'un inventaire compté
+   * plus tard que lui : la quantité comptée le contient déjà. Un mouvement « Inventaire »
+   * opposé l'annule dans le stock, et l'écart de la ligne est corrigé d'autant (5 savons
+   * vendus avant le comptage ne sont pas une perte).
+   */
+  private async alreadyCounted(
+    tx: StockTx,
+    input: MovementInput,
+    coutRevient: bigint,
+    avant: number,
+  ): Promise<void> {
+    if (input.type === 'INVENTAIRE') return;
+    const item = await tx.inventoryItem.findFirst({
+      where: {
+        productId: input.productId,
+        compteLe: { gt: input.occurredAt },
+        inventory: { boutiqueId: input.boutiqueId, statut: 'VALIDE' },
+      },
+      orderBy: { compteLe: 'asc' },
+    });
+    if (item === null || item.ecart === null) return;
+    const delta = -toMilli(input.quantite);
+    await this.write(
+      tx,
+      {
+        boutiqueId: input.boutiqueId,
+        productId: input.productId,
+        type: 'INVENTAIRE',
+        motif: 'COMPTAGE',
+        quantite: fromMilli(delta),
+        refType: 'inventory',
+        refId: item.inventoryId,
+        userId: input.userId,
+        occurredAt: input.occurredAt,
+        ...(input.deviceId !== undefined ? { deviceId: input.deviceId } : {}),
+      },
+      coutRevient,
+      avant,
+      delta,
+    );
+    const ecart = toMilli(Number(item.ecart.toString())) + delta;
+    const theorique =
+      toMilli(Number(item.quantiteTheorique?.toString() ?? 0)) - delta;
+    await tx.inventoryItem.update({
+      where: { id: item.id },
+      data: {
+        ecart: fromMilli(ecart),
+        quantiteTheorique: fromMilli(theorique),
+        valeurEcart: BigInt(Math.round(fromMilli(ecart) * Number(coutRevient))),
+      },
+    });
   }
 
   /**

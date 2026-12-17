@@ -236,6 +236,35 @@ describe('SyncService.push', () => {
     expect(repository.finished).toEqual([]);
   });
 
+  it('une panne sur une opération retient les suivantes : un paiement ne passe pas avant son achat', async () => {
+    const repository = new FakeRepository();
+    const apply = jest
+      .fn()
+      .mockRejectedValueOnce(new InternalServerErrorException('base coupée'))
+      .mockResolvedValue(undefined);
+    const { service } = build(repository, apply);
+
+    const { resultats } = await service.push(
+      admin,
+      {
+        operations: [
+          op({ opId: 'achat', type: 'purchase.create' }),
+          op({ opId: 'paiement', type: 'purchase.payment' }),
+          op({ opId: 'reception', type: 'purchase.receive' }),
+        ],
+      },
+      now,
+    );
+
+    expect(resultats.map((r) => [r.opId, r.statut])).toEqual([
+      ['achat', 'EN_ATTENTE'],
+      ['paiement', 'EN_ATTENTE'],
+      ['reception', 'EN_ATTENTE'],
+    ]);
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(repository.finished).toEqual([]);
+  });
+
   it('un vendeur ne peut pas envoyer les opérations d’un autre, ni annuler (SYN-10)', async () => {
     const { service, apply } = build(new FakeRepository());
 
