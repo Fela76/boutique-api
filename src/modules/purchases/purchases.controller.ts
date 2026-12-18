@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -25,6 +26,7 @@ import {
   ListPurchasesQueryDto,
   PurchaseDetailDto,
   PurchaseSummaryDto,
+  UpdatePurchaseDto,
 } from './dto/purchase.dto';
 import { PurchasesService } from './purchases.service';
 
@@ -69,6 +71,22 @@ export class PurchasesController {
     @Body() dto: CreatePurchaseDto,
   ): Promise<PurchaseDetailDto> {
     return this.purchases.create(user, dto);
+  }
+
+  @Put(':id')
+  @RequirePermission('purchases.manage')
+  @ApiOkResponse({
+    type: PurchaseDetailDto,
+    description:
+      'Remplace les lignes, le fournisseur, la date et les notes d’un achat pas encore reçu. PURCHASE_NOT_EDITABLE (409) si une réception existe ou si le nouveau total est sous ce qui est payé.',
+  })
+  @ApiNotFoundResponse({ description: 'Achat introuvable.' })
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdatePurchaseDto,
+  ): Promise<PurchaseDetailDto> {
+    return this.purchases.update(user, id, dto);
   }
 
   @Get(':id')

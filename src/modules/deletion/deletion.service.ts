@@ -21,6 +21,7 @@ const NOT_FOUND: Record<DeletableKind, string> = {
   product: 'Produit introuvable.',
   expense: 'Dépense introuvable.',
   expenseCategory: 'Catégorie de dépenses introuvable.',
+  purchase: 'Achat introuvable.',
   user: 'Utilisateur introuvable.',
 };
 

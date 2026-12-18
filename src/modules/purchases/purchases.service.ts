@@ -13,6 +13,7 @@ import type { AuthenticatedUser } from '../../types/auth';
 import type {
   CreatePurchaseDto,
   ListPurchasesQueryDto,
+  UpdatePurchaseDto,
   PurchaseDetailDto,
   PurchaseLineInputDto,
   PurchaseSummaryDto,
@@ -168,6 +169,55 @@ export class PurchasesService {
       now,
     });
     return this.get(current, id);
+  }
+
+  /** Corrige un achat tant que rien n'est reçu : lignes, fournisseur, date, notes (ACH-06). */
+  async update(
+    current: AuthenticatedUser,
+    id: string,
+    dto: UpdatePurchaseDto,
+  ): Promise<PurchaseDetailDto> {
+    const known = await this.repository.findById(id, current.boutiqueId);
+    if (known === null) {
+      throw new NotFoundException('Achat introuvable.');
+    }
+    if (known.receptions.length > 0) {
+      throw this.notEditable(
+        'Cet achat est déjà (en partie) reçu : il ne se modifie plus. Annulez la réception ou faites une correction de stock.',
+      );
+    }
+    const supplierId = await this.checkSupplier(current, dto.supplierId);
+    const lignes = await this.planLines(current, dto.lignes);
+    const total = lignes.reduce((sum, line) => sum + line.coutTotal, 0n);
+    const paid = known.paiements.reduce(
+      (sum, payment) => sum + payment.montant,
+      0n,
+    );
+    if (total < paid) {
+      throw this.notEditable(
+        `Le nouveau total (${String(total)} GNF) est sous ce qui est déjà payé (${String(paid)} GNF).`,
+      );
+    }
+    await this.repository.replace(current.boutiqueId, id, {
+      date: dto.date ?? null,
+      supplierId,
+      fournisseurLibre:
+        supplierId === null ? dto.fournisseurLibre?.trim() || null : null,
+      notes: dto.notes?.trim() || null,
+      totalMarchandise: total,
+      lignes,
+      userId: current.userId,
+      deviceId: current.deviceId,
+    });
+    return this.get(current, id);
+  }
+
+  private notEditable(message: string): AppException {
+    return new AppException({
+      code: ErrorCode.PURCHASE_NOT_EDITABLE,
+      status: HttpStatus.CONFLICT,
+      message,
+    });
   }
 
   private async checkSupplier(

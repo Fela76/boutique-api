@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { replacePurchase } from './purchase-replace';
 import type {
   IPurchasesRepository,
   NewPurchase,
@@ -9,6 +10,7 @@ import type {
   PurchasableProduct,
   PurchaseDetailRow,
   PurchaseFilters,
+  PurchaseReplacement,
   PurchaseRow,
   ReceptionStatusValue,
 } from './purchases-repository.interface';
@@ -263,6 +265,14 @@ export class PrismaPurchasesRepository implements IPurchasesRepository {
       },
       { maxWait: 10_000, timeout: RECEIVE_TIMEOUT_MS },
     );
+  }
+
+  replace(
+    boutiqueId: string,
+    id: string,
+    input: PurchaseReplacement,
+  ): Promise<void> {
+    return replacePurchase(this.prisma, boutiqueId, id, input);
   }
 
   /** La marchandise est déjà là : tout est reçu, à la date de l'achat. */
