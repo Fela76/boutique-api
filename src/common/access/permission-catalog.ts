@@ -41,6 +41,7 @@ export const PERMISSIONS = {
   'reports.read-own': 'Voir son résumé du jour',
   'sync.push': 'Envoyer des opérations hors ligne',
   'anomalies.manage': 'Traiter les anomalies de synchronisation',
+  'records.delete': 'Supprimer une fiche sans historique',
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;

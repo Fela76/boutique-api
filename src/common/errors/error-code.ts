@@ -59,6 +59,10 @@ export const ErrorCode = {
   ANOMALY_ALREADY_RESOLVED: 'ANOMALY_ALREADY_RESOLVED',
   /** Dépense annulée : elle ne se modifie ni ne s'annule plus. */
   EXPENSE_CANCELLED: 'EXPENSE_CANCELLED',
+
+  // ── Suppressions ──
+  /** `details.blockers` : ce qui empêche la suppression (ventes, achats, stock…). */
+  CANNOT_DELETE_HAS_HISTORY: 'CANNOT_DELETE_HAS_HISTORY',
 } as const;
 
 export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];

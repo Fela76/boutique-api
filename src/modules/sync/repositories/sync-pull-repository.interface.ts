@@ -53,6 +53,12 @@ export interface StockChange {
   quantite: number;
 }
 
+/** Une fiche supprimée par l'admin : l'appareil l'efface de sa copie. */
+export interface DeletedChange {
+  entity: 'product' | 'category' | 'customer';
+  id: string;
+}
+
 export type PullTable =
   'products' | 'packagings' | 'categories' | 'units' | 'customers' | 'stock';
 
@@ -87,6 +93,11 @@ export interface ISyncPullRepository {
     since: bigint,
     limit: number,
   ): Promise<Changed<StockChange>[]>;
+  deleted(
+    b: string,
+    since: bigint,
+    limit: number,
+  ): Promise<Changed<DeletedChange>[]>;
 
   boutique(b: string): Promise<{
     nom: string;

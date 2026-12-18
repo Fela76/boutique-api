@@ -125,6 +125,7 @@ model Boutique {
   inventories       Inventory[]
   expenseCategories ExpenseCategory[]
   expenses          Expense[]
+  deletedRecords    DeletedRecord[]
 
   @@map("boutiques")
 }
@@ -724,6 +725,24 @@ model Expense {
 }
 
 // ─── Synchronisation et contrôle ─────────────────────────────────────────────
+
+/// Pierre tombale : une fiche (produit, catégorie, client) supprimée par l'admin. Le pull
+/// la renvoie aux appareils pour qu'ils l'effacent de leur copie locale.
+model DeletedRecord {
+  id         String   @id @default(uuid()) @db.Uuid
+  boutiqueId String   @map("boutique_id") @db.Uuid
+  /// `product`, `category` ou `customer`.
+  entity     String
+  entityId   String   @map("entity_id") @db.Uuid
+  deletedAt  DateTime @default(now()) @map("deleted_at")
+  /// Position dans le journal des changements (`GET /sync/pull`).
+  changeSeq  BigInt   @default(dbgenerated("nextval('change_seq'::regclass)")) @map("change_seq")
+
+  boutique Boutique @relation(fields: [boutiqueId], references: [id])
+
+  @@index([boutiqueId, changeSeq])
+  @@map("deleted_records")
+}
 
 /// Journal des opérations reçues. `opId` unique = idempotence (SYN-02).
 model SyncOperation {
