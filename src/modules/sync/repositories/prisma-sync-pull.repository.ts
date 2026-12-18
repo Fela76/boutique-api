@@ -4,6 +4,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   Changed,
   CustomerChange,
+  DeletedChange,
   ISyncPullRepository,
   NamedChange,
   PackagingChange,
@@ -191,6 +192,26 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
       seq: big(r.seq),
       row: { productId: r.product_id, quantite: num(r.quantite) },
     }));
+  }
+
+  async deleted(
+    b: string,
+    since: bigint,
+    limit: number,
+  ): Promise<Changed<DeletedChange>[]> {
+    const rows = await this.prisma.deletedRecord.findMany({
+      where: { boutiqueId: b, changeSeq: { gt: since } },
+      orderBy: { changeSeq: 'asc' },
+      take: limit,
+      select: { entity: true, entityId: true, changeSeq: true },
+    });
+    return rows.flatMap((r) =>
+      r.entity === 'product' ||
+      r.entity === 'category' ||
+      r.entity === 'customer'
+        ? [{ seq: r.changeSeq, row: { entity: r.entity, id: r.entityId } }]
+        : [],
+    );
   }
 
   boutique(b: string) {

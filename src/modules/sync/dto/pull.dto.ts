@@ -156,6 +156,14 @@ export class PullStockDto {
   quantite!: number;
 }
 
+export class PullDeletedDto {
+  @ApiProperty({ enum: ['product', 'category', 'customer'] })
+  entity!: 'product' | 'category' | 'customer';
+
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+}
+
 export class PullDto {
   @ApiProperty({
     example: '1042',
@@ -193,4 +201,12 @@ export class PullDto {
 
   @ApiProperty({ type: PullStockDto, isArray: true })
   stocks!: PullStockDto[];
+
+  @ApiProperty({
+    type: PullDeletedDto,
+    isArray: true,
+    description:
+      'Fiches supprimées par l’admin : à effacer de la copie de l’appareil.',
+  })
+  supprimes!: PullDeletedDto[];
 }

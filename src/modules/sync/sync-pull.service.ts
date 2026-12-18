@@ -51,6 +51,7 @@ export class SyncPullService {
       units,
       customers,
       stock,
+      deleted,
     ] = await Promise.all([
       this.repository.boutique(b),
       this.repository.products(b, since, limit),
@@ -59,6 +60,7 @@ export class SyncPullService {
       this.repository.units(b, since, limit),
       this.repository.customers(b, since, limit),
       this.repository.stock(b, since, limit),
+      this.repository.deleted(b, since, limit),
     ]);
     if (boutique === null) {
       throw new NotFoundException('Boutique introuvable.');
@@ -70,6 +72,7 @@ export class SyncPullService {
       units,
       customers,
       stock,
+      deleted,
     ].map((rows) => slice<unknown>(rows, limit));
 
     // Une table pleine arrête le curseur à sa dernière ligne ; sinon il avance jusqu'au plus récent.
@@ -119,6 +122,7 @@ export class SyncPullService {
       unites: upTo(units),
       clients: upTo(customers),
       stocks: upTo(stock),
+      supprimes: upTo(deleted),
     };
   }
 }

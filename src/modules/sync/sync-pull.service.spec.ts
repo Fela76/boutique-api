@@ -1,6 +1,7 @@
 import type { AuthenticatedUser } from '../../types/auth';
 import type {
   Changed,
+  DeletedChange,
   ISyncPullRepository,
   ProductChange,
   StockChange,
@@ -47,6 +48,7 @@ class FakeRepository implements ISyncPullRepository {
     private readonly data: {
       products?: Changed<ProductChange>[];
       stock?: Changed<StockChange>[];
+      deleted?: Changed<DeletedChange>[];
     } = {},
   ) {}
   private after<T>(
@@ -63,6 +65,9 @@ class FakeRepository implements ISyncPullRepository {
   }
   stock(_b: string, since: bigint, limit: number) {
     return this.after(this.data.stock, since, limit);
+  }
+  deleted(_b: string, since: bigint, limit: number) {
+    return this.after(this.data.deleted, since, limit);
   }
   packagings() {
     return Promise.resolve([]);
@@ -85,6 +90,36 @@ class FakeRepository implements ISyncPullRepository {
     });
   }
 }
+
+describe('SyncPullService — fiches supprimées', () => {
+  it('renvoie les fiches supprimées depuis le curseur, et avance le curseur', async () => {
+    const repository = new FakeRepository({
+      deleted: [
+        { seq: 50n, row: { entity: 'product', id: 'p9' } },
+        { seq: 60n, row: { entity: 'customer', id: 'c9' } },
+      ],
+    });
+
+    const page = await new SyncPullService(repository).pull(admin, {
+      since: '40',
+    });
+
+    expect(page.supprimes).toEqual([
+      { entity: 'product', id: 'p9' },
+      { entity: 'customer', id: 'c9' },
+    ]);
+    expect(page.cursor).toBe('60');
+  });
+
+  it('rien de supprimé : liste vide', async () => {
+    const page = await new SyncPullService(new FakeRepository()).pull(
+      admin,
+      {},
+    );
+
+    expect(page.supprimes).toEqual([]);
+  });
+});
 
 describe('SyncPullService', () => {
   it('rien de neuf : le curseur ne bouge pas, pas de page suivante, les réglages sont toujours là', async () => {

@@ -14,6 +14,7 @@ import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BoutiqueModule } from './modules/boutique/boutique.module';
 import { CategoriesModule } from './modules/categories/categories.module';
+import { DeletionModule } from './modules/deletion/deletion.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { DevicesModule } from './modules/devices/devices.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
@@ -54,6 +55,7 @@ import { PrismaModule } from './prisma/prisma.module';
     // Coquilles : à implémenter dans l'ordre de docs/roadmap.md
     UnitsModule,
     CategoriesModule,
+    DeletionModule,
     ProductsModule,
     StockModule,
     InventoriesModule,
