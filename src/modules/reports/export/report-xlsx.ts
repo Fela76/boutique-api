@@ -4,11 +4,18 @@ import type { Cell, CellKind, ReportDocument } from './report-document';
 const MONEY = '#,##0';
 const NUMBER = '#,##0.###';
 
+const HEADER_FILL = '#ECEAF5';
+const BRAND = '#262B55';
+
 type XlsxCell = {
   value: string | number;
   type?: typeof Number;
   format?: string;
   fontWeight?: 'bold';
+  fontSize?: number;
+  textColor?: string;
+  backgroundColor?: string;
+  align?: 'left' | 'center' | 'right';
 } | null;
 
 function toCell(value: Cell, kind: CellKind, bold = false): XlsxCell {
@@ -29,8 +36,15 @@ function toCell(value: Cell, kind: CellKind, bold = false): XlsxCell {
  */
 export async function buildReportXlsx(report: ReportDocument): Promise<Buffer> {
   const sheet: XlsxCell[][] = [
-    [{ value: report.shop, fontWeight: 'bold' }],
-    [{ value: report.title, fontWeight: 'bold' }],
+    [
+      {
+        value: report.shop,
+        fontWeight: 'bold',
+        fontSize: 16,
+        textColor: BRAND,
+      },
+    ],
+    [{ value: report.title, fontWeight: 'bold', fontSize: 12 }],
     ...(report.period !== null ? [[{ value: report.period } as XlsxCell]] : []),
     [
       {
@@ -44,15 +58,28 @@ export async function buildReportXlsx(report: ReportDocument): Promise<Buffer> {
     ]),
   ];
   for (const section of report.sections) {
-    sheet.push([], [{ value: section.title, fontWeight: 'bold' }]);
+    sheet.push(
+      [],
+      [
+        {
+          value: section.title,
+          fontWeight: 'bold',
+          fontSize: 12,
+          textColor: BRAND,
+        },
+      ],
+    );
     if (section.rows.length === 0) {
       sheet.push([{ value: section.empty }]);
       continue;
     }
     sheet.push(
-      section.columns.map((c) => ({
+      section.columns.map((c, i) => ({
         value: c.header,
         fontWeight: 'bold' as const,
+        backgroundColor: HEADER_FILL,
+        textColor: BRAND,
+        align: i === 0 ? ('left' as const) : ('right' as const),
       })),
     );
     for (const row of section.rows) {
@@ -65,5 +92,9 @@ export async function buildReportXlsx(report: ReportDocument): Promise<Buffer> {
       );
     }
   }
-  return writeExcelFile(sheet).toBuffer();
+  const widest = Math.max(1, ...report.sections.map((s) => s.columns.length));
+  const columns = Array.from({ length: Math.max(widest, 2) }, (_, i) => ({
+    width: i === 0 ? 38 : 20,
+  }));
+  return writeExcelFile(sheet, { columns }).toBuffer();
 }

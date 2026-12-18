@@ -31,6 +31,7 @@ const row = (
   occurredAt: new Date('2026-12-02T09:15:00.000Z'),
   vendeur: 'Aminata',
   client: 'Mariam Camara',
+  clientId: 'c1',
   articles: 2,
   total: 10_000n,
   montantRegle: 4_000n,

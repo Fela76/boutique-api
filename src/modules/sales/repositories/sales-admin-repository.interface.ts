@@ -29,6 +29,7 @@ export interface SaleListRow {
   occurredAt: Date;
   vendeur: string;
   client: string | null;
+  clientId: string | null;
   articles: number;
   total: bigint;
   montantRegle: bigint;

@@ -1,4 +1,3 @@
-import PDFDocument from 'pdfkit';
 import { pdfAmount } from '../../products/labels/labels-pdf';
 import type {
   Cell,
@@ -6,20 +5,18 @@ import type {
   ReportDocument,
   ReportSection,
 } from './report-document';
+import {
+  COLORS,
+  dateTime,
+  drawBand,
+  newDocument,
+  pageBox,
+  type PageBox,
+} from './pdf-style';
 
-const MARGIN = 40;
-const ROW = 18;
-const WIDTH = 595 - MARGIN * 2;
-
-const dateTime = (date: Date): string =>
-  new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Africa/Conakry',
-  }).format(date);
+const MARGIN = 36;
+const ROW = 20;
+const BOTTOM = MARGIN + 16;
 
 /** Une cellule en texte : montants en « 12 000 GNF », nombres avec séparateur de milliers. */
 export function formatCell(value: Cell, kind: CellKind): string {
@@ -31,34 +28,66 @@ export function formatCell(value: Cell, kind: CellKind): string {
     .replace(/[\u202f\u00a0]/g, String.fromCharCode(0xa0));
 }
 
-function ensureRoom(doc: PDFKit.PDFDocument, needed: number): void {
-  if (doc.y + needed > doc.page.height - MARGIN) {
+function ensureRoom(doc: PDFKit.PDFDocument, needed: number): boolean {
+  if (doc.y + needed > doc.page.height - BOTTOM) {
     doc.addPage();
+    doc.y = MARGIN;
+    doc.x = MARGIN;
+    return true;
   }
+  return false;
 }
 
-function drawHeader(doc: PDFKit.PDFDocument, report: ReportDocument): void {
-  doc.font('Helvetica-Bold').fontSize(18).text(report.shop, MARGIN, MARGIN);
-  doc.font('Helvetica-Bold').fontSize(13).text(report.title);
-  doc.font('Helvetica').fontSize(10);
-  if (report.period !== null) doc.text(report.period);
-  doc.text(`Exporté le ${dateTime(report.generatedAt)}`);
-  doc.moveDown(0.8);
-  for (const figure of report.figures) {
-    ensureRoom(doc, ROW);
+/** Les chiffres clés, en cartes de deux par ligne. */
+function drawFigures(
+  doc: PDFKit.PDFDocument,
+  box: PageBox,
+  report: ReportDocument,
+): void {
+  const gap = 10;
+  const cardWidth = (box.width - gap) / 2;
+  const cardHeight = 44;
+  report.figures.forEach((figure, index) => {
+    const column = index % 2;
+    if (column === 0) ensureRoom(doc, cardHeight + gap);
+    const x = box.margin + column * (cardWidth + gap);
     const y = doc.y;
+    doc.roundedRect(x, y, cardWidth, cardHeight, 6).fill(COLORS.card);
     doc
+      .fillColor(COLORS.muted)
       .font('Helvetica')
-      .fontSize(10)
-      .text(figure.label, MARGIN, y, { width: WIDTH * 0.6 });
-    doc
-      .font('Helvetica-Bold')
-      .text(formatCell(figure.value, figure.kind), MARGIN + WIDTH * 0.6, y, {
-        width: WIDTH * 0.4,
-        align: 'right',
+      .fontSize(8.5)
+      .text(figure.label, x + 10, y + 8, {
+        width: cardWidth - 20,
+        lineBreak: false,
+        ellipsis: true,
       });
-    doc.moveDown(0.3);
-  }
+    doc
+      .fillColor(COLORS.text)
+      .font('Helvetica-Bold')
+      .fontSize(14)
+      .text(formatCell(figure.value, figure.kind), x + 10, y + 21, {
+        width: cardWidth - 20,
+        lineBreak: false,
+        ellipsis: true,
+      });
+    if (column === 1 || index === report.figures.length - 1) {
+      doc.y = y + cardHeight + gap;
+    } else {
+      doc.y = y;
+    }
+  });
+  doc.x = box.margin;
+}
+
+/** La première colonne (le libellé) prend 40 % de la largeur, les autres se partagent le reste. */
+function columnWidths(section: ReportSection, box: PageBox): number[] {
+  const count = section.columns.length;
+  const first = count <= 3 ? 0.5 : 0.4;
+  const rest = count > 1 ? (1 - first) / (count - 1) : 0;
+  return section.columns.map(
+    (_, i) => box.width * (i === 0 ? (count > 1 ? first : 1) : rest),
+  );
 }
 
 function drawRow(
@@ -66,17 +95,33 @@ function drawRow(
   section: ReportSection,
   widths: number[],
   cells: Cell[],
-  bold: boolean,
+  style: 'header' | 'body' | 'total',
+  zebra: boolean,
 ): void {
-  ensureRoom(doc, ROW);
   const y = doc.y;
+  const width = widths.reduce((sum, w) => sum + w, 0);
+  if (style === 'header') {
+    doc.rect(MARGIN, y, width, ROW).fill(COLORS.band);
+  } else if (zebra) {
+    doc.rect(MARGIN, y, width, ROW).fill(COLORS.zebra);
+  }
+  if (style === 'total') {
+    doc
+      .moveTo(MARGIN, y)
+      .lineTo(MARGIN + width, y)
+      .lineWidth(1)
+      .strokeColor(COLORS.brand)
+      .stroke();
+  }
   let x = MARGIN;
   section.columns.forEach((column, i) => {
     doc
-      .font(bold ? 'Helvetica-Bold' : 'Helvetica')
+      .fillColor(style === 'header' ? COLORS.brand : COLORS.text)
+      .font(style === 'body' ? 'Helvetica' : 'Helvetica-Bold')
       .fontSize(9)
-      .text(formatCell(cells[i] ?? null, column.kind), x, y, {
-        width: (widths[i] ?? 0) - 6,
+      .text(formatCell(cells[i] ?? null, column.kind), x + 6, y + 6, {
+        width: (widths[i] ?? 0) - 12,
+        height: 11,
         align: i === 0 ? 'left' : 'right',
         lineBreak: false,
         ellipsis: true,
@@ -84,58 +129,69 @@ function drawRow(
     x += widths[i] ?? 0;
   });
   doc.y = y + ROW;
+  doc.x = MARGIN;
 }
 
-function drawSection(doc: PDFKit.PDFDocument, section: ReportSection): void {
-  ensureRoom(doc, ROW * 3);
-  doc.moveDown(0.8);
-  doc.font('Helvetica-Bold').fontSize(12).text(section.title, MARGIN, doc.y);
-  doc.moveDown(0.3);
+function drawSection(
+  doc: PDFKit.PDFDocument,
+  box: PageBox,
+  section: ReportSection,
+): void {
+  ensureRoom(doc, ROW * 4 + 24);
+  doc.y += 10;
+  const titleY = doc.y;
+  doc.rect(MARGIN, titleY + 1, 4, 14).fill(COLORS.accent);
+  doc
+    .fillColor(COLORS.text)
+    .font('Helvetica-Bold')
+    .fontSize(12)
+    .text(section.title, MARGIN + 12, titleY, { lineBreak: false });
+  doc.y = titleY + 24;
+  doc.x = MARGIN;
   if (section.rows.length === 0) {
-    doc.font('Helvetica').fontSize(10).fillColor('#666666').text(section.empty);
-    doc.fillColor('#000000');
+    doc
+      .font('Helvetica')
+      .fontSize(10)
+      .fillColor(COLORS.muted)
+      .text(section.empty, MARGIN + 4, doc.y);
+    doc.fillColor(COLORS.text);
+    doc.y += 10;
     return;
   }
-  // La première colonne (le libellé) prend 40 % de la largeur, les autres se partagent le reste.
-  const count = section.columns.length;
-  const rest = count > 1 ? 0.6 / (count - 1) : 0;
-  const widths = section.columns.map(
-    (_, i) => WIDTH * (i === 0 ? (count > 1 ? 0.4 : 1) : rest),
-  );
-  drawRow(
-    doc,
-    section,
-    widths,
-    section.columns.map((c) => c.header),
-    true,
-  );
-  doc
-    .moveTo(MARGIN, doc.y - 4)
-    .lineTo(MARGIN + WIDTH, doc.y - 4)
-    .lineWidth(0.5)
-    .strokeColor('#888888')
-    .stroke();
-  for (const row of section.rows) drawRow(doc, section, widths, row, false);
-  if (section.total !== undefined)
-    drawRow(doc, section, widths, section.total, true);
+  const widths = columnWidths(section, box);
+  const headers = section.columns.map((c) => c.header);
+  drawRow(doc, section, widths, headers, 'header', false);
+  section.rows.forEach((row, index) => {
+    // Un tableau qui continue sur la page suivante y reprend son en-tête.
+    if (ensureRoom(doc, ROW * 2)) {
+      drawRow(doc, section, widths, headers, 'header', false);
+    }
+    drawRow(doc, section, widths, row, 'body', index % 2 === 1);
+  });
+  if (section.total !== undefined) {
+    ensureRoom(doc, ROW);
+    drawRow(doc, section, widths, section.total, 'total', false);
+  }
+  doc.y += 6;
 }
 
-/** Le rapport en PDF A4 : en-tête de la boutique, période, date d'export, chiffres clés, tableaux. */
+/** Le rapport en PDF A4 : bandeau de la boutique, chiffres clés en cartes, tableaux lisibles. */
 export async function buildReportPdf(report: ReportDocument): Promise<Buffer> {
-  const doc = new PDFDocument({
+  const { doc, done } = newDocument({
     size: 'A4',
     margin: MARGIN,
-    info: { Title: `${report.title} — ${report.shop}` },
+    title: `${report.title} — ${report.shop}`,
   });
-  const chunks: Buffer[] = [];
-  doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-  const finished = new Promise<void>((resolve, reject) => {
-    doc.on('end', () => resolve());
-    doc.on('error', reject);
+  const box = pageBox(doc, MARGIN);
+  drawBand(doc, box, {
+    shop: report.shop,
+    title: report.title,
+    lines: [
+      ...(report.period !== null ? [report.period] : []),
+      `Exporté le ${dateTime(report.generatedAt)}`,
+    ],
   });
-  drawHeader(doc, report);
-  for (const section of report.sections) drawSection(doc, section);
-  doc.end();
-  await finished;
-  return Buffer.concat(chunks);
+  drawFigures(doc, box, report);
+  for (const section of report.sections) drawSection(doc, box, section);
+  return done();
 }

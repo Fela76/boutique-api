@@ -150,6 +150,7 @@ export class PrismaSalesAdminRepository implements ISalesAdminRepository {
         occurredAt: sale.occurredAt,
         vendeur: names.get(sale.userId) ?? '—',
         client: sale.customer?.nom ?? null,
+        clientId: sale.customerId,
         articles: sale._count.items,
         total: sale.total,
         montantRegle: sale.montantRegle,

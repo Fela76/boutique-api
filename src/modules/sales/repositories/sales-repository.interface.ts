@@ -97,6 +97,22 @@ export interface NewSale {
 
 export interface ISalesRepository {
   findById(id: string, boutiqueId: string): Promise<SaleRow | null>;
+  /**
+   * Ce qui a été vendu à crédit à un client (ventes validées avec un reste dû, de la plus
+   * ancienne à la plus récente) et ce qu'il a remboursé (du plus ancien au plus récent).
+   */
+  customerCredit(
+    boutiqueId: string,
+    customerId: string,
+  ): Promise<{
+    sales: { id: string; resteDu: bigint }[];
+    payments: {
+      id: string;
+      montant: bigint;
+      moyen: string;
+      occurredAt: Date;
+    }[];
+  }>;
 
   /** La vente portant ce numéro de reçu (lu depuis le QR code). */
   findByNumero(numero: string, boutiqueId: string): Promise<SaleRow | null>;
