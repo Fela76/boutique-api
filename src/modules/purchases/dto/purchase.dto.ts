@@ -225,6 +225,47 @@ export class CreatePurchaseDto {
   reception?: PurchaseArrivalDto;
 }
 
+/** Remplace le contenu d'un achat pas encore reçu (ACH-06). */
+export class UpdatePurchaseDto {
+  @ApiPropertyOptional({
+    example: '2026-12-02',
+    description: 'Défaut : la date actuelle de l’achat.',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  date?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Absent et sans nom libre : l’achat n’a plus de fournisseur.',
+  })
+  @IsOptional()
+  @IsUUID()
+  supplierId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Nom libre du fournisseur, ignoré si `supplierId` est donné.',
+  })
+  @IsOptional()
+  @IsString()
+  @Length(1, 120)
+  fournisseurLibre?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+
+  @ApiProperty({ type: PurchaseLineInputDto, isArray: true })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => PurchaseLineInputDto)
+  lignes!: PurchaseLineInputDto[];
+}
+
 export class PurchaseSupplierDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;

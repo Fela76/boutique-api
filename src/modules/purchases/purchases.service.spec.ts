@@ -6,6 +6,7 @@ import {
   CreatePurchaseDto,
   ListPurchasesQueryDto,
   PurchaseLineInputDto,
+  UpdatePurchaseDto,
 } from './dto/purchase.dto';
 import { PurchasesService } from './purchases.service';
 import type {
@@ -14,6 +15,7 @@ import type {
   PurchasableProduct,
   PurchaseDetailRow,
   PurchaseFilters,
+  PurchaseReplacement,
 } from './repositories/purchases-repository.interface';
 
 const NOW = new Date('2026-12-02T10:00:00Z');
@@ -64,6 +66,7 @@ function detail(partial: Partial<PurchaseDetailRow> = {}): PurchaseDetailRow {
 class FakeRepository implements IPurchasesRepository {
   filters: PurchaseFilters | undefined;
   created: NewPurchase | undefined;
+  replaced: PurchaseReplacement | undefined;
   constructor(
     private readonly stored: PurchaseDetailRow | null = detail(),
     private readonly supplier: { id: string; actif: boolean } | null = {
@@ -89,6 +92,11 @@ class FakeRepository implements IPurchasesRepository {
     return Promise.resolve(
       [savon, riz, ancien].filter((p) => ids.includes(p.id)),
     );
+  }
+
+  replace(_b: string, _id: string, input: PurchaseReplacement) {
+    this.replaced = input;
+    return Promise.resolve();
   }
 
   create(_b: string, input: NewPurchase) {
@@ -370,5 +378,70 @@ describe('PurchasesService.list et get', () => {
     await expect(
       new PurchasesService(new FakeRepository(null)).get(admin, 'zz'),
     ).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('PurchasesService.update', () => {
+  const change = (partial: Partial<UpdatePurchaseDto> = {}) =>
+    Object.assign(new UpdatePurchaseDto(), { lignes: [line()], ...partial });
+
+  it('remplace les lignes et recalcule le total tant que rien n’est reçu', async () => {
+    const repository = new FakeRepository();
+
+    await new PurchasesService(repository).update(
+      admin,
+      'a1',
+      change({ lignes: [line({ nbConditionnements: 5 })] }),
+    );
+
+    expect(repository.replaced).toMatchObject({
+      totalMarchandise: 1_260_000n,
+      supplierId: null,
+      userId: 'u1',
+    });
+    expect(repository.replaced?.lignes).toHaveLength(1);
+  });
+
+  it('refuse un achat déjà reçu', async () => {
+    const received = detail({
+      receptions: [{ id: 'r1', date: '2026-12-03', frais: 0n, lignes: [] }],
+    });
+    const repository = new FakeRepository(received);
+
+    expect(
+      await failure(
+        new PurchasesService(repository).update(admin, 'a1', change()),
+      ),
+    ).toMatchObject({ code: ErrorCode.PURCHASE_NOT_EDITABLE, status: 409 });
+    expect(repository.replaced).toBeUndefined();
+  });
+
+  it('refuse un total sous ce qui est déjà payé', async () => {
+    const paid = detail({
+      paiements: [
+        { id: 'y1', montant: 2_000_000n, moyen: 'ESPECES', occurredAt: NOW },
+      ],
+    });
+    const repository = new FakeRepository(paid);
+
+    expect(
+      await failure(
+        new PurchasesService(repository).update(
+          admin,
+          'a1',
+          change({ lignes: [line({ nbConditionnements: 1 })] }),
+        ),
+      ),
+    ).toMatchObject({ code: ErrorCode.PURCHASE_NOT_EDITABLE });
+  });
+
+  it('achat inconnu : 404', async () => {
+    await expect(
+      new PurchasesService(new FakeRepository(null)).update(
+        admin,
+        'a1',
+        change(),
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

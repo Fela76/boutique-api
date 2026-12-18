@@ -591,4 +591,107 @@ describe('Achats (e2e)', () => {
       expect(supplier.dette).toBe(owed);
     });
   });
+
+  describe('PUT /purchases/:id (corriger un achat pas encore reçu)', () => {
+    const put = (id: string, body: object, token = admin) =>
+      request(server)
+        .put(`/api/v1/purchases/${id}`)
+        .set(auth(token))
+        .send(body);
+
+    it('remplace les lignes, le total et le fournisseur', async () => {
+      const created = await post({ lignes: [cartons()] }).expect(201);
+      const id = (created.body as Envelope<Purchase>).data.id;
+
+      const res = await put(id, {
+        supplierId: DIALLO,
+        notes: 'corrigé',
+        lignes: [cartons({ nbConditionnements: 3 })],
+      }).expect(200);
+
+      expect((res.body as Envelope<Purchase>).data).toMatchObject({
+        id,
+        totalMarchandise: 756_000,
+        fournisseur: { id: DIALLO },
+        notes: 'corrigé',
+        lignes: [{ nom: 'Savon Lux', quantite: 72 }],
+      });
+      expect(
+        await prisma.purchaseItem.count({ where: { purchaseId: id } }),
+      ).toBe(1);
+    });
+
+    it('un achat déjà reçu ne se modifie plus : PURCHASE_NOT_EDITABLE', async () => {
+      const created = await post({
+        lignes: [cartons()],
+        reception: {},
+      }).expect(201);
+      const id = (created.body as Envelope<Purchase>).data.id;
+
+      const res = await put(id, {
+        lignes: [cartons({ nbConditionnements: 1 })],
+      });
+
+      expect(res.status).toBe(409);
+      expect(code(res)).toBe('PURCHASE_NOT_EDITABLE');
+    });
+
+    it('un total sous ce qui est déjà payé est refusé', async () => {
+      const created = await post({
+        lignes: [cartons()],
+        paiement: { montant: 2_000_000, moyen: 'ESPECES' },
+      }).expect(201);
+      const id = (created.body as Envelope<Purchase>).data.id;
+
+      const res = await put(id, {
+        lignes: [cartons({ nbConditionnements: 1 })],
+      });
+
+      expect(res.status).toBe(409);
+      expect(code(res)).toBe('PURCHASE_NOT_EDITABLE');
+    });
+
+    it('le vendeur n’y a pas droit ; un inconnu : 404', async () => {
+      await put(
+        '00000000-0000-4000-8000-0000000fffff',
+        { lignes: [cartons()] },
+        vendeur,
+      ).expect(403);
+      await put('00000000-0000-4000-8000-0000000fffff', {
+        lignes: [cartons()],
+      }).expect(404);
+    });
+  });
+
+  describe('DELETE /purchases/:id (administrateur)', () => {
+    const del = (id: string, token = admin) =>
+      request(server).delete(`/api/v1/purchases/${id}`).set(auth(token));
+
+    it('supprime un achat sans réception ni paiement, pas les autres', async () => {
+      const free = (
+        (await post({ lignes: [cartons()] }).expect(201))
+          .body as Envelope<Purchase>
+      ).data.id;
+      const paid = (
+        (
+          await post({
+            lignes: [cartons()],
+            paiement: { montant: 1000, moyen: 'ESPECES' },
+          }).expect(201)
+        ).body as Envelope<Purchase>
+      ).data.id;
+
+      await del(free, vendeur).expect(403);
+      await del(free).expect(204);
+      await get(`/${free}`).expect(404);
+      expect(
+        await prisma.purchaseItem.count({ where: { purchaseId: free } }),
+      ).toBe(0);
+
+      const res = await del(paid);
+      expect(res.status).toBe(409);
+      expect(code(res)).toBe('CANNOT_DELETE_HAS_HISTORY');
+      await get(`/${paid}`).expect(200);
+    });
+  });
 });

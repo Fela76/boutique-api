@@ -43,6 +43,10 @@ export class PrismaDeletionRepository implements IDeletionRepository {
         return named(await this.prisma.product.findFirst({ where }));
       case 'expenseCategory':
         return named(await this.prisma.expenseCategory.findFirst({ where }));
+      case 'purchase': {
+        const row = await this.prisma.purchase.findFirst({ where });
+        return row === null ? null : { label: row.numero };
+      }
       case 'expense': {
         const row = await this.prisma.expense.findFirst({ where });
         return row === null
@@ -113,6 +117,21 @@ export class PrismaDeletionRepository implements IDeletionRepository {
           'dépenses',
           await p.expense.count({ where: { boutiqueId, categoryId: id } }),
         );
+      case 'purchase':
+        return [
+          ...only(
+            'réceptions',
+            await p.purchaseReception.count({
+              where: { boutiqueId, purchaseId: id },
+            }),
+          ),
+          ...only(
+            'paiements',
+            await p.supplierPayment.count({
+              where: { boutiqueId, purchaseId: id },
+            }),
+          ),
+        ];
       case 'expense':
         return [];
       case 'user': {
@@ -184,6 +203,10 @@ export class PrismaDeletionRepository implements IDeletionRepository {
           break;
         case 'expenseCategory':
           await tx.expenseCategory.deleteMany({ where });
+          break;
+        case 'purchase':
+          await tx.purchaseItem.deleteMany({ where: { purchaseId: id } });
+          await tx.purchase.deleteMany({ where });
           break;
         case 'expense':
           await tx.expense.deleteMany({ where });

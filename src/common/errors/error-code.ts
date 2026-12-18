@@ -59,6 +59,7 @@ export const ErrorCode = {
   ANOMALY_ALREADY_RESOLVED: 'ANOMALY_ALREADY_RESOLVED',
   /** Dépense annulée : elle ne se modifie ni ne s'annule plus. */
   EXPENSE_CANCELLED: 'EXPENSE_CANCELLED',
+  PURCHASE_NOT_EDITABLE: 'PURCHASE_NOT_EDITABLE',
 
   // ── Suppressions ──
   /** `details.blockers` : ce qui empêche la suppression (ventes, achats, stock…). */

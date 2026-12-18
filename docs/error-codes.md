@@ -24,31 +24,32 @@ Référence pour `boutique-web`. Source : `src/common/errors/error-code.ts`.
 
 ## Codes
 
-| Code                         | Statut | `details`              | Réaction attendue de l'interface               |
-| ---------------------------- | ------ | ---------------------- | ---------------------------------------------- |
-| `LOGIN_TEMPORARILY_LOCKED`   | 429    | `retryAfter` (s)       | Afficher le temps d'attente                    |
-| `MUST_CHANGE_PASSWORD`       | 403    | —                      | Ouvrir l'écran de changement de mot de passe   |
-| `DEVICE_NOT_REGISTERED`      | 403    | —                      | Proposer d'enregistrer l'appareil (admin)      |
-| `IDENTIFIANT_ALREADY_USED`   | 409    | —                      | Surligner le champ identifiant                 |
-| `BARCODE_ALREADY_USED`       | 409    | `productId`            | Lien vers le produit qui porte le code         |
-| `PACKAGING_INVALID_QUANTITY` | 422    | —                      | Surligner la quantité du conditionnement       |
-| `DECIMAL_NOT_ALLOWED`        | 422    | `unit`                 | Rappeler que l'unité se compte en entiers      |
-| `NAME_ALREADY_USED`          | 409    | —                      | Surligner le champ nom                         |
-| `REASON_INVALID`             | 422    | —                      | Rendre la précision obligatoire                |
-| `MOVEMENT_ALREADY_REVERSED`  | 409    | `reversedById`         | Lien vers le mouvement d'annulation            |
-| `MOVEMENT_NOT_REVERSIBLE`    | 422    | —                      | Proposer d'annuler la vente liée               |
-| `INVENTORY_CLOSED`           | 409    | —                      | Rafraîchir la session                          |
-| `INVENTORY_ALREADY_OPEN`     | 409    | `inventoryId`          | Ouvrir la session en cours                     |
-| `RECEPTION_EXCEEDS_ORDERED`  | 422    | `restant`              | Proposer la quantité restante                  |
-| `PRICE_REQUIRED`             | 422    | `productId`            | Demander le prix de la ligne                   |
-| `PRICE_BELOW_MIN`            | 403    | `productId`, `prixMin` | Demander un prix plus élevé (vendeur)          |
-| `DISCOUNT_BELOW_MIN`         | 403    | `remiseMax`            | Rappeler la remise maximum (vendeur)           |
-| `DISCOUNT_ABOVE_LIMIT`       | 403    | `plafondPct`           | Rappeler le plafond de remise                  |
-| `SALE_ALREADY_CANCELLED`     | 409    | —                      | Rafraîchir la vente                            |
-| `PAYMENT_EXCEEDS_DEBT`       | 422    | `resteDu`              | Proposer le montant dû exact                   |
-| `ANOMALY_ALREADY_RESOLVED`   | 409    | —                      | Rafraîchir la liste des ventes à vérifier      |
-| `EXPENSE_CANCELLED`          | 409    | —                      | Rafraîchir la dépense (déjà annulée)           |
-| `CANNOT_DELETE_HAS_HISTORY`  | 409    | `blockers`             | Expliquer et proposer de désactiver à la place |
+| Code                         | Statut | `details`              | Réaction attendue de l'interface                                 |
+| ---------------------------- | ------ | ---------------------- | ---------------------------------------------------------------- |
+| `LOGIN_TEMPORARILY_LOCKED`   | 429    | `retryAfter` (s)       | Afficher le temps d'attente                                      |
+| `MUST_CHANGE_PASSWORD`       | 403    | —                      | Ouvrir l'écran de changement de mot de passe                     |
+| `DEVICE_NOT_REGISTERED`      | 403    | —                      | Proposer d'enregistrer l'appareil (admin)                        |
+| `IDENTIFIANT_ALREADY_USED`   | 409    | —                      | Surligner le champ identifiant                                   |
+| `BARCODE_ALREADY_USED`       | 409    | `productId`            | Lien vers le produit qui porte le code                           |
+| `PACKAGING_INVALID_QUANTITY` | 422    | —                      | Surligner la quantité du conditionnement                         |
+| `DECIMAL_NOT_ALLOWED`        | 422    | `unit`                 | Rappeler que l'unité se compte en entiers                        |
+| `NAME_ALREADY_USED`          | 409    | —                      | Surligner le champ nom                                           |
+| `REASON_INVALID`             | 422    | —                      | Rendre la précision obligatoire                                  |
+| `MOVEMENT_ALREADY_REVERSED`  | 409    | `reversedById`         | Lien vers le mouvement d'annulation                              |
+| `MOVEMENT_NOT_REVERSIBLE`    | 422    | —                      | Proposer d'annuler la vente liée                                 |
+| `INVENTORY_CLOSED`           | 409    | —                      | Rafraîchir la session                                            |
+| `INVENTORY_ALREADY_OPEN`     | 409    | `inventoryId`          | Ouvrir la session en cours                                       |
+| `RECEPTION_EXCEEDS_ORDERED`  | 422    | `restant`              | Proposer la quantité restante                                    |
+| `PRICE_REQUIRED`             | 422    | `productId`            | Demander le prix de la ligne                                     |
+| `PRICE_BELOW_MIN`            | 403    | `productId`, `prixMin` | Demander un prix plus élevé (vendeur)                            |
+| `DISCOUNT_BELOW_MIN`         | 403    | `remiseMax`            | Rappeler la remise maximum (vendeur)                             |
+| `DISCOUNT_ABOVE_LIMIT`       | 403    | `plafondPct`           | Rappeler le plafond de remise                                    |
+| `SALE_ALREADY_CANCELLED`     | 409    | —                      | Rafraîchir la vente                                              |
+| `PAYMENT_EXCEEDS_DEBT`       | 422    | `resteDu`              | Proposer le montant dû exact                                     |
+| `ANOMALY_ALREADY_RESOLVED`   | 409    | —                      | Rafraîchir la liste des ventes à vérifier                        |
+| `EXPENSE_CANCELLED`          | 409    | —                      | Rafraîchir la dépense (déjà annulée)                             |
+| `PURCHASE_NOT_EDITABLE`      | 409    | —                      | Achat déjà reçu, ou total sous ce qui est payé : plus modifiable |
+| `CANNOT_DELETE_HAS_HISTORY`  | 409    | `blockers`             | Expliquer et proposer de désactiver à la place                   |
 
 Un code publié est un contrat : on ne le renomme pas.
 

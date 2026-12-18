@@ -8,6 +8,7 @@ export const DELETABLE_KINDS = [
   'product',
   'expense',
   'expenseCategory',
+  'purchase',
   'user',
 ] as const;
 export type DeletableKind = (typeof DELETABLE_KINDS)[number];

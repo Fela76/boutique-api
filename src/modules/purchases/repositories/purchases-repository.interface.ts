@@ -116,6 +116,17 @@ export interface NewPurchase {
   now: Date;
 }
 
+export interface PurchaseReplacement {
+  date: string | null;
+  supplierId: string | null;
+  fournisseurLibre: string | null;
+  notes: string | null;
+  totalMarchandise: bigint;
+  lignes: NewPurchaseLine[];
+  userId: string;
+  deviceId: string | null;
+}
+
 export interface IPurchasesRepository {
   list(
     boutiqueId: string,
@@ -140,4 +151,11 @@ export interface IPurchasesRepository {
    * devient le fournisseur habituel des produits achetés.
    */
   create(boutiqueId: string, input: NewPurchase): Promise<{ id: string }>;
+
+  /** Remplace l'en-tête et toutes les lignes d'un achat pas encore reçu, avec trace dans le journal. */
+  replace(
+    boutiqueId: string,
+    id: string,
+    input: PurchaseReplacement,
+  ): Promise<void>;
 }

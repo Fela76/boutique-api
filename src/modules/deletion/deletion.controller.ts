@@ -110,6 +110,18 @@ export class DeletionController {
     return this.run(user, 'expenseCategory', id);
   }
 
+  @Delete('purchases/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('records.delete')
+  @ApiNoContentResponse({ description: 'Achat supprimé.' })
+  @ApiConflictResponse({ description: CONFLICT })
+  purchase(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.run(user, 'purchase', id);
+  }
+
   @Delete('users/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('records.delete')
