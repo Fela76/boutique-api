@@ -100,7 +100,9 @@ export class PrismaStockRepository implements IStockRepository {
     const orderBy: Prisma.ProductOrderByWithRelationInput[] =
       filters.sortBy === 'stock'
         ? [{ stock: { quantite: filters.sortOrder } }, { id: 'asc' }]
-        : [{ nom: filters.sortOrder }, { id: 'asc' }];
+        : filters.sortBy === 'createdAt'
+          ? [{ createdAt: filters.sortOrder }, { id: 'asc' }]
+          : [{ nom: filters.sortOrder }, { id: 'asc' }];
     const [items, total] = await this.prisma.$transaction([
       // eslint-disable-next-line boutique/require-boutique-id-filter -- `where` construit plus haut, il contient boutiqueId
       this.prisma.product.findMany({
