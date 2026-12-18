@@ -34,6 +34,27 @@ export class PrismaSalesRepository implements ISalesRepository {
     return sale === null ? null : this.findById(sale.id, boutiqueId);
   }
 
+  async customerCredit(boutiqueId: string, customerId: string) {
+    const [sales, payments] = await Promise.all([
+      this.prisma.sale.findMany({
+        where: {
+          boutiqueId,
+          customerId,
+          statut: 'VALIDEE',
+          resteDu: { gt: 0n },
+        },
+        orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
+        select: { id: true, resteDu: true },
+      }),
+      this.prisma.customerPayment.findMany({
+        where: { boutiqueId, customerId },
+        orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
+        select: { id: true, montant: true, moyen: true, occurredAt: true },
+      }),
+    ]);
+    return { sales, payments };
+  }
+
   async findById(id: string, boutiqueId: string): Promise<SaleRow | null> {
     const sale = await this.prisma.sale.findFirst({
       where: { id, boutiqueId },

@@ -258,6 +258,32 @@ describe('Clients et dettes (e2e)', () => {
       });
     });
 
+    it("le remboursement se voit sur la vente : il solde la plus ancienne d'abord", async () => {
+      const sales = await prisma.sale.findMany({
+        where: { customerId: client.id },
+        orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
+      });
+      const first = data<{
+        resteDu: number;
+        rembourse: number;
+        resteActuel: number;
+        remboursements: { montant: number; moyen: string }[];
+      }>(await get(`/sales/${sales[0]?.id ?? ''}`).expect(200));
+      const second = data<{ rembourse: number; resteActuel: number }>(
+        await get(`/sales/${sales[1]?.id ?? ''}`).expect(200),
+      );
+
+      expect(first).toMatchObject({
+        resteDu: 6_000,
+        rembourse: 5_000,
+        resteActuel: 1_000,
+      });
+      expect(first.remboursements).toEqual([
+        expect.objectContaining({ montant: 5_000, moyen: 'ORANGE_MONEY' }),
+      ]);
+      expect(second).toMatchObject({ rembourse: 0, resteActuel: 8_000 });
+    });
+
     it('jamais plus que la dette : PAYMENT_EXCEEDS_DEBT avec le reste dû exact (RG-19)', async () => {
       const res = await post(`/customers/${client.id}/payments`, {
         montant: 9_001,

@@ -177,6 +177,12 @@ export class SaleListItemDto {
 
   @ApiProperty()
   resteDu!: number;
+
+  @ApiProperty({ description: 'Déjà remboursé sur cette vente.' })
+  rembourse!: number;
+
+  @ApiProperty({ description: 'Reste à payer aujourd’hui (0 si annulée).' })
+  resteActuel!: number;
 }
 
 export class SalesSummaryDto {

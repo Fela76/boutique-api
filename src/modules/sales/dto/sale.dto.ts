@@ -227,6 +227,19 @@ export class SalePaymentDto {
   reference!: string | null;
 }
 
+export class SaleRepaymentDto {
+  @ApiProperty({ example: '2026-12-18T10:30:00.000Z' })
+  le!: string;
+
+  @ApiProperty({
+    description: 'Part de ce remboursement qui solde cette vente.',
+  })
+  montant!: number;
+
+  @ApiProperty({ enum: SALE_PAYMENT_METHODS })
+  moyen!: (typeof SALE_PAYMENT_METHODS)[number];
+}
+
 export class SaleCancellationDto {
   @ApiProperty({ example: '2026-12-02T10:00:00.000Z' })
   le!: string;
@@ -284,6 +297,21 @@ export class SaleDto {
     description: 'Ajouté à la dette du client quand il est positif (RG-08).',
   })
   resteDu!: number;
+
+  @ApiProperty({
+    description:
+      'Déjà remboursé sur cette vente : les remboursements du client soldent ses ventes à crédit de la plus ancienne à la plus récente.',
+  })
+  rembourse!: number;
+
+  @ApiProperty({
+    description:
+      'Ce qui reste à payer aujourd’hui sur cette vente (resteDu moins rembourse ; 0 si la vente est annulée).',
+  })
+  resteActuel!: number;
+
+  @ApiProperty({ type: SaleRepaymentDto, isArray: true })
+  remboursements!: SaleRepaymentDto[];
 
   @ApiProperty({
     type: SaleCancellationDto,

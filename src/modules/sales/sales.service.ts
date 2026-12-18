@@ -29,53 +29,17 @@ import {
   type SaleTotals,
 } from './sale-totals';
 import {
+  allocateRepayments,
+  type SaleRepayments,
+} from './repayment-allocation';
+import { saleWithRepayments, toDto } from './sale-repayments';
+import {
   SALES_REPOSITORY,
   type ISalesRepository,
   type NewSaleLine,
   type SaleRow,
   type SellableProduct,
 } from './repositories/sales-repository.interface';
-
-function toDto(row: SaleRow): SaleDto {
-  return {
-    id: row.id,
-    numero: row.numero,
-    statut: row.statut,
-    occurredAt: row.occurredAt.toISOString(),
-    vendeur: row.vendeur,
-    client: row.client,
-    lignes: row.lignes.map((line) => ({
-      id: line.id,
-      productId: line.productId,
-      nom: line.nom,
-      libelle: line.libelle,
-      quantiteSaisie: line.quantiteSaisie,
-      quantite: line.quantite,
-      prixUnitaire: Number(line.prixUnitaire),
-      prixIndicatif: nullable(line.prixIndicatif),
-      totalLigne: Number(line.totalLigne),
-    })),
-    paiements: row.paiements.map((payment) => ({
-      moyen: payment.moyen,
-      montant: Number(payment.montant),
-      reference: payment.reference,
-    })),
-    sousTotal: Number(row.sousTotal),
-    remise: Number(row.remise),
-    total: Number(row.total),
-    montantRegle: Number(row.montantRegle),
-    monnaieRendue: Number(row.monnaieRendue),
-    resteDu: Number(row.resteDu),
-    annulation:
-      row.annulation === null
-        ? null
-        : {
-            le: row.annulation.le.toISOString(),
-            motif: row.annulation.motif,
-            par: row.annulation.par,
-          },
-  };
-}
 
 const nullable = (value: bigint | null): number | null =>
   value === null ? null : Number(value);
@@ -112,10 +76,33 @@ export class SalesService {
   ) {}
 
   async get(current: AuthenticatedUser, id: string): Promise<SaleDto> {
-    return this.readable(
-      current,
-      await this.repository.findById(id, current.boutiqueId),
+    return this.withRepayments(
+      current.boutiqueId,
+      this.readable(
+        current,
+        await this.repository.findById(id, current.boutiqueId),
+      ),
     );
+  }
+
+  /** Remboursements du client répartis sur ses ventes à crédit (voir `repayment-allocation`). */
+  async repaymentsOf(
+    boutiqueId: string,
+    customerId: string,
+  ): Promise<Map<string, SaleRepayments>> {
+    const credit = await this.repository.customerCredit(boutiqueId, customerId);
+    return allocateRepayments(credit.sales, credit.payments);
+  }
+
+  private async withRepayments(
+    boutiqueId: string,
+    sale: SaleDto,
+  ): Promise<SaleDto> {
+    if (sale.client === null || sale.resteDu === 0) return sale;
+    const mine = (await this.repaymentsOf(boutiqueId, sale.client.id)).get(
+      sale.id,
+    );
+    return mine === undefined ? sale : saleWithRepayments(sale, mine);
   }
 
   /** Ouvre une vente depuis le numéro de son reçu (QR code). */
@@ -123,9 +110,12 @@ export class SalesService {
     current: AuthenticatedUser,
     numero: string,
   ): Promise<SaleDto> {
-    return this.readable(
-      current,
-      await this.repository.findByNumero(numero, current.boutiqueId),
+    return this.withRepayments(
+      current.boutiqueId,
+      this.readable(
+        current,
+        await this.repository.findByNumero(numero, current.boutiqueId),
+      ),
     );
   }
 

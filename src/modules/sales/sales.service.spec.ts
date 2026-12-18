@@ -115,6 +115,15 @@ class FakeRepository implements ISalesRepository {
     this.stored = stored;
   }
 
+  credit: Awaited<ReturnType<ISalesRepository['customerCredit']>> = {
+    sales: [],
+    payments: [],
+  };
+
+  customerCredit() {
+    return Promise.resolve(this.credit);
+  }
+
   findById(id: string) {
     return Promise.resolve(
       this.created !== undefined && id === this.created.id
@@ -525,6 +534,71 @@ describe('SalesService.getByNumero (QR code du reçu)', () => {
     await expect(
       new SalesService(new FakeRepository()).getByNumero(vendeur, 'W-999999'),
     ).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('SalesService.get — remboursements', () => {
+  const creditSale = sale({
+    id: 'v2',
+    client: { id: 'c1', nom: 'Mariam' },
+    total: 10_000n,
+    montantRegle: 2_000n,
+    resteDu: 8_000n,
+    userId: 'u2',
+  });
+
+  it('montre ce qui a été remboursé sur la vente et ce qui reste à payer', async () => {
+    const repository = new FakeRepository(creditSale);
+    repository.credit = {
+      sales: [{ id: 'v2', resteDu: 8_000n }],
+      payments: [
+        {
+          id: 'p1',
+          montant: 3_000n,
+          moyen: 'ORANGE_MONEY',
+          occurredAt: new Date('2026-12-05T10:00:00Z'),
+        },
+      ],
+    };
+
+    const dto = await new SalesService(repository).get(admin, 'v2');
+
+    expect(dto.resteDu).toBe(8_000);
+    expect(dto.rembourse).toBe(3_000);
+    expect(dto.resteActuel).toBe(5_000);
+    expect(dto.remboursements).toEqual([
+      {
+        le: '2026-12-05T10:00:00.000Z',
+        montant: 3_000,
+        moyen: 'ORANGE_MONEY',
+      },
+    ]);
+  });
+
+  it('sans remboursement : rien de remboursé, tout reste à payer', async () => {
+    const repository = new FakeRepository(creditSale);
+    repository.credit = {
+      sales: [{ id: 'v2', resteDu: 8_000n }],
+      payments: [],
+    };
+
+    const dto = await new SalesService(repository).get(admin, 'v2');
+
+    expect(dto.rembourse).toBe(0);
+    expect(dto.resteActuel).toBe(8_000);
+    expect(dto.remboursements).toEqual([]);
+  });
+
+  it('une vente annulée ne laisse rien à payer', async () => {
+    const repository = new FakeRepository({
+      ...creditSale,
+      statut: 'ANNULEE',
+      annulation: { le: NOW, motif: 'Erreur', par: 'Fatou' },
+    });
+
+    const dto = await new SalesService(repository).get(admin, 'v2');
+
+    expect(dto.resteActuel).toBe(0);
   });
 });
 

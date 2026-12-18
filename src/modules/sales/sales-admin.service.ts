@@ -21,8 +21,10 @@ import {
   SALES_ADMIN_REPOSITORY,
   type ISalesAdminRepository,
   type SaleListFilters,
+  type SaleListRow,
 } from './repositories/sales-admin-repository.interface';
 import { salesFilters } from './sales-filters';
+import type { SaleRepayments } from './repayment-allocation';
 import { SalesService } from './sales.service';
 
 /**
@@ -47,6 +49,7 @@ export class SalesAdminService {
       { skip: query.skip, take: query.limit },
       { by: query.sortBy, order: query.sortOrder },
     );
+    const allocations = await this.allocations(current.boutiqueId, items);
     return new PaginatedResult({
       items: items.map((row) => ({
         id: row.id,
@@ -59,11 +62,43 @@ export class SalesAdminService {
         total: Number(row.total),
         montantRegle: Number(row.montantRegle),
         resteDu: Number(row.resteDu),
+        rembourse: Number(allocations.get(row.id)?.rembourse ?? 0n),
+        resteActuel:
+          row.statut === 'ANNULEE'
+            ? 0
+            : Math.max(
+                Number(row.resteDu) -
+                  Number(allocations.get(row.id)?.rembourse ?? 0n),
+                0,
+              ),
       })),
       total,
       page: query.page,
       limit: query.limit,
     });
+  }
+
+  /** Remboursements répartis sur les ventes à crédit des clients de cette page. */
+  private async allocations(
+    boutiqueId: string,
+    rows: readonly SaleListRow[],
+  ): Promise<Map<string, SaleRepayments>> {
+    const customers = new Set(
+      rows
+        .filter((row) => row.clientId !== null && row.resteDu > 0n)
+        .map((row) => row.clientId),
+    );
+    const merged = new Map<string, SaleRepayments>();
+    for (const customerId of customers) {
+      if (customerId === null) continue;
+      for (const [id, value] of await this.sales.repaymentsOf(
+        boutiqueId,
+        customerId,
+      )) {
+        merged.set(id, value);
+      }
+    }
+    return merged;
   }
 
   async summary(
