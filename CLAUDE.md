@@ -32,7 +32,7 @@ Commandes Claude Code du projet : `/tache <id>` (réaliser une tâche), `/verifi
 1. Le stock est la **somme des mouvements**, jamais écrit à la main ; seul le `StockLedger` écrit dans `stock_movements` (ADR 0004).
 2. Le stock est en **unité de base** ; un carton de 24 n'est qu'un multiplicateur (ADR 0007).
 3. Le stock n'augmente qu'à la **réception**, de la quantité reçue ; les frais entrent dans le **coût de revient** (ADR 0008).
-4. **Rien ne s'efface** : une vente s'annule, un mouvement s'annule par un mouvement inverse.
+4. **Rien ne s'efface qui a un historique** : une vente s'annule, un mouvement s'annule par un mouvement inverse. Seule exception, voulue : l'administrateur (`records.delete`) supprime une fiche (produit, client, fournisseur, catégorie, dépense, compte) qui n'a aucun historique ; sinon l'API répond `CANNOT_DELETE_HAS_HISTORY` et on désactive.
 5. Le **fournisseur est facultatif** partout. Les **motifs** sont neutres (produit manquant, pas « vol »).
 6. Montants en **GNF entiers** (`BigInt`), quantités `Decimal(12,3)`.
 
