@@ -11,7 +11,7 @@ import {
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 
 export const STOCK_STATES = ['NORMAL', 'FAIBLE', 'EPUISE', 'NEGATIF'] as const;
-export const STOCK_SORT_KEYS = ['nom', 'stock'] as const;
+export const STOCK_SORT_KEYS = ['nom', 'stock', 'createdAt'] as const;
 export type StockSortKey = (typeof STOCK_SORT_KEYS)[number];
 
 function toBoolean({ value }: { value: unknown }): unknown {

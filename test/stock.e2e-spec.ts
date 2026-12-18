@@ -461,6 +461,14 @@ describe('Stock — grand livre et lectures (e2e)', () => {
       expect(desc).toEqual(['Produit neuf', 'Savon Lux']);
     });
 
+    it('trie du plus récemment ajouté au plus ancien', async () => {
+      const recent = await names('?sortBy=createdAt&sortOrder=desc&limit=100');
+      const old = await names('?sortBy=createdAt&sortOrder=asc&limit=100');
+
+      expect(recent).toHaveLength(6);
+      expect(recent).toEqual([...old].reverse());
+    });
+
     it('pagine sans doublon', async () => {
       const first = await names('?limit=3&page=1');
       const second = await names('?limit=3&page=2');
