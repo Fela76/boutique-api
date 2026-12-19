@@ -42,6 +42,9 @@ describe('Parcours administrateur et vendeur (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let server: App;
+  // Gardés pour le test suivant : la connexion est limitée à 5 essais par minute.
+  let adminToken = '';
+  let vendeurToken = '';
 
   async function login(identifiant: string, motDePasse: string) {
     const res = await request(server)
@@ -99,7 +102,7 @@ describe('Parcours administrateur et vendeur (e2e)', () => {
         nouveauMotDePasse: ADMIN_DEFINITIF,
       })
       .expect(200);
-    const adminToken = (changed.body as Envelope<LoginData>).data.accessToken;
+    adminToken = (changed.body as Envelope<LoginData>).data.accessToken;
 
     const created = await request(server)
       .post('/api/v1/users')
@@ -147,7 +150,7 @@ describe('Parcours administrateur et vendeur (e2e)', () => {
         nouveauMotDePasse: VENDEUR_DEFINITIF,
       })
       .expect(200);
-    const vendeurToken = (vendeurChanged.body as Envelope<LoginData>).data
+    vendeurToken = (vendeurChanged.body as Envelope<LoginData>).data
       .accessToken;
 
     // Le vendeur n'a pas la permission de gérer les utilisateurs.
@@ -159,5 +162,42 @@ describe('Parcours administrateur et vendeur (e2e)', () => {
     // Il peut se reconnecter avec son nouveau mot de passe, sans changement imposé.
     const again = await login(VENDEUR_ID, VENDEUR_DEFINITIF);
     expect(again.user.mustChangePassword).toBe(false);
+  });
+
+  it('un compte désactivé : la session en cours le sait, la connexion dit pourquoi', async () => {
+    const vendeurId = (
+      await prisma.user.findUniqueOrThrow({
+        where: { identifiant: VENDEUR_ID },
+      })
+    ).id;
+
+    await request(server)
+      .patch(`/api/v1/users/${vendeurId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ actif: false })
+      .expect(200);
+
+    // Son jeton est encore valide quelques minutes : /auth/me dit tout de suite que le compte est coupé.
+    const me = await request(server)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${vendeurToken}`)
+      .expect(401);
+    expect((me.body as Envelope<null>).error?.code).toBe('ACCOUNT_DISABLED');
+
+    // À la connexion : le bon mot de passe reçoit le motif, un mauvais ne révèle rien.
+    const refused = await request(server)
+      .post('/api/v1/auth/login')
+      .send({ identifiant: VENDEUR_ID, motDePasse: VENDEUR_DEFINITIF })
+      .expect(403);
+    expect((refused.body as Envelope<null>).error?.code).toBe(
+      'ACCOUNT_DISABLED',
+    );
+    const wrong = await request(server)
+      .post('/api/v1/auth/login')
+      .send({ identifiant: VENDEUR_ID, motDePasse: 'mauvais-mdp' })
+      .expect(401);
+    expect((wrong.body as Envelope<null>).error?.code).not.toBe(
+      'ACCOUNT_DISABLED',
+    );
   });
 });

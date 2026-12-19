@@ -26,6 +26,8 @@ export const LOCK_DURATION_MS = 10 * 60 * 1000;
 
 const INVALID_CREDENTIALS = 'Identifiant ou mot de passe incorrect.';
 const SESSION_EXPIRED = 'Session expirée. Reconnectez-vous.';
+const ACCOUNT_DISABLED_MESSAGE =
+  'Votre compte est désactivé. Contactez l’administrateur de la boutique.';
 
 @Injectable()
 export class AuthService {
@@ -37,7 +39,14 @@ export class AuthService {
 
   async login(dto: LoginDto, now: Date = new Date()): Promise<AuthResponseDto> {
     const user = await this.repository.findUserByIdentifiant(dto.identifiant);
-    if (user === null || !user.actif) {
+    if (user === null) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+    if (!user.actif) {
+      // Le statut du compte n'est dit qu'à qui connaît le mot de passe : pas de fuite à un inconnu.
+      if (await this.hasher.verify(dto.motDePasse, user.passwordHash)) {
+        throw this.accountDisabled(HttpStatus.FORBIDDEN);
+      }
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
     this.assertNotLocked(user, now);
@@ -147,6 +156,14 @@ export class AuthService {
     return toSessionUser(user, current.deviceId);
   }
 
+  private accountDisabled(status: HttpStatus): AppException {
+    return new AppException({
+      code: ErrorCode.ACCOUNT_DISABLED,
+      status,
+      message: ACCOUNT_DISABLED_MESSAGE,
+    });
+  }
+
   private assertNotLocked(user: User, now: Date): void {
     if (user.bloqueJusqua !== null && user.bloqueJusqua > now) {
       const retryAfter = Math.ceil(
@@ -174,7 +191,11 @@ export class AuthService {
 
   private async requireActiveUser(userId: string): Promise<User> {
     const user = await this.repository.findUserById(userId);
-    if (user === null || !user.actif) {
+    if (user !== null && !user.actif) {
+      // Désactivé pendant la session : l'interface prévient, puis déconnecte.
+      throw this.accountDisabled(HttpStatus.UNAUTHORIZED);
+    }
+    if (user === null) {
       throw new UnauthorizedException(SESSION_EXPIRED);
     }
     return user;
