@@ -6,13 +6,13 @@ import {
 } from '@nestjs/common';
 import type { User } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { permissionsOf } from '../../common/access/permission-catalog';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import type { AuthenticatedUser } from '../../types/auth';
 import type { AuthResponseDto, SessionUserDto } from './dto/auth-response.dto';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { LoginDto } from './dto/login.dto';
+import { toSessionUser } from './auth-session-user';
 import { PasswordHasher } from './password-hasher';
 import {
   AUTH_REPOSITORY,
@@ -248,16 +248,4 @@ export class AuthService {
       user: toSessionUser(user, deviceId),
     };
   }
-}
-
-function toSessionUser(user: User, deviceId: string | null): SessionUserDto {
-  return {
-    id: user.id,
-    nom: user.nom,
-    role: user.role,
-    boutiqueId: user.boutiqueId,
-    deviceId,
-    mustChangePassword: user.doitChangerMdp,
-    permissions: permissionsOf(user.role),
-  };
 }

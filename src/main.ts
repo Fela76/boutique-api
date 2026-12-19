@@ -25,6 +25,8 @@ async function bootstrap(): Promise<void> {
     bufferLogs: true,
   });
   app.useLogger(app.get(Logger));
+  // Un logo ou une photo de profil arrive en base 64 (≤ 200 Ko, soit ≈ 270 Ko de texte).
+  app.useBodyParser('json', { limit: '600kb' });
   // L'API ne voit que le conteneur Next.js. Sans ce réglage, la limitation de
   // débit (5 connexions / minute) serait partagée par tous les utilisateurs.
   // On fait confiance à un seul intermédiaire : l'adresse du client vient de

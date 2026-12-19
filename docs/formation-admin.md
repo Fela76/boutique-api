@@ -23,6 +23,17 @@
 
 L'écran Anomalies liste ce qui est à vérifier (stock négatif après une synchronisation, vente à revoir). Traitez-les chaque semaine. Une vente faite hors ligne sur un produit épuisé est acceptée : le stock devient négatif et une anomalie vous prévient.
 
+## Réglages
+
+Réglages est une liste de sections (sur ordinateur, la liste est à gauche et la section à droite). Un bouton **Enregistrer** apparaît en bas dès que vous changez quelque chose ; il disparaît une fois enregistré. Si vous quittez avec des changements non enregistrés, l'application vous prévient. Rien n'est obligatoire sauf le nom de la boutique.
+
+- **Ma boutique** : logo (choisissez une image, elle est recadrée en carré et réduite toute seule ; « Retirer » l'enlève), nom, slogan, adresse, téléphones, WhatsApp, e-mail, RCCM et NIF.
+- **Reçu** : cochez ce que le reçu affiche (logo, adresse, téléphones, RCCM et NIF, QR code), écrivez le message du bas (« Merci de votre visite »), choisissez 58 ou 80 mm pour le ticket (le PDF reste en A4). L'aperçu bouge en direct.
+- **Ventes et paiements** : activez ou coupez Espèces, Orange Money, MTN Mobile Money (un au moins reste actif) et notez votre numéro marchand : il s'imprime sur le reçu d'un paiement mobile. Un moyen coupé n'est plus proposé à la caisse ; une vente faite hors ligne avec un moyen coupé depuis est gardée et signalée « à vérifier ».
+- **Équipe et appareils** : utilisateurs, appareils autorisés, catégories de produits et de dépenses.
+- **Mon profil**, **Apparence** et **À propos** existent aussi pour vos vendeurs.
+- Chaque changement des réglages de la boutique est inscrit au journal : qui, quand, ancienne et nouvelle valeur.
+
 ## Comptes
 
 Écran Utilisateurs : créez un compte vendeur (mot de passe provisoire à remettre en main propre), désactivez-le quand la personne part. Le journal d'activité (écran Historique) dit qui a fait quoi.

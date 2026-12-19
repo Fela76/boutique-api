@@ -1,4 +1,30 @@
+import type { PaymentMethod } from '@prisma/client';
+
 export const SYNC_PULL_REPOSITORY = Symbol('SYNC_PULL_REPOSITORY');
+
+/** Ce que la boutique envoie à l'appareil pour vendre et imprimer hors ligne. */
+export interface PullBoutiqueRow {
+  nom: string;
+  adresse: string | null;
+  telephone: string | null;
+  plafondRemisePct: number;
+  slogan: string | null;
+  quartier: string | null;
+  ville: string | null;
+  telephone2: string | null;
+  whatsapp: string | null;
+  rccm: string | null;
+  nif: string | null;
+  recuAfficheLogo: boolean;
+  recuAfficheAdresse: boolean;
+  recuAfficheTelephones: boolean;
+  recuAfficheLegal: boolean;
+  recuAfficheQr: boolean;
+  recuLargeurMm: number;
+  messageRecu: string | null;
+  moyensPaiement: PaymentMethod[];
+  numeroMarchand: string | null;
+}
 
 /** Une ligne du journal : ses valeurs et sa position (`change_seq`). */
 export interface Changed<T> {
@@ -99,10 +125,6 @@ export interface ISyncPullRepository {
     limit: number,
   ): Promise<Changed<DeletedChange>[]>;
 
-  boutique(b: string): Promise<{
-    nom: string;
-    adresse: string | null;
-    telephone: string | null;
-    plafondRemisePct: number;
-  } | null>;
+  /** La boutique pour l'appareil : nom, reçu, moyens de paiement. Jamais le logo (il peut peser lourd). */
+  boutique(b: string): Promise<PullBoutiqueRow | null>;
 }

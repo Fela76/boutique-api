@@ -51,6 +51,10 @@ Référence pour `boutique-web`. Source : `src/common/errors/error-code.ts`.
 | `EXPENSE_CANCELLED`          | 409       | —                      | Rafraîchir la dépense (déjà annulée)                                                             |
 | `PURCHASE_NOT_EDITABLE`      | 409       | —                      | Achat déjà reçu, ou total sous ce qui est payé : plus modifiable                                 |
 | `CANNOT_DELETE_HAS_HISTORY`  | 409       | `blockers`             | Expliquer et proposer de désactiver à la place                                                   |
+| `PAYMENT_METHOD_DISABLED`    | 422       | `moyen`                | Choisir un autre moyen (désactivé dans les réglages)                                             |
+| `IMAGE_TOO_LARGE`            | 413       | `maxKo`                | Choisir une image plus légère                                                                    |
+| `IMAGE_INVALID`              | 422       | —                      | Choisir une image jpg, png ou webp                                                               |
+| `WRONG_PASSWORD`             | 403       | —                      | Redemander le mot de passe actuel                                                                |
 
 Un code publié est un contrat : on ne le renomme pas.
 

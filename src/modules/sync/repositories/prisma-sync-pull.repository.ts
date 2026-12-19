@@ -11,6 +11,7 @@ import type {
   ProductChange,
   StockChange,
   UnitChange,
+  PullBoutiqueRow,
 } from './sync-pull-repository.interface';
 
 /** Les montants et quantités sortent en texte : un `bigint` ne passe pas par JSON. */
@@ -214,15 +215,30 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
     );
   }
 
-  boutique(b: string) {
-    return this.prisma.boutique.findFirst({
-      where: { id: b },
-      select: {
-        nom: true,
-        adresse: true,
-        telephone: true,
-        plafondRemisePct: true,
-      },
-    });
+  async boutique(b: string): Promise<PullBoutiqueRow | null> {
+    const row = await this.prisma.boutique.findFirst({ where: { id: b } });
+    if (row === null) return null;
+    return {
+      nom: row.nom,
+      adresse: row.adresse,
+      telephone: row.telephone,
+      plafondRemisePct: row.plafondRemisePct,
+      slogan: row.slogan,
+      quartier: row.quartier,
+      ville: row.ville,
+      telephone2: row.telephone2,
+      whatsapp: row.whatsapp,
+      rccm: row.recuAfficheLegal ? row.rccm : null,
+      nif: row.recuAfficheLegal ? row.nif : null,
+      recuAfficheLogo: row.recuAfficheLogo,
+      recuAfficheAdresse: row.recuAfficheAdresse,
+      recuAfficheTelephones: row.recuAfficheTelephones,
+      recuAfficheLegal: row.recuAfficheLegal,
+      recuAfficheQr: row.recuAfficheQr,
+      recuLargeurMm: row.recuLargeurMm === 58 ? 58 : 80,
+      messageRecu: row.messageRecu,
+      moyensPaiement: row.moyensPaiement,
+      numeroMarchand: row.numeroMarchand,
+    };
   }
 }

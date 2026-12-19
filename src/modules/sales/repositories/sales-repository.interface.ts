@@ -1,3 +1,4 @@
+import type { PaymentMethod } from '@prisma/client';
 export const SALES_REPOSITORY = Symbol('SALES_REPOSITORY');
 
 export type PaymentMethodValue = 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO';
@@ -129,6 +130,8 @@ export interface ISalesRepository {
 
   /** Le plafond de remise du vendeur, en % du sous-total (RG-04). */
   discountCeiling(boutiqueId: string): Promise<number>;
+  /** Les moyens de paiement que la boutique accepte (réglages). */
+  acceptedPayments(boutiqueId: string): Promise<readonly PaymentMethod[]>;
 
   /**
    * Une seule transaction (RG-02, RG-03) : la vente, ses lignes au prix et au coût du

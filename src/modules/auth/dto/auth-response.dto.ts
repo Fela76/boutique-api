@@ -12,6 +12,19 @@ export class SessionUserDto {
   @ApiProperty()
   nom!: string;
 
+  @ApiProperty()
+  identifiant!: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  telephone!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Photo de profil ; null = initiales.',
+  })
+  photoUrl!: string | null;
+
   @ApiProperty({ enum: Role })
   role!: Role;
 

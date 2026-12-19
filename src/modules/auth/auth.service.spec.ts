@@ -13,8 +13,10 @@ import {
 } from './auth.service';
 import { PasswordHasher } from './password-hasher';
 import type {
+  ActiveSession,
   IAuthRepository,
   NewSession,
+  ProfileChanges,
 } from './repositories/auth-repository.interface';
 import { TokenService } from './token.service';
 
@@ -95,6 +97,27 @@ class InMemoryAuthRepository implements IAuthRepository {
     this.patchUser(userId, { passwordHash, doitChangerMdp: false });
     return Promise.resolve();
   }
+  updateProfile(userId: string, changes: ProfileChanges): Promise<User> {
+    this.patchUser(userId, changes);
+    return this.requireUser(userId);
+  }
+  updateIdentifiant(user: User, identifiant: string): Promise<User> {
+    this.patchUser(user.id, { identifiant });
+    return this.requireUser(user.id);
+  }
+  listActiveSessions(userId: string): Promise<ActiveSession[]> {
+    return Promise.resolve(
+      [...this.sessions.values()]
+        .filter((s) => s.userId === userId && s.revoqueAt === null)
+        .map((s) => ({ ...s, device: null })),
+    );
+  }
+  private requireUser(userId: string): Promise<User> {
+    const u = this.users.get(userId);
+    return u === undefined
+      ? Promise.reject(new Error('inconnu'))
+      : Promise.resolve(u);
+  }
   private patchUser(userId: string, patch: Partial<User>): void {
     const u = this.users.get(userId);
     if (u !== undefined) this.users.set(userId, { ...u, ...patch });
@@ -120,6 +143,8 @@ function makeUser(overrides: Partial<User> = {}): User {
     boutiqueId: BOUTIQUE,
     nom: 'Mariam',
     identifiant: '622000000',
+    telephone: null,
+    photoUrl: null,
     passwordHash: 'hash:secret1',
     role: 'VENDEUR',
     actif: true,
