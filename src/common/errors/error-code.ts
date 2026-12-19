@@ -13,6 +13,8 @@ export const ErrorCode = {
   // ── Authentification ──
   /** Trop d'échecs de connexion. `details.retryAfter` en secondes. */
   LOGIN_TEMPORARILY_LOCKED: 'LOGIN_TEMPORARILY_LOCKED',
+  /** Compte désactivé par l'administrateur (connexion refusée, ou session en cours coupée). */
+  ACCOUNT_DISABLED: 'ACCOUNT_DISABLED',
   /** Mot de passe provisoire à changer avant toute autre action. */
   MUST_CHANGE_PASSWORD: 'MUST_CHANGE_PASSWORD',
   /** Appareil inconnu ou désactivé pour cette boutique. */

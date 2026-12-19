@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Device, User, UserSession } from '@prisma/client';
 import { AppException } from '../../common/errors/app-exception';
+import { ErrorCode } from '../../common/errors/error-code';
 import type { Env } from '../../config/env.validation';
 import type { AuthenticatedUser } from '../../types/auth';
 import {
@@ -206,12 +207,33 @@ describe('AuthService', () => {
       expect(repo.users.get(user.id)?.echecsConnexion).toBe(0);
     });
 
-    it('refuse un compte désactivé', async () => {
+    it('compte désactivé : le bon mot de passe reçoit ACCOUNT_DISABLED (403)', async () => {
+      const { service, repo, user } = setup();
+      repo.users.set(user.id, { ...user, actif: false });
+      const failure = await service
+        .login({ identifiant: '622000000', motDePasse: 'secret1' }, NOW)
+        .catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(AppException);
+      expect(failure).toMatchObject({ code: ErrorCode.ACCOUNT_DISABLED });
+      expect((failure as AppException).getStatus()).toBe(403);
+    });
+
+    it('compte désactivé : un mauvais mot de passe ne révèle rien', async () => {
       const { service, repo, user } = setup();
       repo.users.set(user.id, { ...user, actif: false });
       await expect(
-        service.login({ identifiant: '622000000', motDePasse: 'secret1' }, NOW),
+        service.login({ identifiant: '622000000', motDePasse: 'mauvais' }, NOW),
       ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('désactivé pendant la session : /auth/me répond ACCOUNT_DISABLED (401)', async () => {
+      const { service, repo, user } = setup();
+      repo.users.set(user.id, { ...user, actif: false });
+      const failure = await service
+        .me({ userId: user.id, deviceId: null } as AuthenticatedUser)
+        .catch((error: unknown) => error);
+      expect(failure).toMatchObject({ code: ErrorCode.ACCOUNT_DISABLED });
+      expect((failure as AppException).getStatus()).toBe(401);
     });
 
     it('refuse un appareil inconnu de la boutique', async () => {
