@@ -1,3 +1,4 @@
+import type { PaymentMethod } from '@prisma/client';
 import type { AuthenticatedUser } from '../../types/auth';
 import type {
   Changed,
@@ -87,6 +88,22 @@ class FakeRepository implements ISyncPullRepository {
       adresse: null,
       telephone: null,
       plafondRemisePct: 5,
+      slogan: null,
+      quartier: null,
+      ville: null,
+      telephone2: null,
+      whatsapp: null,
+      rccm: null,
+      nif: null,
+      recuAfficheLogo: true,
+      recuAfficheAdresse: true,
+      recuAfficheTelephones: true,
+      recuAfficheLegal: false,
+      recuAfficheQr: true,
+      recuLargeurMm: 80,
+      messageRecu: null,
+      moyensPaiement: ['ESPECES'] as PaymentMethod[],
+      numeroMarchand: null,
     });
   }
 }

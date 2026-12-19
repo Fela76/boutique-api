@@ -43,6 +43,58 @@ export class PullBoutiqueDto {
     description: 'Remise maximale autorisée au vendeur, en % (RG-04).',
   })
   plafondRemisePct!: number;
+
+  @ApiProperty({ nullable: true, type: String })
+  slogan!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  quartier!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  ville!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  telephone2!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  whatsapp!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Seulement si le reçu affiche RCCM et NIF.',
+  })
+  rccm!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  nif!: string | null;
+
+  @ApiProperty()
+  recuAfficheLogo!: boolean;
+
+  @ApiProperty()
+  recuAfficheAdresse!: boolean;
+
+  @ApiProperty()
+  recuAfficheTelephones!: boolean;
+
+  @ApiProperty()
+  recuAfficheLegal!: boolean;
+
+  @ApiProperty()
+  recuAfficheQr!: boolean;
+
+  @ApiProperty()
+  recuLargeurMm!: number;
+
+  @ApiProperty({ nullable: true, type: String })
+  messageRecu!: string | null;
+
+  @ApiProperty({ enum: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'], isArray: true })
+  moyensPaiement!: ('ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO')[];
+
+  @ApiProperty({ nullable: true, type: String })
+  numeroMarchand!: string | null;
 }
 
 export class PullProductDto {

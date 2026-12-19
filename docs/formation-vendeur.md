@@ -30,6 +30,16 @@ Vous ne pouvez pas effacer une vente : demandez à l'administrateur de l'annuler
 
 Menu **Mes ventes** : la liste de vos ventes du jour, même hors ligne.
 
+## Mes réglages
+
+Ouvrez Réglages :
+
+- **Mon profil** : ajoutez votre photo (sinon vos initiales s'affichent), changez votre nom et votre téléphone, voyez les appareils où vous êtes connecté. Pour changer votre **identifiant de connexion**, il faut votre mot de passe actuel ; la prochaine fois, connectez-vous avec le nouvel identifiant.
+- **Apparence** : thème clair, sombre, ou comme le téléphone ; texte « Grande » pour mieux lire. Le choix s'applique tout de suite.
+- **À propos** : version, état de la synchronisation, « Recharger » quand une mise à jour est prête, et **Se déconnecter**.
+
+Le nom de la boutique, le reçu et les moyens de paiement sont réglés par l'administrateur.
+
 ## Règles simples
 
 - Ne partagez jamais votre mot de passe.

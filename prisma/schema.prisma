@@ -103,15 +103,36 @@ enum AnomalyType {
 // ─── Boutique et comptes ─────────────────────────────────────────────────────
 
 model Boutique {
-  id               String   @id @default(uuid()) @db.Uuid
-  nom              String
-  adresse          String?
-  telephone        String?
-  logoUrl          String?  @map("logo_url")
-  messageRecu      String?  @map("message_recu")
-  plafondRemisePct Int      @default(0) @map("plafond_remise_pct")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  id                    String          @id @default(uuid()) @db.Uuid
+  nom                   String
+  adresse               String?
+  telephone             String?
+  logoUrl               String?         @map("logo_url")
+  messageRecu           String?         @map("message_recu")
+  plafondRemisePct      Int             @default(0) @map("plafond_remise_pct")
+  slogan                String?
+  quartier              String?
+  ville                 String?
+  telephone2            String?         @map("telephone_2")
+  whatsapp              String?
+  email                 String?
+  /// Informations légales facultatives.
+  rccm                  String?
+  nif                   String?
+  /// Reçu : ce qui s'imprime (valeurs par défaut = comportement d'avant les réglages).
+  recuAfficheLogo       Boolean         @default(true) @map("recu_affiche_logo")
+  recuAfficheAdresse    Boolean         @default(true) @map("recu_affiche_adresse")
+  recuAfficheTelephones Boolean         @default(true) @map("recu_affiche_telephones")
+  recuAfficheLegal      Boolean         @default(false) @map("recu_affiche_legal")
+  recuAfficheQr         Boolean         @default(true) @map("recu_affiche_qr")
+  /// Largeur du ticket en mm : 58 ou 80 (le PDF reste en A4).
+  recuLargeurMm         Int             @default(80) @map("recu_largeur_mm")
+  /// Moyens de paiement acceptés ; au moins un.
+  moyensPaiement        PaymentMethod[] @default([ESPECES, ORANGE_MONEY, MTN_MOMO]) @map("moyens_paiement")
+  /// Numéro marchand imprimé sur le reçu (Orange Money, MTN MoMo).
+  numeroMarchand        String?         @map("numero_marchand")
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
 
   users             User[]
   devices           Device[]
@@ -137,6 +158,8 @@ model User {
   /// Identifiant de connexion (souvent le téléphone). Unique sur toute la
   /// plateforme, pour que la connexion n'ait pas à demander la boutique (SaaS).
   identifiant     String    @unique
+  telephone       String?
+  photoUrl        String?   @map("photo_url")
   passwordHash    String    @map("password_hash")
   role            Role
   actif           Boolean   @default(true)

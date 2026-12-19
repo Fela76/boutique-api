@@ -32,6 +32,10 @@ export const issues = {
     type: 'MODIFICATION_CONCURRENTE',
     message: 'Le client a été désactivé avant que cette vente soit envoyée.',
   }),
+  paymentDisabled: (label: string): SaleIssue => ({
+    type: 'MODIFICATION_CONCURRENTE',
+    message: `${label} a été désactivé dans les réglages avant que cette vente soit envoyée.`,
+  }),
   discount: (discount: number, ceilingPct: number): SaleIssue => ({
     type: 'PRIX_DIFFERENT',
     message: `Remise de ${gnf(discount)}, au-dessus du plafond actuel de ${String(ceilingPct)} %.`,

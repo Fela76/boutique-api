@@ -5,6 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { PaymentMethod } from '@prisma/client';
 import { hasPermission } from '../../common/access/permission-catalog';
 import { PERMISSION_KEY } from '../../common/decorators/require-permission.decorator';
 import { AppException } from '../../common/errors/app-exception';
@@ -148,6 +149,11 @@ class FakeRepository implements ISalesRepository {
 
   discountCeiling() {
     return Promise.resolve(this.ceiling);
+  }
+
+  accepted: PaymentMethod[] = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'];
+  acceptedPayments() {
+    return Promise.resolve(this.accepted);
   }
 
   create(_b: string, input: NewSale) {
@@ -397,6 +403,58 @@ describe('SalesService.create', () => {
         ),
       ).rejects.toThrow(BadRequestException);
     }
+  });
+
+  describe('les moyens de paiement des réglages', () => {
+    const orange = [{ moyen: 'ORANGE_MONEY' as const, montant: 7_500 }];
+
+    it('un moyen désactivé est refusé, la vente n’est pas écrite', async () => {
+      const repository = new FakeRepository();
+      repository.accepted = ['ESPECES'];
+      expect(
+        await failure(
+          new SalesService(repository).create(
+            vendeur,
+            dto({ paiements: orange }),
+            NOW,
+          ),
+        ),
+      ).toEqual({
+        code: 'PAYMENT_METHOD_DISABLED',
+        status: 422,
+        details: { moyen: 'ORANGE_MONEY' },
+      });
+      expect(repository.created).toBeUndefined();
+    });
+
+    it('un moyen actif passe', async () => {
+      const repository = new FakeRepository();
+      repository.accepted = ['ORANGE_MONEY'];
+      await new SalesService(repository).create(
+        vendeur,
+        dto({ paiements: orange }),
+        NOW,
+      );
+      expect(repository.created?.paiements[0]?.moyen).toBe('ORANGE_MONEY');
+    });
+
+    it('à la synchronisation, la vente est gardée et marquée « à vérifier »', async () => {
+      const repository = new FakeRepository();
+      repository.accepted = ['ESPECES'];
+      await new SalesService(repository).create(
+        vendeur,
+        dto({ paiements: orange }),
+        NOW,
+        { offline: true },
+      );
+      expect(repository.created?.anomalies).toEqual([
+        expect.objectContaining({
+          type: 'MODIFICATION_CONCURRENTE',
+          message:
+            'Orange Money a été désactivé dans les réglages avant que cette vente soit envoyée.',
+        }),
+      ]);
+    });
   });
 
   describe('la remise (RG-04)', () => {

@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { Device, User, UserSession } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
-import type { IAuthRepository, NewSession } from './auth-repository.interface';
+import { recordAudit } from '../../audit-logs/audit-log';
+import type {
+  ActiveSession,
+  IAuthRepository,
+  NewSession,
+  ProfileChanges,
+} from './auth-repository.interface';
 
 /**
  * Seule classe du module qui touche Prisma. Les requêtes sur `user` se font
@@ -93,6 +99,39 @@ export class PrismaAuthRepository implements IAuthRepository {
     await this.prisma.user.update({
       where: { id: userId },
       data: { passwordHash, doitChangerMdp: false },
+    });
+  }
+
+  updateProfile(userId: string, changes: ProfileChanges): Promise<User> {
+    // eslint-disable-next-line boutique/require-boutique-id-filter -- utilisateur issu d'une session déjà vérifiée
+    return this.prisma.user.update({ where: { id: userId }, data: changes });
+  }
+
+  updateIdentifiant(user: User, identifiant: string): Promise<User> {
+    return this.prisma.$transaction(async (tx) => {
+      // eslint-disable-next-line boutique/require-boutique-id-filter -- utilisateur issu d'une session déjà vérifiée
+      const updated = await tx.user.update({
+        where: { id: user.id },
+        data: { identifiant },
+      });
+      await recordAudit(tx, {
+        boutiqueId: user.boutiqueId,
+        userId: user.id,
+        action: 'user.identifiant',
+        entityType: 'user',
+        entityId: user.id,
+        avant: { identifiant: user.identifiant },
+        apres: { identifiant },
+      });
+      return updated;
+    });
+  }
+
+  listActiveSessions(userId: string): Promise<ActiveSession[]> {
+    return this.prisma.userSession.findMany({
+      where: { userId, revoqueAt: null, expireAt: { gt: new Date() } },
+      include: { device: { select: { nom: true } } },
+      orderBy: { dernierUsageAt: 'desc' },
     });
   }
 }

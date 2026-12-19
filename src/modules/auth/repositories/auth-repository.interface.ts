@@ -1,5 +1,16 @@
 import type { Device, User, UserSession } from '@prisma/client';
 
+/** Ce qu'un utilisateur change sur son propre profil. */
+export interface ProfileChanges {
+  nom?: string;
+  telephone?: string | null;
+  photoUrl?: string | null;
+}
+
+export type ActiveSession = UserSession & {
+  device: Pick<Device, 'nom'> | null;
+};
+
 export const AUTH_REPOSITORY = Symbol('AUTH_REPOSITORY');
 
 export interface NewSession {
@@ -49,4 +60,10 @@ export interface IAuthRepository {
 
   /** Nouveau mot de passe ; lève l'obligation de le changer. */
   updatePassword(userId: string, passwordHash: string): Promise<void>;
+
+  updateProfile(userId: string, changes: ProfileChanges): Promise<User>;
+  /** Change l'identifiant et l'écrit au journal d'audit (ancien → nouveau). */
+  updateIdentifiant(user: User, identifiant: string): Promise<User>;
+  /** Sessions ouvertes (ni fermées ni expirées), les plus récentes d'abord. */
+  listActiveSessions(userId: string): Promise<ActiveSession[]>;
 }

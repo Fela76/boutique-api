@@ -63,6 +63,16 @@ export const ErrorCode = {
   EXPENSE_CANCELLED: 'EXPENSE_CANCELLED',
   PURCHASE_NOT_EDITABLE: 'PURCHASE_NOT_EDITABLE',
 
+  // ── Réglages ──
+  /** Moyen de paiement désactivé dans les réglages de la boutique. */
+  PAYMENT_METHOD_DISABLED: 'PAYMENT_METHOD_DISABLED',
+  /** `details.maxKo` : poids maximum de l'image acceptée. */
+  IMAGE_TOO_LARGE: 'IMAGE_TOO_LARGE',
+  /** Pas une image jpg, png ou webp. */
+  IMAGE_INVALID: 'IMAGE_INVALID',
+  /** Mot de passe actuel faux (changement d'identifiant). */
+  WRONG_PASSWORD: 'WRONG_PASSWORD',
+
   // ── Suppressions ──
   /** `details.blockers` : ce qui empêche la suppression (ventes, achats, stock…). */
   CANNOT_DELETE_HAS_HISTORY: 'CANNOT_DELETE_HAS_HISTORY',

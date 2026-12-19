@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type PaymentMethod } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { recordAudit } from '../../audit-logs/audit-log';
@@ -166,6 +166,14 @@ export class PrismaSalesRepository implements ISalesRepository {
       select: { plafondRemisePct: true },
     });
     return boutique?.plafondRemisePct ?? 0;
+  }
+
+  async acceptedPayments(boutiqueId: string): Promise<PaymentMethod[]> {
+    const boutique = await this.prisma.boutique.findUnique({
+      where: { id: boutiqueId },
+      select: { moyensPaiement: true },
+    });
+    return boutique?.moyensPaiement ?? [];
   }
 
   async create(boutiqueId: string, input: NewSale): Promise<{ id: string }> {

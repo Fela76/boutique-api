@@ -14,6 +14,7 @@ import { ErrorCode } from '../../common/errors/error-code';
 import type { AuthenticatedUser } from '../../types/auth';
 import type { CreateSaleDto, SaleDto, SaleLineInputDto } from './dto/sale.dto';
 import { issues, type SaleIssue } from './offline-issues';
+import { checkPaymentMethods } from './sale-payment-check';
 import { baseQuantity, lineLabel, SalePlanError } from './sale-plan';
 import {
   indicativePrice,
@@ -156,6 +157,13 @@ export class SalesService {
       totals,
       found,
     );
+    if ((dto.paiements ?? []).length > 0) {
+      checkPaymentMethods(
+        dto.paiements ?? [],
+        await this.repository.acceptedPayments(current.boutiqueId),
+        found,
+      );
+    }
 
     await this.repository.create(current.boutiqueId, {
       id,
