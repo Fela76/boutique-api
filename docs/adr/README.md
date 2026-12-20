@@ -13,3 +13,4 @@ Une décision structurante = un fichier `NNNN-titre.md` : contexte, décision, c
 | [0007](0007-unite-de-base-et-conditionnements.md)        | Unité de base et conditionnements                | Accepté |
 | [0008](0008-receptions-partielles-et-cout-de-revient.md) | Réceptions partielles et coût de revient         | Accepté |
 | [0009](0009-reglages-de-la-boutique.md)                  | Réglages de la boutique                          | Accepté |
+| [0010](0010-tarifs-detail-gros.md)                       | Tarifs détail et gros                            | Accepté |
