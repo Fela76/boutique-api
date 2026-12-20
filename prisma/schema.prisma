@@ -274,8 +274,6 @@ model Product {
   prixVente      BigInt?   @map("prix_vente")
   /// Prix minimum DÉTAIL : sous lui un vendeur ne peut pas vendre ; vide : pas de minimum.
   prixMin        BigInt?   @map("prix_min")
-  /// Prix indicatif GROS de l'unité de base ; vide : le prix détail s'applique.
-  prixGros       BigInt?   @map("prix_gros")
   /// Prix minimum GROS ; vide : voir `sale-price.ts`.
   prixMinGros    BigInt?   @map("prix_min_gros")
   /// Prix d'achat de référence saisi par l'admin.
@@ -328,8 +326,6 @@ model ProductPackaging {
   prixVente    BigInt?  @map("prix_vente")
   /// Prix minimum DÉTAIL du conditionnement ; vide = quantiteBase × prix minimum de l'unité.
   prixMin      BigInt?  @map("prix_min")
-  /// Prix GROS du conditionnement ; vide = son prix détail.
-  prixGros     BigInt?  @map("prix_gros")
   /// Prix minimum GROS du conditionnement ; vide : voir `sale-price.ts`.
   prixMinGros  BigInt?  @map("prix_min_gros")
   codeBarres   String?  @map("code_barres")
