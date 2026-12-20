@@ -45,10 +45,6 @@ export function normalizeInput(input: PackagingInputDto): PackagingInput {
     input.prixMin === undefined || input.prixMin === null
       ? null
       : BigInt(input.prixMin);
-  const prixGros =
-    input.prixGros === undefined || input.prixGros === null
-      ? null
-      : BigInt(input.prixGros);
   const prixMinGros =
     input.prixMinGros === undefined || input.prixMinGros === null
       ? null
@@ -61,7 +57,6 @@ export function normalizeInput(input: PackagingInputDto): PackagingInput {
     quantiteBase: input.quantiteBase,
     prixVente,
     prixMin,
-    prixGros,
     prixMinGros,
     codeBarres: code === undefined || code === '' ? null : code,
   };

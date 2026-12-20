@@ -197,7 +197,6 @@ export class ProductsService {
         supplierId: dto.supplierId ?? null,
         prixVente: toAmount(dto.prixVente),
         prixMin: toAmount(dto.prixMin),
-        prixGros: toAmount(dto.prixGros),
         prixMinGros: toAmount(dto.prixMinGros),
         prixAchat: BigInt(dto.prixAchat ?? 0),
         seuilAlerte,
@@ -223,8 +222,6 @@ export class ProductsService {
       (changes.prixVente !== undefined &&
         changes.prixVente !== existing.prixVente) ||
       (changes.prixMin !== undefined && changes.prixMin !== existing.prixMin) ||
-      (changes.prixGros !== undefined &&
-        changes.prixGros !== existing.prixGros) ||
       (changes.prixMinGros !== undefined &&
         changes.prixMinGros !== existing.prixMinGros) ||
       (changes.prixAchat !== undefined &&
@@ -394,7 +391,6 @@ function toChanges(
       ? { prixVente: toAmount(dto.prixVente) }
       : {}),
     ...(dto.prixMin !== undefined ? { prixMin: toAmount(dto.prixMin) } : {}),
-    ...(dto.prixGros !== undefined ? { prixGros: toAmount(dto.prixGros) } : {}),
     ...(dto.prixMinGros !== undefined
       ? { prixMinGros: toAmount(dto.prixMinGros) }
       : {}),

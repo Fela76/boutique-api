@@ -13,7 +13,6 @@ export interface ProductRow {
   supplierId: string | null;
   prixVente: bigint | null;
   prixMin: bigint | null;
-  prixGros: bigint | null;
   prixMinGros: bigint | null;
   prixAchat: bigint;
   coutRevient: bigint;
@@ -35,7 +34,6 @@ export interface ScannedPackaging {
   quantiteBase: number;
   prixVente: bigint | null;
   prixMin: bigint | null;
-  prixGros: bigint | null;
   prixMinGros: bigint | null;
 }
 
@@ -48,7 +46,6 @@ export interface CatalogRow {
   supplierId: string | null;
   prixVente: bigint | null;
   prixMin: bigint | null;
-  prixGros: bigint | null;
   prixMinGros: bigint | null;
   prixAchat: bigint;
   coutRevient: bigint;
@@ -63,7 +60,6 @@ export interface CatalogRow {
     quantiteBase: number;
     prixVente: bigint | null;
     prixMin: bigint | null;
-    prixGros: bigint | null;
     prixMinGros: bigint | null;
     codeBarres: string | null;
   }[];
@@ -91,7 +87,6 @@ export interface NewProduct {
   supplierId: string | null;
   prixVente: bigint | null;
   prixMin: bigint | null;
-  prixGros: bigint | null;
   prixMinGros: bigint | null;
   prixAchat: bigint;
   seuilAlerte: number;
@@ -107,7 +102,6 @@ export interface ProductChanges {
   supplierId?: string | null;
   prixVente?: bigint | null;
   prixMin?: bigint | null;
-  prixGros?: bigint | null;
   prixMinGros?: bigint | null;
   prixAchat?: bigint;
   seuilAlerte?: number;

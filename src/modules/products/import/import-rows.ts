@@ -211,20 +211,10 @@ export function validateRows(
     const nom = checkName(values.nom ?? '');
     const unit = checkUnit(values.unite ?? '', units);
     const prixMin = checkMinimum(values.prixMin ?? '');
-    const prixGros = checkGros(values.prixGros ?? '', 'Prix gros');
     const prixMinGros = checkGros(
       values.prixMinGros ?? '',
       'Prix minimum gros',
     );
-    const grosOrder =
-      prixGros.value !== null &&
-      prixMinGros.value !== null &&
-      prixMinGros.value > prixGros.value
-        ? {
-            value: null,
-            problem: 'Prix minimum gros : pas plus haut que le prix gros.',
-          }
-        : { value: null };
     const prixAchat = checkOptionalPrice(values.prixAchat ?? '');
     const category = checkCategory(values.categorie ?? '', categories);
     const threshold = checkThreshold(values.seuilAlerte ?? '', unit.value);
@@ -235,9 +225,7 @@ export function validateRows(
       nom,
       unit,
       prixMin,
-      prixGros,
       prixMinGros,
-      grosOrder,
       prixAchat,
       category,
       threshold,
@@ -265,7 +253,6 @@ export function validateRows(
         supplierId: null,
         prixVente: null,
         prixMin: prixMin.value,
-        prixGros: prixGros.value,
         prixMinGros: prixMinGros.value,
         prixAchat: prixAchat.value,
         seuilAlerte: threshold.value,

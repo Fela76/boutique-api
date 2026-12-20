@@ -40,7 +40,6 @@ function toRow(product: ProductWithRelations): ProductRow {
     supplierId: product.supplierId,
     prixVente: product.prixVente,
     prixMin: product.prixMin,
-    prixGros: product.prixGros,
     prixMinGros: product.prixMinGros,
     prixAchat: product.prixAchat,
     coutRevient: product.coutRevient,
@@ -146,7 +145,6 @@ export class PrismaProductsRepository implements IProductsRepository {
         supplierId: product.supplierId,
         prixVente: product.prixVente,
         prixMin: product.prixMin,
-        prixGros: product.prixGros,
         prixMinGros: product.prixMinGros,
         prixAchat: product.prixAchat,
         coutRevient: product.coutRevient,
@@ -161,7 +159,6 @@ export class PrismaProductsRepository implements IProductsRepository {
           quantiteBase: toNumber(packaging.quantiteBase),
           prixVente: packaging.prixVente,
           prixMin: packaging.prixMin,
-          prixGros: packaging.prixGros,
           prixMinGros: packaging.prixMinGros,
           codeBarres: packaging.codeBarres,
         })),
@@ -212,7 +209,6 @@ export class PrismaProductsRepository implements IProductsRepository {
         quantiteBase: toNumber(packaging.quantiteBase),
         prixVente: packaging.prixVente,
         prixMin: packaging.prixMin,
-        prixGros: packaging.prixGros,
         prixMinGros: packaging.prixMinGros,
       },
     };
@@ -296,7 +292,6 @@ export class PrismaProductsRepository implements IProductsRepository {
           nom: data.nom,
           prixVente: data.prixVente === null ? null : Number(data.prixVente),
           prixMin: data.prixMin === null ? null : Number(data.prixMin),
-          prixGros: data.prixGros === null ? null : Number(data.prixGros),
           prixMinGros:
             data.prixMinGros === null ? null : Number(data.prixMinGros),
           prixAchat: Number(data.prixAchat),
@@ -324,7 +319,6 @@ export class PrismaProductsRepository implements IProductsRepository {
             select: {
               prixVente: true,
               prixMin: true,
-              prixGros: true,
               prixMinGros: true,
               prixAchat: true,
             },
@@ -373,14 +367,12 @@ export class PrismaProductsRepository implements IProductsRepository {
           avant: {
             prixVente: toAmount(before?.prixVente ?? null),
             prixMin: toAmount(before?.prixMin ?? null),
-            prixGros: toAmount(before?.prixGros ?? null),
             prixMinGros: toAmount(before?.prixMinGros ?? null),
             prixAchat: Number(before?.prixAchat ?? 0n),
           },
           apres: {
             prixVente: toAmount(updated.prixVente),
             prixMin: toAmount(updated.prixMin),
-            prixGros: toAmount(updated.prixGros),
             prixMinGros: toAmount(updated.prixMinGros),
             prixAchat: Number(updated.prixAchat),
           },

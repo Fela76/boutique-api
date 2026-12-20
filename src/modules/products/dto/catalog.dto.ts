@@ -53,13 +53,6 @@ export class CatalogPackagingDto {
   @ApiProperty({
     nullable: true,
     type: Number,
-    description: 'Prix indicatif GROS, en GNF.',
-  })
-  prixGros!: number | null;
-
-  @ApiProperty({
-    nullable: true,
-    type: Number,
     description: 'Prix minimum GROS, en GNF.',
   })
   prixMinGros!: number | null;
@@ -90,13 +83,6 @@ export class CatalogItemDto {
 
   @ApiProperty({ nullable: true, type: Number })
   prixMin!: number | null;
-
-  @ApiProperty({
-    nullable: true,
-    type: Number,
-    description: 'Prix indicatif GROS, en GNF.',
-  })
-  prixGros!: number | null;
 
   @ApiProperty({
     nullable: true,

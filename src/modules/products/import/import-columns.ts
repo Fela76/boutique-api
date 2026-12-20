@@ -5,7 +5,6 @@ export const COLUMN_KEYS = [
   'nom',
   'unite',
   'prixMin',
-  'prixGros',
   'prixMinGros',
   'prixAchat',
   'categorie',
@@ -23,7 +22,6 @@ const ALIASES: Record<ColumnKey, readonly string[]> = {
   nom: ['nom', 'produit', 'designation', 'libelle', 'nom du produit'],
   unite: ['unite', 'unite de vente'],
   prixMin: ['prix minimum', 'prix min', 'minimum'],
-  prixGros: ['prix gros', 'prix de gros', 'gros'],
   prixMinGros: [
     'prix minimum gros',
     'prix min gros',
@@ -75,7 +73,6 @@ export const COLUMN_TITLES: Record<ColumnKey, string> = {
   nom: 'Nom',
   unite: 'Unité',
   prixMin: 'Prix minimum',
-  prixGros: 'Prix gros',
   prixMinGros: 'Prix minimum gros',
   prixAchat: "Prix d'achat",
   categorie: 'Catégorie',

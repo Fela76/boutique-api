@@ -49,7 +49,6 @@ describe('validateRows — lignes valides', () => {
           supplierId: null,
           prixVente: null,
           prixMin: 2500n,
-          prixGros: null,
           prixMinGros: null,
           prixAchat: 0n,
           seuilAlerte: 0,
@@ -204,34 +203,20 @@ describe('validateRows — lignes en erreur', () => {
   });
 });
 
-describe('validateRows — prix de gros', () => {
-  it('lit le prix gros et le minimum gros, facultatifs', () => {
-    const { valid, errors } = run(
-      row(2, { ...base, prixGros: '2400', prixMinGros: '2200' }),
-    );
+describe('validateRows — minimum de gros', () => {
+  it('lit le minimum gros, facultatif', () => {
+    const { valid, errors } = run(row(2, { ...base, prixMinGros: '2200' }));
     expect(errors).toEqual([]);
-    expect(valid[0]?.product).toMatchObject({
-      prixGros: 2400n,
-      prixMinGros: 2200n,
-    });
+    expect(valid[0]?.product).toMatchObject({ prixMinGros: 2200n });
   });
 
   it('une case vide veut dire « le prix détail s’applique »', () => {
-    const { valid } = run(row(2, { ...base, prixGros: '', prixMinGros: ' ' }));
-    expect(valid[0]?.product).toMatchObject({
-      prixGros: null,
-      prixMinGros: null,
-    });
+    const { valid } = run(row(2, { ...base, prixMinGros: ' ' }));
+    expect(valid[0]?.product).toMatchObject({ prixMinGros: null });
   });
 
-  it('refuse un prix gros décimal, et un minimum gros au-dessus du prix gros', () => {
-    const decimal = run(row(2, { ...base, prixGros: '12,5' }));
-    expect(decimal.errors[0]?.message).toContain('Prix gros');
-    const inverse = run(
-      row(3, { ...base, prixGros: '2000', prixMinGros: '2500' }),
-    );
-    expect(inverse.errors[0]?.message).toContain(
-      'Prix minimum gros : pas plus haut que le prix gros.',
-    );
+  it('refuse un minimum gros décimal', () => {
+    const decimal = run(row(2, { ...base, prixMinGros: '12,5' }));
+    expect(decimal.errors[0]?.message).toContain('Prix minimum gros');
   });
 });

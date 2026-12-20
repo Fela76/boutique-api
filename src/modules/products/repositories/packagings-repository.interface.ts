@@ -6,7 +6,6 @@ export interface PackagingRow {
   quantiteBase: number;
   prixVente: bigint | null;
   prixMin: bigint | null;
-  prixGros: bigint | null;
   prixMinGros: bigint | null;
   codeBarres: string | null;
   actif: boolean;
@@ -17,7 +16,6 @@ export interface PackagingWrite {
   quantiteBase: number;
   prixVente: bigint | null;
   prixMin: bigint | null;
-  prixGros: bigint | null;
   prixMinGros: bigint | null;
   codeBarres: string | null;
 }

@@ -15,7 +15,6 @@ function toRow(packaging: ProductPackaging): PackagingRow {
     quantiteBase: Number(packaging.quantiteBase.toString()),
     prixVente: packaging.prixVente,
     prixMin: packaging.prixMin,
-    prixGros: packaging.prixGros,
     prixMinGros: packaging.prixMinGros,
     codeBarres: packaging.codeBarres,
     actif: packaging.actif,
