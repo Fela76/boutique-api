@@ -32,7 +32,6 @@ interface ProductBody {
   id: string;
   prixVente: number | null;
   prixMin: number | null;
-  prixGros: number | null;
   prixMinGros: number | null;
   prixAchat?: number;
   coutRevient?: number;
@@ -141,7 +140,6 @@ describe('Tarifs détail et gros (e2e)', () => {
         nom: 'Huile 1 L',
         prixVente: 20_000n,
         prixMin: 18_000n,
-        prixGros: 17_000n,
         prixMinGros: 15_500n,
         prixAchat: 12_000n,
         coutRevient: 12_000n,
@@ -156,7 +154,6 @@ describe('Tarifs détail et gros (e2e)', () => {
         quantiteBase: 12,
         prixVente: 230_000n,
         prixMin: 210_000n,
-        prixGros: 195_000n,
         prixMinGros: 180_000n,
       },
     });
@@ -185,7 +182,6 @@ describe('Tarifs détail et gros (e2e)', () => {
           nom: 'Sucre 1 kg',
           unitId,
           prixMin: 1_800,
-          prixGros: 2_000,
           prixMinGros: 1_700,
           prixAchat: 1_500,
         })
@@ -193,7 +189,6 @@ describe('Tarifs détail et gros (e2e)', () => {
       const created = data<ProductBody>(res);
       expect(created).toMatchObject({
         prixMin: 1_800,
-        prixGros: 2_000,
         prixMinGros: 1_700,
       });
       const read = await request(server)
@@ -201,7 +196,6 @@ describe('Tarifs détail et gros (e2e)', () => {
         .set(auth(admin))
         .expect(200);
       expect(data<ProductBody>(read)).toMatchObject({
-        prixGros: 2_000,
         prixMinGros: 1_700,
       });
     });
@@ -217,20 +211,18 @@ describe('Tarifs détail et gros (e2e)', () => {
       const patched = await request(server)
         .patch(`/api/v1/products/${id}`)
         .set(auth(admin))
-        .send({ prixGros: 800, prixMinGros: 700 })
+        .send({ prixMinGros: 700 })
         .expect(200);
       expect(data<ProductBody>(patched)).toMatchObject({
-        prixGros: 800,
         prixMinGros: 700,
       });
       const cleared = await request(server)
         .patch(`/api/v1/products/${id}`)
         .set(auth(admin))
-        .send({ prixGros: null })
+        .send({ prixMinGros: null })
         .expect(200);
       expect(data<ProductBody>(cleared)).toMatchObject({
-        prixGros: null,
-        prixMinGros: 700,
+        prixMinGros: null,
       });
       const audits = await prisma.auditLog.findMany({
         where: { entityId: id, action: 'product.price' },
@@ -242,7 +234,7 @@ describe('Tarifs détail et gros (e2e)', () => {
       await request(server)
         .post('/api/v1/products')
         .set(auth(admin))
-        .send({ nom: 'Faux', unitId, prixGros: -5 })
+        .send({ nom: 'Faux', unitId, prixMinGros: -5 })
         .expect(400);
       await request(server)
         .post('/api/v1/products')
@@ -262,15 +254,14 @@ describe('Tarifs détail et gros (e2e)', () => {
               nom: 'Carton de 12',
               quantiteBase: 12,
               prixMin: 210_000,
-              prixGros: 195_000,
               prixMinGros: 180_000,
             },
           ],
         })
         .expect(200);
-      expect(
-        data<{ prixGros: number | null; prixMinGros: number | null }[]>(res)[0],
-      ).toMatchObject({ prixGros: 195_000, prixMinGros: 180_000 });
+      expect(data<{ prixMinGros: number | null }[]>(res)[0]).toMatchObject({
+        prixMinGros: 180_000,
+      });
     });
   });
 
@@ -287,14 +278,21 @@ describe('Tarifs détail et gros (e2e)', () => {
       });
     });
 
-    it('au tarif gros : prix gros proposé, tarif gardé sur la ligne', async () => {
+    it('au tarif gros : le prix négocié est gardé avec son tarif', async () => {
       const res = await sell(
-        [{ productId: HUILE, quantiteSaisie: 1, tarif: 'GROS' }],
+        [
+          {
+            productId: HUILE,
+            quantiteSaisie: 1,
+            tarif: 'GROS',
+            prixUnitaire: 17_000,
+          },
+        ],
         17_000,
       ).expect(201);
       expect(data<SaleBody>(res).lignes[0]).toMatchObject({
         tarif: 'GROS',
-        prixIndicatif: 17_000,
+        prixIndicatif: 20_000,
         prixUnitaire: 17_000,
       });
     });
@@ -307,13 +305,14 @@ describe('Tarifs détail et gros (e2e)', () => {
             packagingId: '00000000-0000-4000-8000-00000000e101',
             quantiteSaisie: 1,
             tarif: 'GROS',
+            prixUnitaire: 195_000,
           },
         ],
         195_000,
       ).expect(201);
       expect(data<SaleBody>(res).lignes[0]).toMatchObject({
         tarif: 'GROS',
-        prixIndicatif: 195_000,
+        prixIndicatif: 240_000,
       });
     });
 
@@ -371,7 +370,14 @@ describe('Tarifs détail et gros (e2e)', () => {
     it('le stock baisse pareil, quel que soit le tarif', async () => {
       const avant = await stockOf(HUILE);
       await sell(
-        [{ productId: HUILE, quantiteSaisie: 3, tarif: 'GROS' }],
+        [
+          {
+            productId: HUILE,
+            quantiteSaisie: 3,
+            tarif: 'GROS',
+            prixUnitaire: 17_000,
+          },
+        ],
         51_000,
       ).expect(201);
       expect(await stockOf(HUILE)).toBe(avant - 3);
@@ -393,7 +399,12 @@ describe('Tarifs détail et gros (e2e)', () => {
     it('une ligne gros et une ligne détail dans la même vente', async () => {
       const res = await sell(
         [
-          { productId: HUILE, quantiteSaisie: 2, tarif: 'GROS' },
+          {
+            productId: HUILE,
+            quantiteSaisie: 2,
+            tarif: 'GROS',
+            prixUnitaire: 17_000,
+          },
           { productId: HUILE, quantiteSaisie: 1, tarif: 'DETAIL' },
         ],
         54_000,
@@ -435,21 +446,16 @@ describe('Tarifs détail et gros (e2e)', () => {
         .expect(200);
       const page = data<{
         produits: (ProductBody & { id: string })[];
-        conditionnements: {
-          prixGros: number | null;
-          prixMinGros: number | null;
-        }[];
+        conditionnements: { prixMinGros: number | null }[];
       }>(res);
       const huile = page.produits.find((p) => p.id === HUILE);
       expect(huile).toMatchObject({
-        prixGros: 17_000,
         prixMinGros: 15_500,
         prixMin: 18_000,
       });
       expect(huile?.prixAchat).toBeUndefined();
       expect(huile?.coutRevient).toBeUndefined();
       expect(page.conditionnements[0]).toMatchObject({
-        prixGros: 195_000,
         prixMinGros: 180_000,
       });
     });

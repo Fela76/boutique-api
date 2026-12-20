@@ -367,7 +367,6 @@ describe('Ventes — service de vente (e2e)', () => {
           nom: 'Riz 50 kg',
           prixVente: 350_000n,
           prixMin: 320_000n,
-          prixGros: null,
           prixMinGros: null,
         },
         { id: SANS_PRIX, nom: 'Marmite', prixVente: null, prixMin: null },
@@ -525,7 +524,6 @@ describe('Ventes — service de vente (e2e)', () => {
       expect((created.body as Envelope<object>).data).toMatchObject({
         prixVente: null,
         prixMin: null,
-        prixGros: null,
         prixMinGros: null,
       });
       const updated = await api()
@@ -536,7 +534,6 @@ describe('Ventes — service de vente (e2e)', () => {
       expect((updated.body as Envelope<object>).data).toMatchObject({
         prixVente: null,
         prixMin: 40_000,
-        prixGros: null,
         prixMinGros: null,
       });
       const cleared = await api()
@@ -547,7 +544,6 @@ describe('Ventes — service de vente (e2e)', () => {
       expect((cleared.body as Envelope<object>).data).toMatchObject({
         prixVente: null,
         prixMin: null,
-        prixGros: null,
         prixMinGros: null,
       });
     });

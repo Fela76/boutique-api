@@ -419,7 +419,6 @@ describe('Code interne, étiquettes et import (e2e)', () => {
         unitId,
         prixVente: null,
         prixMin: 8000n,
-        prixGros: null,
         prixMinGros: null,
         prixAchat: 6000n,
         codeBarres: '6007770000001',
