@@ -9,7 +9,7 @@
 ## Produits et stock
 
 - **Créer un produit** : nom, unité, prix de vente, prix d'achat, code-barres (ou code interne généré), seuil d'alerte. Ajoutez un conditionnement (ex. Carton = 24 pièces) si besoin.
-- **Prix détail et gros** : sur la fiche, donnez le **minimum détail** et, si vous vendez en gros, le **minimum gros** (en général plus bas). Le « prix conseillé » est facultatif (bouton _Prix conseillés_). Gros vide = le prix détail s'applique. Chaque carton a ses propres prix. L'import Excel accepte les colonnes « Prix gros » et « Prix minimum gros ».
+- **Prix détail et gros** : chaque vente se négocie, donc la fiche ne demande que les planchers : **minimum détail** et, si vous vendez en gros, **minimum gros** (en général plus bas). Minimum gros vide = le minimum détail s'applique. Chaque carton a ses propres minimums. L'import Excel accepte la colonne « Prix minimum gros ».
 - **Recevoir de la marchandise** : écran Achats → créer, puis **Recevoir**. Le stock monte de la quantité reçue ; les frais s'ajoutent au coût de revient.
 - **Sorties et corrections** : toujours avec un motif (casse, produit manquant, usage perso…). Rien ne s'efface : chaque mouvement reste dans l'historique.
 - **Inventaire** : comptez, saisissez, l'écart est enregistré en correction.
