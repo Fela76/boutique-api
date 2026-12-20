@@ -203,6 +203,25 @@ export class SellerTotalDto {
   total!: number;
 }
 
+export class TarifTotalDto {
+  @ApiProperty({
+    enum: ['DETAIL', 'GROS'],
+    nullable: true,
+    type: String,
+    description:
+      'Tarif des lignes. `null` : ventes d’avant les tarifs (« non classé »).',
+  })
+  tarif!: 'DETAIL' | 'GROS' | null;
+
+  @ApiProperty({ description: 'Ventes qui ont au moins une ligne à ce tarif.' })
+  ventes!: number;
+
+  @ApiProperty({
+    description: 'Montant des lignes à ce tarif, GNF, avant remise.',
+  })
+  montant!: number;
+}
+
 export class DayTotalDto {
   @ApiProperty({ example: '2026-12-02' })
   date!: string;
@@ -251,6 +270,13 @@ export class SalesReportDto {
 
   @ApiProperty({ type: SellerTotalDto, isArray: true })
   parVendeur!: SellerTotalDto[];
+
+  @ApiProperty({
+    type: TarifTotalDto,
+    isArray: true,
+    description: 'Détail, gros, puis non classé (ventes d’avant les tarifs).',
+  })
+  parTarif!: TarifTotalDto[];
 
   @ApiProperty({
     type: DayTotalDto,

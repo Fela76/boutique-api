@@ -30,7 +30,29 @@ const reports = {
       parVendeur: [
         { vendeurId: 'u2', vendeur: 'Aminata', nombre: 3, total: 30_000 },
       ],
+      parTarif: [
+        { tarif: 'DETAIL', ventes: 2, montant: 20_000 },
+        { tarif: 'GROS', ventes: 1, montant: 10_000 },
+      ],
       parJour: [{ date: '2026-12-15', nombre: 3, total: 30_000 }],
+    }),
+  prices: () =>
+    Promise.resolve({
+      lignes: [
+        {
+          productId: 'p1',
+          nom: 'Savon Lux',
+          libelle: 'pièce',
+          tarif: 'GROS',
+          vendeurId: 'u2',
+          vendeur: 'Aminata',
+          quantite: 12,
+          prixMoyen: 2_400,
+          prixBas: 2_200,
+          prixHaut: 2_500,
+          ecartMoyen: null,
+        },
+      ],
     }),
   topProducts: () =>
     Promise.resolve({

@@ -173,6 +173,24 @@ export class PrismaReportsRepository implements IReportsRepository {
     }));
   }
 
+  async byTarif(boutiqueId: string, range: Range) {
+    const rows = await this.prisma.$queryRaw<
+      { tarif: 'DETAIL' | 'GROS' | null; n: number; montant: string }[]
+    >(Prisma.sql`
+      SELECT si."tarif"::text AS tarif, COUNT(DISTINCT s."id")::int AS n,
+             SUM(si."total_ligne")::text AS montant
+      FROM "sale_items" si
+      JOIN "sales" s ON s."id" = si."sale_id"
+      WHERE s."boutique_id" = ${boutiqueId}::uuid AND s."statut" = 'VALIDEE'
+        AND s."occurred_at" BETWEEN ${range.from} AND ${range.to}
+      GROUP BY si."tarif"`);
+    return rows.map((r) => ({
+      tarif: r.tarif,
+      ventes: r.n,
+      montant: big(r.montant),
+    }));
+  }
+
   async topProducts(
     boutiqueId: string,
     range: Range,
@@ -208,18 +226,23 @@ export class PrismaReportsRepository implements IReportsRepository {
         id: string;
         nom: string;
         libelle: string;
+        tarif: 'DETAIL' | 'GROS' | null;
         vendeur_id: string;
         vendeur: string;
         quantite: string;
         prix_moyen: string;
+        prix_bas: string;
+        prix_haut: string;
         ecart_moyen: string | null;
       }[]
     >(Prisma.sql`
       SELECT si."product_id" AS id, MAX(si."nom_produit") AS nom,
-             si."libelle_conditionnement" AS libelle,
+             si."libelle_conditionnement" AS libelle, si."tarif"::text AS tarif,
              s."user_id" AS vendeur_id, MAX(u."nom") AS vendeur,
              SUM(si."quantite_saisie")::text AS quantite,
              ROUND(SUM(si."prix_unitaire_saisi" * si."quantite_saisie") / SUM(si."quantite_saisie"))::text AS prix_moyen,
+             MIN(si."prix_unitaire_saisi")::text AS prix_bas,
+             MAX(si."prix_unitaire_saisi")::text AS prix_haut,
              ROUND(SUM((si."prix_unitaire_saisi" - si."prix_indicatif") * si."quantite_saisie")
                / NULLIF(SUM(si."quantite_saisie") FILTER (WHERE si."prix_indicatif" IS NOT NULL), 0))::text AS ecart_moyen
       FROM "sale_items" si
@@ -227,17 +250,20 @@ export class PrismaReportsRepository implements IReportsRepository {
       JOIN "users" u ON u."id" = s."user_id"
       WHERE s."boutique_id" = ${boutiqueId}::uuid AND s."statut" = 'VALIDEE'
         AND s."occurred_at" BETWEEN ${range.from} AND ${range.to}
-      GROUP BY si."product_id", si."libelle_conditionnement", s."user_id"
+      GROUP BY si."product_id", si."libelle_conditionnement", si."tarif", s."user_id"
       ORDER BY SUM(si."total_ligne") DESC, MAX(si."nom_produit") ASC
       LIMIT ${limit}`);
     return rows.map((r) => ({
       productId: r.id,
       nom: r.nom,
       libelle: r.libelle,
+      tarif: r.tarif,
       vendeurId: r.vendeur_id,
       vendeur: r.vendeur,
       quantite: num(r.quantite),
       prixMoyen: num(r.prix_moyen),
+      prixBas: num(r.prix_bas),
+      prixHaut: num(r.prix_haut),
       ecartMoyen: r.ecart_moyen === null ? null : num(r.ecart_moyen),
     }));
   }

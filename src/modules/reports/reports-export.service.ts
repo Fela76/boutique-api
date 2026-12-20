@@ -32,6 +32,11 @@ const METHODS: Record<string, string> = {
   MTN_MOMO: 'MTN MoMo',
 };
 
+function tarifLabel(tarif: 'DETAIL' | 'GROS' | null): string {
+  if (tarif === 'DETAIL') return 'Détail';
+  return tarif === 'GROS' ? 'Gros' : 'Non classé';
+}
+
 const REASONS: Record<string, string> = {
   PRODUIT_ENDOMMAGE: 'Produit endommagé',
   DATE_DEPASSEE: 'Date dépassée',
@@ -124,9 +129,10 @@ export class ReportsExportService {
     base: { shop: string; generatedAt: Date; period: string },
     now: Date,
   ): Promise<ReportDocument> {
-    const [sales, top] = await Promise.all([
+    const [sales, top, prices] = await Promise.all([
       this.reports.sales(current, query, now),
       this.reports.topProducts(current, { ...query, par: 'montant' }, now),
+      this.reports.prices(current, query, now),
     ]);
     return {
       ...base,
@@ -171,6 +177,20 @@ export class ReportsExportService {
           empty: 'Aucune vente sur cette période.',
         },
         {
+          title: 'Par tarif',
+          columns: [
+            { header: 'Tarif', kind: 'text' },
+            { header: 'Ventes', kind: 'number' },
+            { header: 'Montant', kind: 'money' },
+          ],
+          rows: sales.parTarif.map((t) => [
+            tarifLabel(t.tarif),
+            t.ventes,
+            t.montant,
+          ]),
+          empty: 'Aucune vente sur cette période.',
+        },
+        {
           title: 'Par jour',
           columns: [
             { header: 'Jour', kind: 'text' },
@@ -181,6 +201,26 @@ export class ReportsExportService {
           empty: 'Aucune vente sur cette période.',
         },
         this.topSection(top.produits),
+        {
+          title: 'Prix pratiqués par produit',
+          columns: [
+            { header: 'Produit', kind: 'text' },
+            { header: 'Tarif', kind: 'text' },
+            { header: 'Vendeur', kind: 'text' },
+            { header: 'Prix le plus bas', kind: 'money' },
+            { header: 'Prix moyen', kind: 'money' },
+            { header: 'Prix le plus haut', kind: 'money' },
+          ],
+          rows: prices.lignes.map((p) => [
+            `${p.nom} (${p.libelle})`,
+            tarifLabel(p.tarif),
+            p.vendeur,
+            p.prixBas,
+            p.prixMoyen,
+            p.prixHaut,
+          ]),
+          empty: 'Aucune vente sur cette période.',
+        },
       ],
     };
   }

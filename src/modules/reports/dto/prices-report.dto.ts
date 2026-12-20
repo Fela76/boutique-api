@@ -16,11 +16,25 @@ export class PracticedPriceDto {
   @ApiProperty()
   vendeur!: string;
 
+  @ApiProperty({
+    enum: ['DETAIL', 'GROS'],
+    nullable: true,
+    type: String,
+    description: 'Tarif des ventes de cette ligne. `null` : non classé.',
+  })
+  tarif!: 'DETAIL' | 'GROS' | null;
+
   @ApiProperty({ description: 'Quantité vendue, dans l’unité du libellé.' })
   quantite!: number;
 
   @ApiProperty({ description: 'Prix moyen d’une unité, GNF, avant remise.' })
   prixMoyen!: number;
+
+  @ApiProperty({ description: 'Le prix le plus bas pratiqué, GNF par unité.' })
+  prixBas!: number;
+
+  @ApiProperty({ description: 'Le prix le plus haut pratiqué, GNF par unité.' })
+  prixHaut!: number;
 
   @ApiProperty({
     nullable: true,

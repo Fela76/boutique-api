@@ -21,6 +21,7 @@ import {
   REPORTS_REPOSITORY,
   type IReportsRepository,
   type Range,
+  type TarifRow,
 } from './repositories/reports-repository.interface';
 import type { PricesReportDto } from './dto/prices-report.dto';
 
@@ -121,13 +122,15 @@ export class ReportsService {
   ): Promise<SalesReportDto> {
     const { from, to, range } = resolvePeriod(query, now);
     const b = current.boutiqueId;
-    const [figures, repayments, methods, sellers, days] = await Promise.all([
-      this.repository.salesFigures(b, range),
-      this.repository.repayments(b, range),
-      this.repository.byMethod(b, range),
-      this.repository.bySeller(b, range),
-      this.repository.byDay(b, range),
-    ]);
+    const [figures, repayments, methods, sellers, days, tarifs] =
+      await Promise.all([
+        this.repository.salesFigures(b, range),
+        this.repository.repayments(b, range),
+        this.repository.byMethod(b, range),
+        this.repository.bySeller(b, range),
+        this.repository.byDay(b, range),
+        this.repository.byTarif(b, range),
+      ]);
     return {
       from,
       to,
@@ -147,6 +150,7 @@ export class ReportsService {
         nombre: s.nombre,
         total: Number(s.total),
       })),
+      parTarif: orderedTarifs(tarifs),
       parJour: days.map((d) => ({
         date: d.date,
         nombre: d.nombre,
@@ -261,4 +265,18 @@ export class ReportsService {
       })),
     };
   }
+}
+
+/** Détail, gros, puis non classé : toujours dans cet ordre, même quand un tarif est à zéro. */
+function orderedTarifs(
+  rows: readonly TarifRow[],
+): { tarif: 'DETAIL' | 'GROS' | null; ventes: number; montant: number }[] {
+  return (['DETAIL', 'GROS', null] as const)
+    .map((tarif) => ({ tarif, row: rows.find((r) => r.tarif === tarif) }))
+    .filter(({ tarif, row }) => tarif !== null || row !== undefined)
+    .map(({ tarif, row }) => ({
+      tarif,
+      ventes: row?.ventes ?? 0,
+      montant: Number(row?.montant ?? 0n),
+    }));
 }

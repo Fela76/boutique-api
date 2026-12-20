@@ -96,6 +96,12 @@ class FakeRepository implements IReportsRepository {
       { vendeurId: 'u2', vendeur: 'Aminata', nombre: 3, total: 30_000n },
     ]);
   }
+  byTarif() {
+    return Promise.resolve([
+      { tarif: 'DETAIL' as const, ventes: 2, montant: 20_000n },
+      { tarif: 'GROS' as const, ventes: 1, montant: 10_000n },
+    ]);
+  }
   byDay() {
     return Promise.resolve([{ date: '2026-12-15', nombre: 3, total: 30_000n }]);
   }
@@ -217,6 +223,10 @@ describe('ReportsService — rapports', () => {
       marge: 11_000,
       parMoyen: [{ moyen: 'ESPECES', montant: 20_000 }],
       parVendeur: [{ vendeur: 'Aminata', nombre: 3, total: 30_000 }],
+      parTarif: [
+        { tarif: 'DETAIL', ventes: 2, montant: 20_000 },
+        { tarif: 'GROS', ventes: 1, montant: 10_000 },
+      ],
       parJour: [{ date: '2026-12-15', nombre: 3, total: 30_000 }],
     });
   });

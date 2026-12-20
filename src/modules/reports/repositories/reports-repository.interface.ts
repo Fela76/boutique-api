@@ -29,6 +29,13 @@ export interface RecentSale {
   moyen: 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO' | null;
 }
 
+export interface TarifRow {
+  /** `null` : ventes d'avant les tarifs. */
+  tarif: 'DETAIL' | 'GROS' | null;
+  ventes: number;
+  montant: bigint;
+}
+
 export interface LossRow {
   motif: string;
   mouvements: number;
@@ -80,6 +87,9 @@ export interface IReportsRepository {
     range: Range,
   ): Promise<{ date: string; nombre: number; total: bigint }[]>;
 
+  /** Les lignes des ventes validées, par tarif (détail, gros, non classé). */
+  byTarif(boutiqueId: string, range: Range): Promise<TarifRow[]>;
+
   topProducts(
     boutiqueId: string,
     range: Range,
@@ -98,10 +108,13 @@ export interface IReportsRepository {
       productId: string;
       nom: string;
       libelle: string;
+      tarif: 'DETAIL' | 'GROS' | null;
       vendeurId: string;
       vendeur: string;
       quantite: number;
       prixMoyen: number;
+      prixBas: number;
+      prixHaut: number;
       ecartMoyen: number | null;
     }[]
   >;
