@@ -41,7 +41,8 @@ Réglages est une liste de sections (sur ordinateur, la liste est à gauche et l
 
 ## Rapports
 
-Écran Rapports : ventes, meilleures ventes, stock, dépenses, dettes. Export **PDF** ou **Excel** par le bouton de téléchargement. Le bénéfice affiché est estimé au prix d'achat.
+- **Détail et gros** : le rapport des ventes sépare ce qui s'est vendu au détail, en gros, et « Non classé » (les ventes faites avant l'arrivée des tarifs). Les prix pratiqués montrent, par produit, le tarif, le prix le plus bas, le plus haut et le prix moyen. Le PDF et l'Excel les reprennent.
+  Écran Rapports : ventes, meilleures ventes, stock, dépenses, dettes. Export **PDF** ou **Excel** par le bouton de téléchargement. Le bénéfice affiché est estimé au prix d'achat.
 
 ## Sauvegardes et sécurité
 

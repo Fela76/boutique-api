@@ -22,4 +22,7 @@ Le client vend un même produit, ou un même carton/paquet, au détail ou en gro
 
 - Migration additive `20261220100000_tarifs_detail_gros` (2 colonnes, 1 colonne de ligne de vente, 1 enum), sans reprise de données.
 - L'import accepte « Prix minimum gros ».
-- Le panier, le reçu et les rapports détail/gros suivent (tâche B).
+- Panier : un choix global Détail | Gros (il ne change que les lignes dont le tarif n'a pas été choisi une à une) et une pastille par ligne. Le tarif part avec la ligne de vente, jusque dans la correction d'une vente.
+- Reçu et détail de vente : « gros » discret à côté de la ligne.
+- Rapports : ventes par tarif (détail, gros, non classé) et prix pratiqués par tarif avec le plus bas, le plus haut et le moyen ; repris dans les exports PDF et Excel.
+- Limite : un même article (même conditionnement) n'a qu'une ligne au panier, donc un seul tarif par vente.

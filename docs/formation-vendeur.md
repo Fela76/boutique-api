@@ -17,6 +17,7 @@ Ouvrez Boutik depuis l'icône de l'écran d'accueil. Entrez votre identifiant et
 
 1. Touchez le bouton de scan (au centre en bas) et visez le code-barres, ou cherchez le produit par son nom.
 2. Ajustez la quantité (le carton compte pour son nombre de pièces).
+   - **Détail ou Gros** : au-dessus du panier, choisissez le tarif de la vente. Il change le prix minimum à respecter. Pour un seul article, touchez la petite pastille « Détail » / « Gros » de sa ligne. Le prix, lui, se négocie toujours : touchez-le pour le fixer. Le reçu note « gros » à côté des articles vendus en gros.
 3. Touchez **Encaisser**. Choisissez : espèces, Orange Money, MTN MoMo, ou plusieurs.
 4. Si le client donne trop, l'application indique la monnaie à rendre.
 5. Si le client ne paie pas tout, choisissez le client : le reste devient sa dette.
