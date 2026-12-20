@@ -181,6 +181,8 @@ describe('Catalogue pour l’appareil (e2e)', () => {
           quantiteBase: 6,
           prixVente: null,
           prixMin: null,
+          prixGros: null,
+          prixMinGros: null,
         },
         {
           id: '00000000-0000-4000-8000-0000000003e3',
@@ -226,6 +228,8 @@ describe('Catalogue pour l’appareil (e2e)', () => {
       stock: 34,
       prixVente: 1000,
       prixMin: null,
+      prixGros: null,
+      prixMinGros: null,
       codeBarres: '6000000000010',
       unitId,
     });
@@ -237,6 +241,8 @@ describe('Catalogue pour l’appareil (e2e)', () => {
         quantiteBase: 6,
         prixVente: null,
         prixMin: null,
+        prixGros: null,
+        prixMinGros: null,
         codeBarres: null,
       },
       {
@@ -245,6 +251,8 @@ describe('Catalogue pour l’appareil (e2e)', () => {
         quantiteBase: 24,
         prixVente: 58000,
         prixMin: null,
+        prixGros: null,
+        prixMinGros: null,
         codeBarres: '6009999999990',
       },
     ]);
