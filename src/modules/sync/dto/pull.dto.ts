@@ -119,6 +119,12 @@ export class PullProductDto {
   @ApiProperty({ nullable: true, type: Number })
   prixMin!: number | null;
 
+  @ApiProperty({ nullable: true, type: Number })
+  prixGros!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number })
+  prixMinGros!: number | null;
+
   @ApiPropertyOptional({
     description: 'Seulement avec `products.read-cost` (SYN-04).',
   })
@@ -169,6 +175,12 @@ export class PullPackagingDto {
 
   @ApiProperty({ nullable: true, type: Number })
   prixMin!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number })
+  prixGros!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number })
+  prixMinGros!: number | null;
 
   @ApiProperty({ nullable: true, type: String })
   codeBarres!: string | null;

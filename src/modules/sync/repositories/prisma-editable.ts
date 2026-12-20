@@ -20,6 +20,9 @@ export async function findEditableRecord(
           supplierId: row.supplierId,
           prixVente: row.prixVente === null ? null : Number(row.prixVente),
           prixMin: row.prixMin === null ? null : Number(row.prixMin),
+          prixGros: row.prixGros === null ? null : Number(row.prixGros),
+          prixMinGros:
+            row.prixMinGros === null ? null : Number(row.prixMinGros),
           prixAchat: Number(row.prixAchat),
           seuilAlerte: Number(row.seuilAlerte),
           datePeremption:

@@ -3,42 +3,77 @@
  * Sans base ni effet de bord. Copie identique : `boutique-web/src/lib/domain/sale-price.ts`.
  * Tous les prix sont ceux d'UNE unité saisie (une pièce, ou un carton), en GNF.
  */
+/** Les deux tarifs d'une même unité vendable : le détail (au client de passage) et le gros. */
+export type Tarif = 'DETAIL' | 'GROS';
+export const TARIFS: readonly Tarif[] = ['DETAIL', 'GROS'];
+
+/**
+ * Les prix d'une unité vendable (la pièce, ou un conditionnement). `prixVente` et `prixMin` sont
+ * le tarif DÉTAIL ; `prixGros` et `prixMinGros` le tarif GROS (facultatifs : absents, le détail
+ * s'applique).
+ */
 export interface PricedProduct {
   prixVente: number | null;
   prixMin: number | null;
+  prixGros?: number | null;
+  prixMinGros?: number | null;
 }
 
-export interface PricedPackaging {
+export interface PricedPackaging extends PricedProduct {
   quantiteBase: number;
-  prixVente: number | null;
-  prixMin: number | null;
 }
 
-/** Le prix proposé : celui du carton, sinon celui de la pièce × le contenu. `null` : à saisir. */
-export function indicativePrice(
-  product: PricedProduct,
-  packaging: PricedPackaging | null,
-): number | null {
-  if (packaging === null) return product.prixVente;
-  if (packaging.prixVente !== null) return packaging.prixVente;
-  return product.prixVente === null
-    ? null
-    : Math.round(product.prixVente * packaging.quantiteBase);
+/** Le gros est « réglé » dès que son prix ou son minimum est saisi : il ne retombe plus sur le détail pour le minimum. */
+function grosConfigured(level: PricedProduct): boolean {
+  return (
+    (level.prixGros ?? null) !== null || (level.prixMinGros ?? null) !== null
+  );
+}
+
+function listedAt(level: PricedProduct, tarif: Tarif): number | null {
+  return tarif === 'GROS'
+    ? (level.prixGros ?? level.prixVente)
+    : level.prixVente;
 }
 
 /**
- * Le prix minimum : celui du carton, sinon celui de la pièce × le contenu (vendre en carton
- * ne contourne pas le minimum de la pièce). `null` : aucun minimum.
+ * Le prix proposé pour le tarif choisi. Pour un carton : son prix à ce tarif, sinon son prix
+ * détail, sinon celui de la pièce (à ce tarif, puis détail) × le contenu. `null` : à saisir.
+ */
+export function indicativePrice(
+  product: PricedProduct,
+  packaging: PricedPackaging | null,
+  tarif: Tarif = 'DETAIL',
+): number | null {
+  if (packaging === null) return listedAt(product, tarif);
+  const own = listedAt(packaging, tarif);
+  if (own !== null) return own;
+  const unit = listedAt(product, tarif);
+  return unit === null ? null : Math.round(unit * packaging.quantiteBase);
+}
+
+/**
+ * Le prix minimum pour le tarif choisi (même ordre que le prix proposé). Vendre en carton ne
+ * contourne pas le minimum de la pièce. Un gros réglé sans minimum n'a pas de minimum.
+ * `null` : aucun minimum.
  */
 export function minimumPrice(
   product: PricedProduct,
   packaging: PricedPackaging | null,
+  tarif: Tarif = 'DETAIL',
 ): number | null {
-  if (packaging === null) return product.prixMin;
-  if (packaging.prixMin !== null) return packaging.prixMin;
-  return product.prixMin === null
-    ? null
-    : Math.round(product.prixMin * packaging.quantiteBase);
+  const own = (
+    level: PricedProduct,
+  ): { value: number | null; stop: boolean } =>
+    tarif === 'GROS' && grosConfigured(level)
+      ? { value: level.prixMinGros ?? null, stop: true }
+      : { value: level.prixMin, stop: false };
+  if (packaging === null) return own(product).value;
+  const pack = own(packaging);
+  if (pack.value !== null) return pack.value;
+  if (pack.stop) return null;
+  const unit = own(product).value;
+  return unit === null ? null : Math.round(unit * packaging.quantiteBase);
 }
 
 export function isBelowMinimum(price: number, minimum: number | null): boolean {

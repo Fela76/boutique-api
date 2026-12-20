@@ -24,6 +24,7 @@ export const SALE_PAYMENT_METHODS = [
   'MTN_MOMO',
 ] as const;
 export const SALE_STATUSES = ['VALIDEE', 'ANNULEE'] as const;
+export const SALE_TARIFS = ['DETAIL', 'GROS'] as const;
 
 /** Plafond de bon sens pour un montant en GNF (mille milliards). */
 const MAX_AMOUNT = 1_000_000_000_000;
@@ -64,6 +65,16 @@ export class SaleLineInputDto {
   @Min(0)
   @Max(1_000_000_000_000)
   prixUnitaire?: number;
+
+  @ApiPropertyOptional({
+    enum: SALE_TARIFS,
+    default: 'DETAIL',
+    description:
+      'Tarif de la ligne : sert au prix proposé et au prix minimum contrôlé. Absent : DETAIL (anciens appareils).',
+  })
+  @IsOptional()
+  @IsIn(SALE_TARIFS)
+  tarif?: (typeof SALE_TARIFS)[number];
 }
 
 export class SalePaymentInputDto {
@@ -211,6 +222,14 @@ export class SaleLineDto {
       'Prix proposé par la fiche au moment de la vente ; `null` : aucun.',
   })
   prixIndicatif!: number | null;
+
+  @ApiProperty({
+    enum: SALE_TARIFS,
+    nullable: true,
+    type: String,
+    description: 'Tarif de la ligne ; `null` : vente antérieure aux tarifs.',
+  })
+  tarif!: (typeof SALE_TARIFS)[number] | null;
 
   @ApiProperty({ example: 116000 })
   totalLigne!: number;

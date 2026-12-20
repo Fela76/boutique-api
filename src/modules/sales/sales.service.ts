@@ -21,6 +21,7 @@ import {
   isBelowMinimum,
   maxDiscountKeepingFloors,
   minimumPrice,
+  type Tarif,
 } from './sale-price';
 import {
   computeSaleTotals,
@@ -45,16 +46,27 @@ import {
 const nullable = (value: bigint | null): number | null =>
   value === null ? null : Number(value);
 
-function priced<T extends { prixVente: bigint | null; prixMin: bigint | null }>(
+function priced<
+  T extends {
+    prixVente: bigint | null;
+    prixMin: bigint | null;
+    prixGros: bigint | null;
+    prixMinGros: bigint | null;
+  },
+>(
   row: T,
-): Omit<T, 'prixVente' | 'prixMin'> & {
+): Omit<T, 'prixVente' | 'prixMin' | 'prixGros' | 'prixMinGros'> & {
   prixVente: number | null;
   prixMin: number | null;
+  prixGros: number | null;
+  prixMinGros: number | null;
 } {
   return {
     ...row,
     prixVente: nullable(row.prixVente),
     prixMin: nullable(row.prixMin),
+    prixGros: nullable(row.prixGros),
+    prixMinGros: nullable(row.prixMinGros),
   };
 }
 
@@ -225,13 +237,16 @@ export class SalesService {
       packaging !== null,
     );
     try {
+      const tarif = input.tarif ?? 'DETAIL';
       const listed = indicativePrice(
         priced(product),
         packaging === null ? null : priced(packaging),
+        tarif,
       );
       const minimum = minimumPrice(
         priced(product),
         packaging === null ? null : priced(packaging),
+        tarif,
       );
       const price = input.prixUnitaire ?? listed;
       if (price === null) {
@@ -242,9 +257,10 @@ export class SalesService {
           details: { productId: product.id },
         });
       }
-      this.assertPriceAllowed(current, product, price, minimum, found);
+      this.assertPriceAllowed(current, product, price, minimum, found, tarif);
       return {
         prixIndicatif: listed === null ? null : BigInt(listed),
+        tarif,
         minimum,
         productId: product.id,
         packagingId: packaging?.id ?? null,
@@ -273,18 +289,19 @@ export class SalesService {
     price: number,
     minimum: number | null,
     found: SaleIssue[] | null,
+    tarif: Tarif,
   ): void {
     if (current.role === 'ADMIN' || minimum === null) return;
     if (!isBelowMinimum(price, minimum)) return;
     if (found !== null) {
-      found.push(issues.belowMinimum(product.nom, price, minimum));
+      found.push(issues.belowMinimum(product.nom, price, minimum, tarif));
       return;
     }
     throw new AppException({
       code: ErrorCode.PRICE_BELOW_MIN,
       status: HttpStatus.FORBIDDEN,
-      message: `« ${product.nom} » ne peut pas être vendu à ce prix : il est sous le prix minimum.`,
-      details: { productId: product.id, prixMin: minimum },
+      message: `« ${product.nom} » ne peut pas être vendu à ce prix : il est sous le prix minimum${tarif === 'GROS' ? ' de gros' : ''}.`,
+      details: { productId: product.id, prixMin: minimum, tarif },
     });
   }
 

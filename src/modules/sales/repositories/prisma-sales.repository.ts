@@ -109,6 +109,7 @@ export class PrismaSalesRepository implements ISalesRepository {
         quantite: toNumber(item.quantite),
         prixUnitaire: item.prixUnitaireSaisi,
         prixIndicatif: item.prixIndicatif,
+        tarif: item.tarif,
         totalLigne: item.totalLigne,
       })),
       paiements: sale.payments.map((payment) => ({
@@ -131,6 +132,8 @@ export class PrismaSalesRepository implements ISalesRepository {
         actif: true,
         prixVente: true,
         prixMin: true,
+        prixGros: true,
+        prixMinGros: true,
         unit: { select: { nom: true, decimale: true } },
         packagings: {
           select: {
@@ -139,6 +142,8 @@ export class PrismaSalesRepository implements ISalesRepository {
             quantiteBase: true,
             prixVente: true,
             prixMin: true,
+            prixGros: true,
+            prixMinGros: true,
             actif: true,
           },
         },
@@ -299,6 +304,7 @@ export class PrismaSalesRepository implements ISalesRepository {
           quantite: line.quantite,
           prixUnitaireSaisi: line.prixUnitaireSaisi,
           prixIndicatif: line.prixIndicatif,
+          tarif: line.tarif,
           // Le coût de revient du moment est celui du mouvement : une seule vérité (RG-05).
           coutUnitaire: movement.coutUnitaire,
           totalLigne: line.totalLigne,

@@ -101,6 +101,8 @@ export class SyncPullService {
         supplierId: p.supplierId,
         prixVente: p.prixVente === null ? null : Number(p.prixVente),
         prixMin: p.prixMin === null ? null : Number(p.prixMin),
+        prixGros: p.prixGros === null ? null : Number(p.prixGros),
+        prixMinGros: p.prixMinGros === null ? null : Number(p.prixMinGros),
         ...(canReadCost
           ? {
               prixAchat: Number(p.prixAchat),
@@ -117,6 +119,8 @@ export class SyncPullService {
         ...p,
         prixVente: p.prixVente === null ? null : Number(p.prixVente),
         prixMin: p.prixMin === null ? null : Number(p.prixMin),
+        prixGros: p.prixGros === null ? null : Number(p.prixGros),
+        prixMinGros: p.prixMinGros === null ? null : Number(p.prixMinGros),
       })),
       categories: upTo(categories),
       unites: upTo(units),

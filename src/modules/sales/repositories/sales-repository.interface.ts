@@ -1,4 +1,5 @@
 import type { PaymentMethod } from '@prisma/client';
+import type { Tarif } from '../sale-price';
 export const SALES_REPOSITORY = Symbol('SALES_REPOSITORY');
 
 export type PaymentMethodValue = 'ESPECES' | 'ORANGE_MONEY' | 'MTN_MOMO';
@@ -29,6 +30,7 @@ export interface SaleRow {
     quantite: number;
     prixUnitaire: bigint;
     prixIndicatif: bigint | null;
+    tarif: Tarif | null;
     totalLigne: bigint;
   }[];
   paiements: {
@@ -45,6 +47,8 @@ export interface SellableProduct {
   actif: boolean;
   prixVente: bigint | null;
   prixMin: bigint | null;
+  prixGros: bigint | null;
+  prixMinGros: bigint | null;
   unit: { nom: string; decimale: boolean };
   packagings: {
     id: string;
@@ -52,6 +56,8 @@ export interface SellableProduct {
     quantiteBase: number;
     prixVente: bigint | null;
     prixMin: bigint | null;
+    prixGros: bigint | null;
+    prixMinGros: bigint | null;
     actif: boolean;
   }[];
 }
@@ -66,6 +72,7 @@ export interface NewSaleLine {
   quantite: number;
   prixUnitaireSaisi: bigint;
   prixIndicatif: bigint | null;
+  tarif: Tarif;
   totalLigne: bigint;
 }
 

@@ -48,6 +48,7 @@ export function toDto(row: SaleRow): SaleDto {
       quantite: line.quantite,
       prixUnitaire: Number(line.prixUnitaire),
       prixIndicatif: nullable(line.prixIndicatif),
+      tarif: line.tarif,
       totalLigne: Number(line.totalLigne),
     })),
     paiements: row.paiements.map((payment) => ({
