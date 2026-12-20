@@ -12,6 +12,7 @@ import {
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { randomUUID } from 'node:crypto';
+import { readSheet } from 'read-excel-file/node';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
@@ -529,6 +530,65 @@ describe('Tarifs détail et gros (e2e)', () => {
       expect(
         data<{ resultats: { statut: string }[] }>(res).resultats[0]?.statut,
       ).toBe('APPLIQUEE');
+    });
+  });
+
+  describe('les rapports', () => {
+    it('ventes par tarif : détail, gros, puis non classé (ventes d’avant)', async () => {
+      const res = await request(server)
+        .get('/api/v1/reports/sales')
+        .set(auth(admin))
+        .expect(200);
+      const parTarif = data<{
+        parTarif: { tarif: string | null; ventes: number; montant: number }[];
+      }>(res).parTarif;
+      expect(parTarif.map((t) => t.tarif)).toEqual(['DETAIL', 'GROS', null]);
+      for (const t of parTarif) {
+        expect(t.ventes).toBeGreaterThan(0);
+        expect(t.montant).toBeGreaterThan(0);
+      }
+    });
+
+    it('prix pratiqués : par tarif, avec le prix le plus bas et le plus haut', async () => {
+      const res = await request(server)
+        .get('/api/v1/reports/prices')
+        .set(auth(admin))
+        .expect(200);
+      const lignes = data<{
+        lignes: {
+          productId: string;
+          tarif: string | null;
+          prixBas: number;
+          prixMoyen: number;
+          prixHaut: number;
+        }[];
+      }>(res).lignes.filter((l) => l.productId === HUILE);
+      const gros = lignes.find((l) => l.tarif === 'GROS');
+      expect(gros).toBeDefined();
+      expect(gros?.prixBas).toBeLessThanOrEqual(gros?.prixMoyen ?? 0);
+      expect(gros?.prixMoyen).toBeLessThanOrEqual(gros?.prixHaut ?? 0);
+      expect(gros?.prixBas).toBeGreaterThanOrEqual(15_500);
+      expect(lignes.some((l) => l.tarif === 'DETAIL')).toBe(true);
+    });
+
+    it('l’export Excel des ventes montre « Par tarif » et les prix les plus bas et les plus hauts', async () => {
+      const res = await request(server)
+        .get('/api/v1/reports/sales?format=xlsx')
+        .set(auth(admin))
+        .buffer(true)
+        .parse((r, callback) => {
+          const chunks: Buffer[] = [];
+          r.on('data', (chunk: Buffer) => chunks.push(chunk));
+          r.on('end', () => callback(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      const sheet = await readSheet(res.body as Buffer);
+      const lines = sheet.map((row) => row.filter((x) => x !== null).join('|'));
+      expect(lines).toContain('Par tarif');
+      expect(lines.some((l) => l.startsWith('Détail|'))).toBe(true);
+      expect(lines.some((l) => l.startsWith('Gros|'))).toBe(true);
+      expect(lines.some((l) => l.startsWith('Non classé|'))).toBe(true);
+      expect(lines).toContain('Prix pratiqués par produit');
     });
   });
 });
