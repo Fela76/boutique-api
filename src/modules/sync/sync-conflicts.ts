@@ -67,7 +67,6 @@ const LABELS: Readonly<Record<string, string>> = {
   supplierId: 'le fournisseur',
   prixVente: 'le prix de vente (détail)',
   prixMin: 'le prix minimum',
-  prixGros: 'le prix de gros',
   prixMinGros: 'le prix minimum de gros',
   prixAchat: 'le prix d’achat',
   seuilAlerte: 'le seuil d’alerte',

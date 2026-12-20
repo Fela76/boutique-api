@@ -47,7 +47,6 @@ export interface SellableProduct {
   actif: boolean;
   prixVente: bigint | null;
   prixMin: bigint | null;
-  prixGros: bigint | null;
   prixMinGros: bigint | null;
   unit: { nom: string; decimale: boolean };
   packagings: {
@@ -56,7 +55,6 @@ export interface SellableProduct {
     quantiteBase: number;
     prixVente: bigint | null;
     prixMin: bigint | null;
-    prixGros: bigint | null;
     prixMinGros: bigint | null;
     actif: boolean;
   }[];

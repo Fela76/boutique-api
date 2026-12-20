@@ -30,7 +30,6 @@ const product = (id: string, seq: number): Changed<ProductChange> => ({
     supplierId: null,
     prixVente: 2_500n,
     prixMin: null,
-    prixGros: null,
     prixMinGros: null,
     prixAchat: 1_000n,
     coutRevient: 1_100n,

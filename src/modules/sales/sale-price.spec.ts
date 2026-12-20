@@ -94,14 +94,12 @@ describe('tarifs détail et gros', () => {
   const sac = {
     prixVente: 5_000,
     prixMin: 4_500,
-    prixGros: 4_200,
     prixMinGros: 3_900,
   };
   const carton = {
     quantiteBase: 24,
     prixVente: 120_000,
     prixMin: 110_000,
-    prixGros: 100_000,
     prixMinGros: 95_000,
   };
 
@@ -111,40 +109,27 @@ describe('tarifs détail et gros', () => {
     expect(indicativePrice(sac, carton)).toBe(120_000);
   });
 
-  it('la pièce au tarif gros', () => {
-    expect(indicativePrice(sac, null, 'GROS')).toBe(4_200);
+  it('le prix proposé est le même aux deux tarifs : il se négocie', () => {
+    expect(indicativePrice(sac, carton)).toBe(120_000);
+    const nu = { quantiteBase: 24, prixVente: null, prixMin: null };
+    expect(indicativePrice(sac, nu)).toBe(120_000);
+  });
+
+  it('la pièce au tarif gros : son minimum gros', () => {
     expect(minimumPrice(sac, null, 'GROS')).toBe(3_900);
   });
 
   it('le carton au tarif gros, sinon son détail, sinon la pièce × le contenu', () => {
-    expect(indicativePrice(sac, carton, 'GROS')).toBe(100_000);
     expect(minimumPrice(sac, carton, 'GROS')).toBe(95_000);
-    const sansGros = { ...carton, prixGros: null, prixMinGros: null };
-    expect(indicativePrice(sac, sansGros, 'GROS')).toBe(120_000);
+    const sansGros = { ...carton, prixMinGros: null };
     expect(minimumPrice(sac, sansGros, 'GROS')).toBe(110_000);
     const nu = { quantiteBase: 24, prixVente: null, prixMin: null };
-    expect(indicativePrice(sac, nu, 'GROS')).toBe(100_800);
     expect(minimumPrice(sac, nu, 'GROS')).toBe(93_600);
-    expect(indicativePrice(sac, nu)).toBe(120_000);
     expect(minimumPrice(sac, nu)).toBe(108_000);
   });
 
-  it('un gros vide prend le prix détail (prix et minimum)', () => {
+  it('un gros vide prend le minimum détail', () => {
     const detailSeul = { prixVente: 5_000, prixMin: 4_500 };
-    expect(indicativePrice(detailSeul, null, 'GROS')).toBe(5_000);
     expect(minimumPrice(detailSeul, null, 'GROS')).toBe(4_500);
-  });
-
-  it('un gros réglé sans minimum n’a pas de minimum (il ne retombe pas sur le détail)', () => {
-    const grosLibre = { prixVente: 5_000, prixMin: 4_500, prixGros: 4_000 };
-    expect(indicativePrice(grosLibre, null, 'GROS')).toBe(4_000);
-    expect(minimumPrice(grosLibre, null, 'GROS')).toBeNull();
-    expect(minimumPrice(grosLibre, null)).toBe(4_500);
-  });
-
-  it('un minimum gros seul garde le prix détail comme prix proposé', () => {
-    const minSeul = { prixVente: 5_000, prixMin: 4_500, prixMinGros: 3_800 };
-    expect(indicativePrice(minSeul, null, 'GROS')).toBe(5_000);
-    expect(minimumPrice(minSeul, null, 'GROS')).toBe(3_800);
   });
 });

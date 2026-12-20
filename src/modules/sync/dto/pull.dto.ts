@@ -120,9 +120,6 @@ export class PullProductDto {
   prixMin!: number | null;
 
   @ApiProperty({ nullable: true, type: Number })
-  prixGros!: number | null;
-
-  @ApiProperty({ nullable: true, type: Number })
   prixMinGros!: number | null;
 
   @ApiPropertyOptional({
@@ -175,9 +172,6 @@ export class PullPackagingDto {
 
   @ApiProperty({ nullable: true, type: Number })
   prixMin!: number | null;
-
-  @ApiProperty({ nullable: true, type: Number })
-  prixGros!: number | null;
 
   @ApiProperty({ nullable: true, type: Number })
   prixMinGros!: number | null;

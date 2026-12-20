@@ -132,7 +132,6 @@ export class PrismaSalesRepository implements ISalesRepository {
         actif: true,
         prixVente: true,
         prixMin: true,
-        prixGros: true,
         prixMinGros: true,
         unit: { select: { nom: true, decimale: true } },
         packagings: {
@@ -142,7 +141,6 @@ export class PrismaSalesRepository implements ISalesRepository {
             quantiteBase: true,
             prixVente: true,
             prixMin: true,
-            prixGros: true,
             prixMinGros: true,
             actif: true,
           },

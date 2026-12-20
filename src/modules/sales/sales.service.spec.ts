@@ -41,7 +41,6 @@ const savon: SellableProduct = {
   actif: true,
   prixVente: 2_500n,
   prixMin: null,
-  prixGros: null,
   prixMinGros: null,
   unit: { nom: 'pièce', decimale: false },
   packagings: [
@@ -51,7 +50,6 @@ const savon: SellableProduct = {
       quantiteBase: 24,
       prixVente: 58_000n,
       prixMin: null,
-      prixGros: null,
       prixMinGros: null,
       actif: true,
     },
@@ -61,7 +59,6 @@ const savon: SellableProduct = {
       quantiteBase: 6,
       prixVente: null,
       prixMin: null,
-      prixGros: null,
       prixMinGros: null,
       actif: true,
     },
@@ -71,7 +68,6 @@ const savon: SellableProduct = {
       quantiteBase: 12,
       prixVente: null,
       prixMin: null,
-      prixGros: null,
       prixMinGros: null,
       actif: false,
     },
@@ -83,7 +79,6 @@ const riz: SellableProduct = {
   actif: true,
   prixVente: 12_000n,
   prixMin: null,
-  prixGros: null,
   prixMinGros: null,
   unit: { nom: 'kg', decimale: true },
   packagings: [],
@@ -206,7 +201,6 @@ const huile: SellableProduct = {
   actif: true,
   prixVente: 20_000n,
   prixMin: 18_000n,
-  prixGros: 17_000n,
   prixMinGros: 15_500n,
   unit: { nom: 'bouteille', decimale: false },
   packagings: [
@@ -216,7 +210,6 @@ const huile: SellableProduct = {
       quantiteBase: 12,
       prixVente: 230_000n,
       prixMin: 210_000n,
-      prixGros: 195_000n,
       prixMinGros: 180_000n,
       actif: true,
     },
@@ -250,29 +243,35 @@ describe('SalesService.create — tarifs détail et gros', () => {
     });
   });
 
-  it('au tarif gros : la ligne arrive au prix gros et le garde avec son tarif', async () => {
-    const repository = new FakeRepository();
-    repository.products = [huile];
-    await buy(repository, vendeur, { tarif: 'GROS' }, 17_000);
-    expect(repository.created?.lignes[0]).toMatchObject({
-      tarif: 'GROS',
-      prixIndicatif: 17_000n,
-      prixUnitaireSaisi: 17_000n,
-    });
-  });
-
-  it('un carton au tarif gros est au prix gros du carton', async () => {
+  it('au tarif gros : la ligne garde son tarif, le prix proposé reste celui de la fiche', async () => {
     const repository = new FakeRepository();
     repository.products = [huile];
     await buy(
       repository,
       vendeur,
-      { tarif: 'GROS', packagingId: 'k4' },
+      { tarif: 'GROS', prixUnitaire: 17_000 },
+      17_000,
+    );
+    expect(repository.created?.lignes[0]).toMatchObject({
+      tarif: 'GROS',
+      prixIndicatif: 20_000n,
+      prixUnitaireSaisi: 17_000n,
+    });
+  });
+
+  it('un carton au tarif gros garde son tarif', async () => {
+    const repository = new FakeRepository();
+    repository.products = [huile];
+    await buy(
+      repository,
+      vendeur,
+      { tarif: 'GROS', packagingId: 'k4', prixUnitaire: 195_000 },
       195_000,
     );
     expect(repository.created?.lignes[0]).toMatchObject({
       tarif: 'GROS',
-      prixIndicatif: 195_000n,
+      prixIndicatif: 230_000n,
+      prixUnitaireSaisi: 195_000n,
       quantite: 12,
     });
   });
@@ -315,7 +314,7 @@ describe('SalesService.create — tarifs détail et gros', () => {
 
   it('un gros vide prend le prix détail', async () => {
     const repository = new FakeRepository();
-    repository.products = [{ ...huile, prixGros: null, prixMinGros: null }];
+    repository.products = [{ ...huile, prixMinGros: null }];
     await buy(repository, vendeur, { tarif: 'GROS' }, 20_000);
     expect(repository.created?.lignes[0]).toMatchObject({
       tarif: 'GROS',
@@ -330,7 +329,12 @@ describe('SalesService.create — tarifs détail et gros', () => {
       vendeur,
       dto({
         lignes: [
-          line({ productId: 'p4', quantiteSaisie: 2, tarif: 'GROS' }),
+          line({
+            productId: 'p4',
+            quantiteSaisie: 2,
+            tarif: 'GROS',
+            prixUnitaire: 17_000,
+          }),
           line({ productId: 'p1', quantiteSaisie: 3, tarif: 'DETAIL' }),
         ],
         paiements: [{ moyen: 'ESPECES', montant: 41_500 }],

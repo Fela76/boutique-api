@@ -50,22 +50,19 @@ function priced<
   T extends {
     prixVente: bigint | null;
     prixMin: bigint | null;
-    prixGros: bigint | null;
     prixMinGros: bigint | null;
   },
 >(
   row: T,
-): Omit<T, 'prixVente' | 'prixMin' | 'prixGros' | 'prixMinGros'> & {
+): Omit<T, 'prixVente' | 'prixMin' | 'prixMinGros'> & {
   prixVente: number | null;
   prixMin: number | null;
-  prixGros: number | null;
   prixMinGros: number | null;
 } {
   return {
     ...row,
     prixVente: nullable(row.prixVente),
     prixMin: nullable(row.prixMin),
-    prixGros: nullable(row.prixGros),
     prixMinGros: nullable(row.prixMinGros),
   };
 }
@@ -241,7 +238,6 @@ export class SalesService {
       const listed = indicativePrice(
         priced(product),
         packaging === null ? null : priced(packaging),
-        tarif,
       );
       const minimum = minimumPrice(
         priced(product),
