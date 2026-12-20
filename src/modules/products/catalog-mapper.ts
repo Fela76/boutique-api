@@ -19,6 +19,8 @@ export function toCatalogItem(
     supplierId: row.supplierId,
     prixVente: row.prixVente === null ? null : Number(row.prixVente),
     prixMin: row.prixMin === null ? null : Number(row.prixMin),
+    prixGros: row.prixGros === null ? null : Number(row.prixGros),
+    prixMinGros: row.prixMinGros === null ? null : Number(row.prixMinGros),
     ...(canReadCost
       ? {
           prixAchat: Number(row.prixAchat),
@@ -37,6 +39,9 @@ export function toCatalogItem(
       prixVente:
         packaging.prixVente === null ? null : Number(packaging.prixVente),
       prixMin: packaging.prixMin === null ? null : Number(packaging.prixMin),
+      prixGros: packaging.prixGros === null ? null : Number(packaging.prixGros),
+      prixMinGros:
+        packaging.prixMinGros === null ? null : Number(packaging.prixMinGros),
       codeBarres: packaging.codeBarres,
     })),
   };

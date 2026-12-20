@@ -77,6 +77,29 @@ export class PackagingInputDto {
   @Max(MAX_AMOUNT)
   prixMin?: number | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    type: Number,
+    description:
+      'Prix indicatif GROS, en GNF. Absent ou `null` : le prix détail s’applique.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT)
+  prixGros?: number | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: Number,
+    description: 'Prix minimum GROS, en GNF. `null` : pas de minimum gros.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT)
+  prixMinGros?: number | null;
+
   @ApiPropertyOptional({ example: '6009999999990', nullable: true })
   @IsOptional()
   @IsString()
@@ -120,6 +143,20 @@ export class PackagingResponseDto {
     description: 'Prix minimum, en GNF.',
   })
   prixMin!: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Prix indicatif GROS, en GNF.',
+  })
+  prixGros!: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Prix minimum GROS, en GNF.',
+  })
+  prixMinGros!: number | null;
 
   @ApiProperty({
     nullable: true,

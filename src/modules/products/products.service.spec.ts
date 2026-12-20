@@ -67,6 +67,8 @@ class InMemoryProductsRepository implements IProductsRepository {
       supplierId: null,
       prixVente: 1000n,
       prixMin: null,
+      prixGros: null,
+      prixMinGros: null,
       prixAchat: 700n,
       coutRevient: 650n,
       seuilAlerte: 0,
@@ -155,6 +157,8 @@ class InMemoryProductsRepository implements IProductsRepository {
         supplierId: row.supplierId,
         prixVente: row.prixVente,
         prixMin: row.prixMin,
+        prixGros: null,
+        prixMinGros: null,
         prixAchat: row.prixAchat,
         coutRevient: row.coutRevient,
         seuilAlerte: row.seuilAlerte,
@@ -397,6 +401,8 @@ describe('ProductsService', () => {
         nom: 'Riz',
         prixVente: 1000n,
         prixMin: null,
+        prixGros: null,
+        prixMinGros: null,
         prixAchat: 700n,
       });
 
@@ -562,6 +568,8 @@ describe('ProductsService', () => {
           quantiteBase: 25,
           prixVente: 250000n,
           prixMin: null,
+          prixGros: null,
+          prixMinGros: null,
           codeBarres: '601',
         },
       ];
@@ -583,6 +591,8 @@ describe('ProductsService', () => {
               quantiteBase: 25,
               prixVente: 250000,
               prixMin: null,
+              prixGros: null,
+              prixMinGros: null,
               codeBarres: '601',
             },
           ],
@@ -611,6 +621,8 @@ describe('ProductsService', () => {
           quantiteBase: 6,
           prixVente: null,
           prixMin: null,
+          prixGros: null,
+          prixMinGros: null,
           codeBarres: null,
         },
       ];
@@ -620,6 +632,8 @@ describe('ProductsService', () => {
       expect(item?.conditionnements[0]).toMatchObject({
         prixVente: null,
         prixMin: null,
+        prixGros: null,
+        prixMinGros: null,
         codeBarres: null,
       });
     });

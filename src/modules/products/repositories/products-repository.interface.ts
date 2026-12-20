@@ -13,6 +13,8 @@ export interface ProductRow {
   supplierId: string | null;
   prixVente: bigint | null;
   prixMin: bigint | null;
+  prixGros: bigint | null;
+  prixMinGros: bigint | null;
   prixAchat: bigint;
   coutRevient: bigint;
   seuilAlerte: number;
@@ -33,6 +35,8 @@ export interface ScannedPackaging {
   quantiteBase: number;
   prixVente: bigint | null;
   prixMin: bigint | null;
+  prixGros: bigint | null;
+  prixMinGros: bigint | null;
 }
 
 /** Un produit actif, avec ses conditionnements actifs et son stock : de quoi le copier sur un appareil. */
@@ -44,6 +48,8 @@ export interface CatalogRow {
   supplierId: string | null;
   prixVente: bigint | null;
   prixMin: bigint | null;
+  prixGros: bigint | null;
+  prixMinGros: bigint | null;
   prixAchat: bigint;
   coutRevient: bigint;
   seuilAlerte: number;
@@ -57,6 +63,8 @@ export interface CatalogRow {
     quantiteBase: number;
     prixVente: bigint | null;
     prixMin: bigint | null;
+    prixGros: bigint | null;
+    prixMinGros: bigint | null;
     codeBarres: string | null;
   }[];
 }
@@ -83,6 +91,8 @@ export interface NewProduct {
   supplierId: string | null;
   prixVente: bigint | null;
   prixMin: bigint | null;
+  prixGros: bigint | null;
+  prixMinGros: bigint | null;
   prixAchat: bigint;
   seuilAlerte: number;
   datePeremption: Date | null;
@@ -97,6 +107,8 @@ export interface ProductChanges {
   supplierId?: string | null;
   prixVente?: bigint | null;
   prixMin?: bigint | null;
+  prixGros?: bigint | null;
+  prixMinGros?: bigint | null;
   prixAchat?: bigint;
   seuilAlerte?: number;
   datePeremption?: Date | null;

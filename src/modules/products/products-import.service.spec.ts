@@ -95,6 +95,8 @@ describe('ProductsImportService', () => {
       categoryId: 'c-hyg',
       prixVente: null,
       prixMin: 2500n,
+      prixGros: null,
+      prixMinGros: null,
       codeBarres: '6001234567890',
     });
   });

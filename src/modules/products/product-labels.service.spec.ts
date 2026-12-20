@@ -32,6 +32,8 @@ function product(partial: Partial<ProductRow> = {}): ProductRow {
     supplierId: null,
     prixVente: 4000n,
     prixMin: null,
+    prixGros: null,
+    prixMinGros: null,
     prixAchat: 0n,
     coutRevient: 0n,
     seuilAlerte: 0,
@@ -52,6 +54,8 @@ const carton: PackagingRow = {
   quantiteBase: 6,
   prixVente: 22000n,
   prixMin: null,
+  prixGros: null,
+  prixMinGros: null,
   codeBarres: '6009999999990',
   actif: true,
 };

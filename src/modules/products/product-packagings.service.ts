@@ -118,6 +118,8 @@ function toResponses(rows: readonly PackagingRow[]): PackagingResponseDto[] {
         quantiteBase: row.quantiteBase,
         prixVente,
         prixMin: row.prixMin === null ? null : Number(row.prixMin),
+        prixGros: row.prixGros === null ? null : Number(row.prixGros),
+        prixMinGros: row.prixMinGros === null ? null : Number(row.prixMinGros),
         prixParUnite:
           prixVente === null
             ? null

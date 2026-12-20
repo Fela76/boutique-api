@@ -8,13 +8,26 @@ const EXAMPLES: readonly (readonly string[])[] = [
     'Savon Lux 125 g',
     'pièce',
     '2500',
+    '2400',
+    '2200',
     '1800',
     'Hygiène et beauté',
     '5',
     '31/03/2027',
     '6001234567890',
   ],
-  ['Riz en vrac', 'kg', '12000', '9000', 'Alimentation', '10', '', ''],
+  [
+    'Riz en vrac',
+    'kg',
+    '12000',
+    '11500',
+    '11000',
+    '9000',
+    'Alimentation',
+    '10',
+    '',
+    '',
+  ],
 ];
 
 /**

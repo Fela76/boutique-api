@@ -31,6 +31,8 @@ function product(partial: Partial<ProductRow> = {}): ProductRow {
     supplierId: null,
     prixVente: 1000n,
     prixMin: null,
+    prixGros: null,
+    prixMinGros: null,
     prixAchat: 0n,
     coutRevient: 0n,
     seuilAlerte: 0,
@@ -114,6 +116,8 @@ describe('ProductPackagingsService', () => {
           quantiteBase: 24,
           prixVente: 58000,
           prixMin: null,
+          prixGros: null,
+          prixMinGros: null,
           codeBarres: '600111',
         },
       ],
@@ -126,6 +130,8 @@ describe('ProductPackagingsService', () => {
         quantiteBase: 24,
         prixVente: 58000,
         prixMin: null,
+        prixGros: null,
+        prixMinGros: null,
         prixParUnite: 2417,
         codeBarres: '600111',
       },
@@ -140,6 +146,8 @@ describe('ProductPackagingsService', () => {
     expect(carton).toMatchObject({
       prixVente: null,
       prixMin: null,
+      prixGros: null,
+      prixMinGros: null,
       prixParUnite: null,
     });
   });
