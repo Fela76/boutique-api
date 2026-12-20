@@ -1,0 +1,10 @@
+# Fins de ligne : toujours LF dans le dépôt et dans les fichiers de travail (évite les faux « modifiés » sous Windows).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
+*.woff2 binary
