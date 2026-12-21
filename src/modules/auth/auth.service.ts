@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   HttpStatus,
   Inject,
   Injectable,
@@ -141,6 +142,12 @@ export class AuthService {
     );
     if (!valid) {
       throw new UnauthorizedException('Mot de passe actuel incorrect.');
+    }
+    // Sinon un mot de passe provisoire « changé » en lui-même reste connu de l'administrateur (CPT-04).
+    if (dto.nouveauMotDePasse === dto.motDePasseActuel) {
+      throw new BadRequestException(
+        'Le nouveau mot de passe doit être différent de l’actuel.',
+      );
     }
     const passwordHash = await this.hasher.hash(dto.nouveauMotDePasse);
     await this.repository.updatePassword(user.id, passwordHash);

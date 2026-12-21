@@ -17,6 +17,10 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { AllowPendingPasswordChange } from '../../common/decorators/require-permission.decorator';
 import type { AuthenticatedUser } from '../../types/auth';
+import {
+  LOGIN_LIMIT_PER_ACCOUNT,
+  loginTracker,
+} from '../../common/throttling/trackers';
 import { AuthService } from './auth.service';
 import { AuthResponseDto, SessionUserDto } from './dto/auth-response.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -29,7 +33,13 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({
+    default: {
+      limit: LOGIN_LIMIT_PER_ACCOUNT,
+      ttl: 60_000,
+      getTracker: loginTracker,
+    },
+  })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AuthResponseDto })

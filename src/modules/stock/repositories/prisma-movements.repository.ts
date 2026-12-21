@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { StockLedger } from '../stock-ledger';
+import { undoPurchaseReception } from '../../purchases/repositories/reception-reversal';
 import { isReversible } from '../stock-rules';
 import type {
   IMovementsRepository,
@@ -131,6 +132,19 @@ export class PrismaMovementsRepository implements IMovementsRepository {
           occurredAt: input.now,
           ...(input.deviceId !== null ? { deviceId: input.deviceId } : {}),
         });
+        if (
+          original.type === 'RECEPTION' &&
+          original.refType === 'purchase' &&
+          original.refId !== null
+        ) {
+          await undoPurchaseReception(tx, {
+            boutiqueId,
+            purchaseId: original.refId,
+            productId: original.productId,
+            quantite: original.quantite,
+            movementId: original.id,
+          });
+        }
         return { kind: 'created', id: inverse.id } as const;
       });
       if (outcome.kind !== 'created') {

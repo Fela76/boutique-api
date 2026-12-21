@@ -30,6 +30,11 @@ import { SyncModule } from './modules/sync/sync.module';
 import { UnitsModule } from './modules/units/units.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
+import {
+  isLoginRequest,
+  LOGIN_LIMIT_PER_IP,
+  userOrIpTracker,
+} from './common/throttling/trackers';
 
 @Module({
   imports: [
@@ -41,6 +46,15 @@ import { PrismaModule } from './prisma/prisma.module';
         {
           ttl: config.get('THROTTLE_TTL_MS', { infer: true }),
           limit: config.get('THROTTLE_LIMIT', { infer: true }),
+          getTracker: userOrIpTracker(
+            config.get('JWT_ACCESS_SECRET', { infer: true }),
+          ),
+        },
+        {
+          name: 'loginIp',
+          ttl: 60_000,
+          limit: LOGIN_LIMIT_PER_IP,
+          skipIf: (context) => !isLoginRequest(context),
         },
       ],
     }),
