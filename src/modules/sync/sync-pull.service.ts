@@ -1,5 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { hasPermission } from '../../common/access/permission-catalog';
+import { productImageUrl } from '../../common/images/product-image-url';
 import type { AuthenticatedUser } from '../../types/auth';
 import {
   PULL_PAGE_SIZE,
@@ -110,7 +111,7 @@ export class SyncPullService {
           : {}),
         seuilAlerte: p.seuilAlerte,
         codeBarres: p.codeBarres,
-        imageUrl: p.imageUrl,
+        imageUrl: productImageUrl(p.id, p.imageUrl),
         actif: p.actif,
         createdAt: p.createdAt.toISOString(),
       })),

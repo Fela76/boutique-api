@@ -8,7 +8,9 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -88,6 +90,29 @@ export class ProductsController {
     @Param('code') code: string,
   ): Promise<ScanResultDto> {
     return this.products.findByBarcode(user, code);
+  }
+
+  @Get(':id/image')
+  @RequirePermission('products.read')
+  @ApiOkResponse({
+    description:
+      'La photo du produit (octets). Adresse versionnée (`?v=`) : le navigateur et le service worker la gardent pour toujours. Une photo hébergée ailleurs (Cloudinary) est renvoyée par une redirection.',
+  })
+  @ApiNotFoundResponse({ description: 'Produit ou photo introuvable.' })
+  async image(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const found = await this.products.image(user, id);
+    if ('redirect' in found) {
+      res.redirect(302, found.redirect);
+      return;
+    }
+    res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+    res.setHeader('Content-Type', found.mime);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(found.bytes);
   }
 
   @Get(':id')
