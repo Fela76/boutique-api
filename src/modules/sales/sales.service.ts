@@ -13,14 +13,13 @@ import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import type { AuthenticatedUser } from '../../types/auth';
 import type { CreateSaleDto, SaleDto, SaleLineInputDto } from './dto/sale.dto';
+import { resolveLinePrice } from './line-pricing';
 import { issues, type SaleIssue } from './offline-issues';
 import { checkPaymentMethods } from './sale-payment-check';
 import { baseQuantity, lineLabel, SalePlanError } from './sale-plan';
 import {
-  indicativePrice,
   isBelowMinimum,
   maxDiscountKeepingFloors,
-  minimumPrice,
   type Tarif,
 } from './sale-price';
 import {
@@ -42,30 +41,6 @@ import {
   type SaleRow,
   type SellableProduct,
 } from './repositories/sales-repository.interface';
-
-const nullable = (value: bigint | null): number | null =>
-  value === null ? null : Number(value);
-
-function priced<
-  T extends {
-    prixVente: bigint | null;
-    prixMin: bigint | null;
-    prixMinGros: bigint | null;
-  },
->(
-  row: T,
-): Omit<T, 'prixVente' | 'prixMin' | 'prixMinGros'> & {
-  prixVente: number | null;
-  prixMin: number | null;
-  prixMinGros: number | null;
-} {
-  return {
-    ...row,
-    prixVente: nullable(row.prixVente),
-    prixMin: nullable(row.prixMin),
-    prixMinGros: nullable(row.prixMinGros),
-  };
-}
 
 interface PlannedLine extends NewSaleLine {
   unitPrice: number;
@@ -234,25 +209,11 @@ export class SalesService {
       packaging !== null,
     );
     try {
-      const tarif = input.tarif ?? 'DETAIL';
-      const listed = indicativePrice(
-        priced(product),
-        packaging === null ? null : priced(packaging),
+      const { tarif, listed, minimum, price } = resolveLinePrice(
+        product,
+        packaging,
+        input,
       );
-      const minimum = minimumPrice(
-        priced(product),
-        packaging === null ? null : priced(packaging),
-        tarif,
-      );
-      const price = input.prixUnitaire ?? listed;
-      if (price === null) {
-        throw new AppException({
-          code: ErrorCode.PRICE_REQUIRED,
-          status: HttpStatus.UNPROCESSABLE_ENTITY,
-          message: `« ${product.nom} » n'a pas de prix : indiquez le prix de vente.`,
-          details: { productId: product.id },
-        });
-      }
       this.assertPriceAllowed(current, product, price, minimum, found, tarif);
       return {
         prixIndicatif: listed === null ? null : BigInt(listed),

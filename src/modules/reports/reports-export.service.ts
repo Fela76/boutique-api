@@ -14,6 +14,9 @@ import {
 } from './repositories/reports-repository.interface';
 import { ReportsService, resolvePeriod } from './reports.service';
 
+type SalesReport = Awaited<ReturnType<ReportsService['sales']>>;
+type PricesReport = Awaited<ReturnType<ReportsService['prices']>>;
+
 export const REPORT_KINDS = [
   'ventes',
   'meilleures-ventes',
@@ -154,74 +157,86 @@ export class ReportsExportService {
         },
       ],
       sections: [
-        {
-          title: 'Par moyen de paiement',
-          columns: [
-            { header: 'Moyen', kind: 'text' },
-            { header: 'Montant', kind: 'money' },
-          ],
-          rows: sales.parMoyen.map((m) => [
-            METHODS[m.moyen] ?? m.moyen,
-            m.montant,
-          ]),
-          empty: 'Aucun paiement sur cette période.',
-        },
-        {
-          title: 'Par vendeur',
-          columns: [
-            { header: 'Vendeur', kind: 'text' },
-            { header: 'Ventes', kind: 'number' },
-            { header: 'Total', kind: 'money' },
-          ],
-          rows: sales.parVendeur.map((s) => [s.vendeur, s.nombre, s.total]),
-          empty: 'Aucune vente sur cette période.',
-        },
-        {
-          title: 'Par tarif',
-          columns: [
-            { header: 'Tarif', kind: 'text' },
-            { header: 'Ventes', kind: 'number' },
-            { header: 'Montant', kind: 'money' },
-          ],
-          rows: sales.parTarif.map((t) => [
-            tarifLabel(t.tarif),
-            t.ventes,
-            t.montant,
-          ]),
-          empty: 'Aucune vente sur cette période.',
-        },
-        {
-          title: 'Par jour',
-          columns: [
-            { header: 'Jour', kind: 'text' },
-            { header: 'Ventes', kind: 'number' },
-            { header: 'Total', kind: 'money' },
-          ],
-          rows: sales.parJour.map((d) => [dmy(d.date), d.nombre, d.total]),
-          empty: 'Aucune vente sur cette période.',
-        },
+        ...this.salesBreakdowns(sales),
         this.topSection(top.produits),
-        {
-          title: 'Prix pratiqués par produit',
-          columns: [
-            { header: 'Produit', kind: 'text' },
-            { header: 'Tarif', kind: 'text' },
-            { header: 'Vendeur', kind: 'text' },
-            { header: 'Prix le plus bas', kind: 'money' },
-            { header: 'Prix moyen', kind: 'money' },
-            { header: 'Prix le plus haut', kind: 'money' },
-          ],
-          rows: prices.lignes.map((p) => [
-            `${p.nom} (${p.libelle})`,
-            tarifLabel(p.tarif),
-            p.vendeur,
-            p.prixBas,
-            p.prixMoyen,
-            p.prixHaut,
-          ]),
-          empty: 'Aucune vente sur cette période.',
-        },
+        this.pricesSection(prices),
       ],
+    };
+  }
+
+  private salesBreakdowns(sales: SalesReport): ReportDocument['sections'] {
+    return [
+      {
+        title: 'Par moyen de paiement',
+        columns: [
+          { header: 'Moyen', kind: 'text' },
+          { header: 'Montant', kind: 'money' },
+        ],
+        rows: sales.parMoyen.map((m) => [
+          METHODS[m.moyen] ?? m.moyen,
+          m.montant,
+        ]),
+        empty: 'Aucun paiement sur cette période.',
+      },
+      {
+        title: 'Par vendeur',
+        columns: [
+          { header: 'Vendeur', kind: 'text' },
+          { header: 'Ventes', kind: 'number' },
+          { header: 'Total', kind: 'money' },
+        ],
+        rows: sales.parVendeur.map((s) => [s.vendeur, s.nombre, s.total]),
+        empty: 'Aucune vente sur cette période.',
+      },
+      {
+        title: 'Par tarif',
+        columns: [
+          { header: 'Tarif', kind: 'text' },
+          { header: 'Ventes', kind: 'number' },
+          { header: 'Montant', kind: 'money' },
+        ],
+        rows: sales.parTarif.map((t) => [
+          tarifLabel(t.tarif),
+          t.ventes,
+          t.montant,
+        ]),
+        empty: 'Aucune vente sur cette période.',
+      },
+      {
+        title: 'Par jour',
+        columns: [
+          { header: 'Jour', kind: 'text' },
+          { header: 'Ventes', kind: 'number' },
+          { header: 'Total', kind: 'money' },
+        ],
+        rows: sales.parJour.map((d) => [dmy(d.date), d.nombre, d.total]),
+        empty: 'Aucune vente sur cette période.',
+      },
+    ];
+  }
+
+  private pricesSection(
+    prices: PricesReport,
+  ): ReportDocument['sections'][number] {
+    return {
+      title: 'Prix pratiqués par produit',
+      columns: [
+        { header: 'Produit', kind: 'text' },
+        { header: 'Tarif', kind: 'text' },
+        { header: 'Vendeur', kind: 'text' },
+        { header: 'Prix le plus bas', kind: 'money' },
+        { header: 'Prix moyen', kind: 'money' },
+        { header: 'Prix le plus haut', kind: 'money' },
+      ],
+      rows: prices.lignes.map((p) => [
+        `${p.nom} (${p.libelle})`,
+        tarifLabel(p.tarif),
+        p.vendeur,
+        p.prixBas,
+        p.prixMoyen,
+        p.prixHaut,
+      ]),
+      empty: 'Aucune vente sur cette période.',
     };
   }
 
