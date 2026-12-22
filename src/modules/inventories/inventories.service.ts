@@ -8,6 +8,7 @@ import {
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { PaginatedResult } from '../../common/pagination/paginated-result';
+import { productImageUrl } from '../../common/images/product-image-url';
 import type { AuthenticatedUser } from '../../types/auth';
 import { inventoryGap } from '../stock/stock-rules';
 import type {
@@ -72,7 +73,7 @@ export function toLine(
   return {
     productId: row.productId,
     nom: row.nom,
-    imageUrl: row.imageUrl,
+    imageUrl: productImageUrl(row.productId, row.imageUrl),
     categorie: row.category,
     unite: row.unit.nom,
     decimale: row.unit.decimale,

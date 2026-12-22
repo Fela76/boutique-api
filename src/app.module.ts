@@ -6,6 +6,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionGuard } from './common/guards/permission.guard';
+import { SessionActiveGuard } from './common/guards/session-active.guard';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { LoggerModule } from './common/logger/logger.module';
 import { validateEnv, type Env } from './config/env.validation';
@@ -30,6 +31,11 @@ import { SyncModule } from './modules/sync/sync.module';
 import { UnitsModule } from './modules/units/units.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
+import {
+  isLoginRequest,
+  LOGIN_LIMIT_PER_IP,
+  userOrIpTracker,
+} from './common/throttling/trackers';
 
 @Module({
   imports: [
@@ -41,6 +47,15 @@ import { PrismaModule } from './prisma/prisma.module';
         {
           ttl: config.get('THROTTLE_TTL_MS', { infer: true }),
           limit: config.get('THROTTLE_LIMIT', { infer: true }),
+          getTracker: userOrIpTracker(
+            config.get('JWT_ACCESS_SECRET', { infer: true }),
+          ),
+        },
+        {
+          name: 'loginIp',
+          ttl: 60_000,
+          limit: LOGIN_LIMIT_PER_IP,
+          skipIf: (context) => !isLoginRequest(context),
         },
       ],
     }),
@@ -70,9 +85,10 @@ import { PrismaModule } from './prisma/prisma.module';
     AuditLogsModule,
   ],
   providers: [
-    // Ordre volontaire : limitation, authentification, puis permissions.
+    // Ordre volontaire : limitation, authentification, session encore ouverte, puis permissions.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: SessionActiveGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

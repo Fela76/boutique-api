@@ -93,6 +93,11 @@ class InMemoryProductsRepository implements IProductsRepository {
     return Promise.resolve(this.rows.find((r) => r.id === id) ?? null);
   }
 
+  findImage(id: string) {
+    const row = this.rows.find((r) => r.id === id);
+    return Promise.resolve(row === undefined ? undefined : row.imageUrl);
+  }
+
   findActiveByBarcode(_boutiqueId: string, code: string) {
     const product = this.rows.find((r) => r.actif && r.codeBarres === code);
     return Promise.resolve(

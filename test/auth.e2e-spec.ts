@@ -95,6 +95,12 @@ describe('Auth (e2e)', () => {
       'MUST_CHANGE_PASSWORD',
     );
 
+    await request(server)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ motDePasseActuel: MOT_DE_PASSE, nouveauMotDePasse: MOT_DE_PASSE })
+      .expect(400);
+
     const changed = await request(server)
       .post('/api/v1/auth/change-password')
       .set('Authorization', `Bearer ${accessToken}`)

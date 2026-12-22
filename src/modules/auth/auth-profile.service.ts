@@ -13,7 +13,7 @@ import {
 } from '../../common/images/image-storage';
 import { storeSmallImage } from '../../common/images/small-image';
 import type { AuthenticatedUser } from '../../types/auth';
-import { toSessionUser } from './auth-session-user';
+import { sessionUserOf } from './auth-session-user';
 import type { SessionUserDto } from './dto/auth-response.dto';
 import type {
   ChangeIdentifiantDto,
@@ -58,7 +58,7 @@ export class AuthProfileService {
         : {}),
     };
     const user = await this.repository.updateProfile(current.userId, changes);
-    return toSessionUser(user, current.deviceId);
+    return await sessionUserOf(this.repository, user, current.deviceId);
   }
 
   /** Le mot de passe actuel est exigé ; l'identifiant doit être libre sur toute la plateforme. */
@@ -83,13 +83,13 @@ export class AuthProfileService {
           user,
           identifiant,
         );
-        return toSessionUser(updated, current.deviceId);
+        return await sessionUserOf(this.repository, updated, current.deviceId);
       } catch (error) {
         if (isUniqueViolation(error)) throw identifiantUsed(identifiant);
         throw error;
       }
     }
-    return toSessionUser(user, current.deviceId);
+    return await sessionUserOf(this.repository, user, current.deviceId);
   }
 
   async sessions(current: AuthenticatedUser): Promise<MySessionDto[]> {
