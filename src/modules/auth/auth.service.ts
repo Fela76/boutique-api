@@ -10,10 +10,16 @@ import { randomUUID } from 'node:crypto';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import type { AuthenticatedUser } from '../../types/auth';
-import type { AuthResponseDto, SessionUserDto } from './dto/auth-response.dto';
+import type {
+  AttachDeviceResponseDto,
+  AuthResponseDto,
+  SessionUserDto,
+} from './dto/auth-response.dto';
+import type { AttachDeviceDto } from './dto/attach-device.dto';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { LoginDto } from './dto/login.dto';
-import { toSessionUser } from './auth-session-user';
+import { sessionUserOf, toSessionUser } from './auth-session-user';
+import { DeviceRegistryService } from '../devices/device-registry.service';
 import { PasswordHasher } from './password-hasher';
 import {
   AUTH_REPOSITORY,
@@ -36,6 +42,7 @@ export class AuthService {
     @Inject(AUTH_REPOSITORY) private readonly repository: IAuthRepository,
     private readonly hasher: PasswordHasher,
     private readonly tokens: TokenService,
+    private readonly devices: DeviceRegistryService,
   ) {}
 
   async login(dto: LoginDto, now: Date = new Date()): Promise<AuthResponseDto> {
@@ -60,20 +67,7 @@ export class AuthService {
       await this.repository.resetFailedLogins(user.id);
     }
 
-    const deviceId = dto.deviceId ?? null;
-    if (deviceId !== null) {
-      const device = await this.repository.findActiveDevice(
-        deviceId,
-        user.boutiqueId,
-      );
-      if (device === null) {
-        throw new AppException({
-          code: ErrorCode.DEVICE_NOT_REGISTERED,
-          status: HttpStatus.FORBIDDEN,
-          message: "Cet appareil n'est pas enregistré pour la boutique.",
-        });
-      }
-    }
+    const deviceId = await this.deviceForLogin(user, dto);
     return this.openSession(user, deviceId, now);
   }
 
@@ -106,6 +100,7 @@ export class AuthService {
       throw new UnauthorizedException(SESSION_EXPIRED);
     }
 
+    await this.assertDeviceStillActive(session.id, session.deviceId);
     const nextToken = this.tokens.createRefreshToken(session.id);
     const expireAt = this.tokens.refreshExpiry(now);
     const rotated = await this.repository.rotateSession(
@@ -160,7 +155,86 @@ export class AuthService {
 
   async me(current: AuthenticatedUser): Promise<SessionUserDto> {
     const user = await this.requireActiveUser(current.userId);
-    return toSessionUser(user, current.deviceId);
+    return sessionUserOf(this.repository, user, current.deviceId);
+  }
+
+  /**
+   * L'appareil de la connexion : celui de l'installation (créé s'il est nouveau, refusé s'il est
+   * retiré), sinon l'appareil enregistré donné à la main. Sans rien : pas d'appareil.
+   */
+  private async deviceForLogin(
+    user: User,
+    dto: LoginDto,
+  ): Promise<string | null> {
+    if (dto.installationId !== undefined) {
+      const device = await this.devices.resolve(
+        user.boutiqueId,
+        dto.installationId,
+        user.nom,
+      );
+      return device.id;
+    }
+    if (dto.deviceId === undefined) return null;
+    const device = await this.repository.findActiveDevice(
+      dto.deviceId,
+      user.boutiqueId,
+    );
+    if (device === null) {
+      throw new AppException({
+        code: ErrorCode.DEVICE_NOT_REGISTERED,
+        status: HttpStatus.FORBIDDEN,
+        message: "Cet appareil n'est pas enregistré pour la boutique.",
+      });
+    }
+    return device.id;
+  }
+
+  /**
+   * Relie la session en cours à l'appareil de cette installation : pour qui était déjà connecté
+   * avant l'arrivée des appareils. La session, le jeton de renouvellement et la file d'attente de
+   * l'appareil ne changent pas ; seul le jeton d'accès est refait.
+   */
+  async attachDevice(
+    current: AuthenticatedUser,
+    dto: AttachDeviceDto,
+  ): Promise<AttachDeviceResponseDto> {
+    const user = await this.requireActiveUser(current.userId);
+    const device = await this.devices.resolve(
+      user.boutiqueId,
+      dto.installationId,
+      user.nom,
+    );
+    await this.repository.setSessionDevice(current.sessionId, device.id);
+    const accessToken = await this.tokens.signAccessToken({
+      sub: user.id,
+      sid: current.sessionId,
+      bid: user.boutiqueId,
+      role: user.role,
+      did: device.id,
+      pwc: user.doitChangerMdp,
+    });
+    return {
+      accessToken,
+      accessTokenExpiresIn: this.tokens.accessTtlSeconds,
+      user: toSessionUser(user, device.id, device.code),
+    };
+  }
+
+  /** Un appareil retiré ne renouvelle plus sa session : elle est fermée et la connexion dira pourquoi. */
+  private async assertDeviceStillActive(
+    sessionId: string,
+    deviceId: string | null,
+  ): Promise<void> {
+    if (deviceId === null) return;
+    const device = await this.repository.findDevice(deviceId);
+    if (device !== null && device.actif) return;
+    await this.repository.revokeSession(sessionId);
+    throw new AppException({
+      code: ErrorCode.DEVICE_REVOKED,
+      status: HttpStatus.UNAUTHORIZED,
+      message:
+        "Cet appareil a été retiré par l'administrateur. Reconnexion impossible tant qu'il n'est pas réactivé.",
+    });
   }
 
   private accountDisabled(status: HttpStatus): AppException {
@@ -252,7 +326,7 @@ export class AuthService {
       accessTokenExpiresIn: this.tokens.accessTtlSeconds,
       refreshToken,
       refreshTokenExpiresAt: expireAt.toISOString(),
-      user: toSessionUser(user, deviceId),
+      user: await sessionUserOf(this.repository, user, deviceId),
     };
   }
 }

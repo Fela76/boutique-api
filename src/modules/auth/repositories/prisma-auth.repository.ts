@@ -7,6 +7,7 @@ import type {
   IAuthRepository,
   NewSession,
   ProfileChanges,
+  SessionStatus,
 } from './auth-repository.interface';
 
 /**
@@ -35,6 +36,30 @@ export class PrismaAuthRepository implements IAuthRepository {
     return this.prisma.device.findFirst({
       where: { id: deviceId, boutiqueId, actif: true },
     });
+  }
+
+  findDevice(deviceId: string): Promise<Device | null> {
+    // eslint-disable-next-line boutique/require-boutique-id-filter -- l'identifiant vient d'une session déjà authentifiée de la boutique
+    return this.prisma.device.findUnique({ where: { id: deviceId } });
+  }
+
+  async setSessionDevice(sessionId: string, deviceId: string): Promise<void> {
+    await this.prisma.userSession.update({
+      where: { id: sessionId },
+      data: { deviceId },
+    });
+  }
+
+  async findSessionStatus(sessionId: string): Promise<SessionStatus | null> {
+    const session = await this.prisma.userSession.findUnique({
+      where: { id: sessionId },
+      select: { revoqueAt: true, device: { select: { actif: true } } },
+    });
+    if (session === null) return null;
+    return {
+      revoked: session.revoqueAt !== null,
+      deviceActive: session.device === null ? null : session.device.actif,
+    };
   }
 
   async recordFailedLogin(

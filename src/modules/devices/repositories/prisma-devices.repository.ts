@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Device } from '@prisma/client';
+import { Prisma, type Device } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   DeviceChanges,
@@ -29,18 +29,69 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     return this.prisma.device.create({ data: { boutiqueId, code, nom } });
   }
 
+  findByInstallation(
+    boutiqueId: string,
+    installationId: string,
+  ): Promise<Device | null> {
+    return this.prisma.device.findFirst({
+      where: { boutiqueId, installationId },
+    });
+  }
+
+  countActive(boutiqueId: string): Promise<number> {
+    return this.prisma.device.count({ where: { boutiqueId, actif: true } });
+  }
+
+  async createForInstallation(
+    boutiqueId: string,
+    code: string,
+    nom: string,
+    installationId: string,
+  ): Promise<Device | null> {
+    try {
+      return await this.prisma.device.create({
+        data: { boutiqueId, code, nom, installationId },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Modifie l'appareil. Retirer un appareil coupe aussitôt toutes ses sessions ; le réactiver
+   * efface la date de retrait (ses anciens numéros de reçu restent les siens).
+   */
   async update(
     id: string,
     boutiqueId: string,
     changes: DeviceChanges,
   ): Promise<Device | null> {
-    const { count } = await this.prisma.device.updateMany({
-      where: { id, boutiqueId },
-      data: changes,
+    const now = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.device.updateMany({
+        where: { id, boutiqueId },
+        data: {
+          ...changes,
+          ...(changes.actif === false ? { revoqueLe: now } : {}),
+          ...(changes.actif === true ? { revoqueLe: null } : {}),
+        },
+      });
+      if (count !== 1) {
+        return null;
+      }
+      if (changes.actif === false) {
+        await tx.userSession.updateMany({
+          where: { deviceId: id, revoqueAt: null },
+          data: { revoqueAt: now },
+        });
+      }
+      return tx.device.findFirst({ where: { id, boutiqueId } });
     });
-    if (count !== 1) {
-      return null;
-    }
-    return this.prisma.device.findFirst({ where: { id, boutiqueId } });
   }
 }

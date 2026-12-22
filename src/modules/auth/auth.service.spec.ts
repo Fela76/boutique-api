@@ -17,7 +17,10 @@ import type {
   IAuthRepository,
   NewSession,
   ProfileChanges,
+  SessionStatus,
 } from './repositories/auth-repository.interface';
+import { DeviceRegistryService } from '../devices/device-registry.service';
+import { InMemoryDevicesRepository } from '../devices/testing/in-memory-devices.repository';
 import { TokenService } from './token.service';
 
 /** Faux repository en mémoire : teste les règles sans base de données. */
@@ -34,6 +37,24 @@ class InMemoryAuthRepository implements IAuthRepository {
   }
   findUserById(userId: string): Promise<User | null> {
     return Promise.resolve(this.users.get(userId) ?? null);
+  }
+  findDevice(deviceId: string): Promise<Device | null> {
+    return Promise.resolve(this.devices.get(deviceId) ?? null);
+  }
+  setSessionDevice(sessionId: string, deviceId: string): Promise<void> {
+    const s = this.sessions.get(sessionId);
+    if (s !== undefined) this.sessions.set(sessionId, { ...s, deviceId });
+    return Promise.resolve();
+  }
+  findSessionStatus(sessionId: string): Promise<SessionStatus | null> {
+    const s = this.sessions.get(sessionId);
+    if (s === undefined) return Promise.resolve(null);
+    const device = s.deviceId === null ? null : this.devices.get(s.deviceId);
+    return Promise.resolve({
+      revoked: s.revoqueAt !== null,
+      deviceActive:
+        device === undefined || device === null ? null : device.actif,
+    });
   }
   findActiveDevice(
     deviceId: string,
@@ -157,9 +178,21 @@ function makeUser(overrides: Partial<User> = {}): User {
   };
 }
 
+function authenticated(user: User, sessionId: string): AuthenticatedUser {
+  return {
+    userId: user.id,
+    sessionId,
+    boutiqueId: user.boutiqueId,
+    role: user.role,
+    deviceId: null,
+    mustChangePassword: false,
+  };
+}
+
 function setup(): {
   service: AuthService;
   repo: InMemoryAuthRepository;
+  deviceRepo: InMemoryDevicesRepository;
   user: User;
 } {
   const env: Partial<Env> = {
@@ -175,9 +208,18 @@ function setup(): {
   const repo = new InMemoryAuthRepository();
   const user = makeUser();
   repo.users.set(user.id, user);
+  const deviceRepo = new InMemoryDevicesRepository();
+  // Le faux repository d'authentification lit les mêmes appareils que le registre.
+  repo.devices = deviceRepo.devices;
   return {
-    service: new AuthService(repo, new FakeHasher(), tokens),
+    service: new AuthService(
+      repo,
+      new FakeHasher(),
+      tokens,
+      new DeviceRegistryService(deviceRepo),
+    ),
     repo,
+    deviceRepo,
     user,
   };
 }
@@ -273,6 +315,112 @@ describe('AuthService', () => {
           NOW,
         ),
       ).rejects.toMatchObject({ code: 'DEVICE_NOT_REGISTERED' });
+    });
+  });
+
+  describe('appareils', () => {
+    const INSTALL = 'install-0000000000000001';
+
+    it('relie la session à l’appareil de l’installation (code A1) et le dit à l’application', async () => {
+      const { service, repo } = setup();
+      const res = await service.login(
+        {
+          identifiant: '622000000',
+          motDePasse: 'secret1',
+          installationId: INSTALL,
+        },
+        NOW,
+      );
+      expect(res.user.deviceId).not.toBeNull();
+      expect(res.user.deviceCode).toBe('A1');
+      const session = [...repo.sessions.values()][0];
+      expect(session?.deviceId).toBe(res.user.deviceId);
+    });
+
+    it('deux connexions du même navigateur : le même appareil', async () => {
+      const { service } = setup();
+      const dto = {
+        identifiant: '622000000',
+        motDePasse: 'secret1',
+        installationId: INSTALL,
+      };
+      const a = await service.login(dto, NOW);
+      const b = await service.login(dto, NOW);
+      expect(b.user.deviceId).toBe(a.user.deviceId);
+    });
+
+    it('un appareil retiré refuse la connexion avec un message clair', async () => {
+      const { service, deviceRepo, user } = setup();
+      const dto = {
+        identifiant: '622000000',
+        motDePasse: 'secret1',
+        installationId: INSTALL,
+      };
+      const first = await service.login(dto, NOW);
+      await deviceRepo.update(first.user.deviceId ?? '', user.boutiqueId, {
+        actif: false,
+      });
+      const error: unknown = await service
+        .login(dto, NOW)
+        .catch((e: unknown) => e);
+      expect(error).toMatchObject({
+        code: ErrorCode.DEVICE_REVOKED,
+      });
+    });
+
+    it('un mauvais mot de passe n’enregistre aucun appareil', async () => {
+      const { service, deviceRepo } = setup();
+      await service
+        .login(
+          {
+            identifiant: '622000000',
+            motDePasse: 'faux!!',
+            installationId: INSTALL,
+          },
+          NOW,
+        )
+        .catch(() => undefined);
+      expect(deviceRepo.devices.size).toBe(0);
+    });
+
+    it('le renouvellement d’une session dont l’appareil est retiré est refusé, et la session fermée', async () => {
+      const { service, deviceRepo, repo, user } = setup();
+      const first = await service.login(
+        {
+          identifiant: '622000000',
+          motDePasse: 'secret1',
+          installationId: INSTALL,
+        },
+        NOW,
+      );
+      await deviceRepo.update(first.user.deviceId ?? '', user.boutiqueId, {
+        actif: false,
+      });
+      const error: unknown = await service
+        .refresh(first.refreshToken, NOW)
+        .catch((e: unknown) => e);
+      expect(error).toMatchObject({
+        code: ErrorCode.DEVICE_REVOKED,
+      });
+      expect([...repo.sessions.values()][0]?.revoqueAt).not.toBeNull();
+    });
+
+    it('rattache une session déjà ouverte sans appareil, sans changer la session', async () => {
+      const { service, repo, user } = setup();
+      const res = await service.login(
+        { identifiant: '622000000', motDePasse: 'secret1' },
+        NOW,
+      );
+      expect(res.user.deviceId).toBeNull();
+      const current = authenticated(user, [...repo.sessions.keys()][0] ?? '');
+      const attached = await service.attachDevice(current, {
+        installationId: INSTALL,
+      });
+      expect(attached.user.deviceCode).toBe('A1');
+      expect([...repo.sessions.values()][0]?.deviceId).toBe(
+        attached.user.deviceId,
+      );
+      expect(repo.sessions.size).toBe(1);
     });
   });
 

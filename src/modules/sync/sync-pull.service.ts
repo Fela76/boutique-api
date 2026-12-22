@@ -84,6 +84,7 @@ export class SyncPullService {
     const b = current.boutiqueId;
     const [
       boutique,
+      device,
       products,
       packagings,
       categories,
@@ -93,6 +94,9 @@ export class SyncPullService {
       deleted,
     ] = await Promise.all([
       this.repository.boutique(b),
+      current.deviceId === null
+        ? Promise.resolve(null)
+        : this.repository.device(b, current.deviceId),
       this.repository.products(b, since, limit),
       this.repository.packagings(b, since, limit),
       this.repository.categories(b, since, limit),
@@ -132,6 +136,7 @@ export class SyncPullService {
       cursor: String(cursor),
       hasMore,
       boutique,
+      appareil: device,
       produits: upTo(products).map((p) => toPullProduct(p, canReadCost)),
       conditionnements: upTo(packagings).map(toPullPackaging),
       categories: upTo(categories),

@@ -12,6 +12,7 @@ import type {
   StockChange,
   UnitChange,
   PullBoutiqueRow,
+  PullDeviceRow,
 } from './sync-pull-repository.interface';
 
 /** Les montants et quantités sortent en texte : un `bigint` ne passe pas par JSON. */
@@ -217,6 +218,19 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
         ? [{ seq: r.changeSeq, row: { entity: r.entity, id: r.entityId } }]
         : [],
     );
+  }
+
+  async device(b: string, deviceId: string): Promise<PullDeviceRow | null> {
+    const device = await this.prisma.device.findFirst({
+      where: { id: deviceId, boutiqueId: b },
+      select: { id: true, code: true, nom: true },
+    });
+    if (device === null) return null;
+    const rows = await this.prisma.$queryRaw<{ last: number }[]>(Prisma.sql`
+      SELECT COALESCE(MAX(substring("numero" from '-(\\d+)$')::int), 0) AS "last"
+      FROM "sales"
+      WHERE "boutique_id" = ${b}::uuid AND "numero" LIKE ${`${device.code}-%`}`);
+    return { ...device, dernierNumero: rows[0]?.last ?? 0 };
   }
 
   async boutique(b: string): Promise<PullBoutiqueRow | null> {

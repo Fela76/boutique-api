@@ -83,6 +83,9 @@ class FakeRepository implements ISyncRepository {
   addAnomaly() {
     return Promise.resolve();
   }
+  saleNumero() {
+    return Promise.resolve(null);
+  }
   touchDevice() {
     this.touched = true;
     return Promise.resolve();

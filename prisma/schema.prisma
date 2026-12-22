@@ -183,21 +183,24 @@ model User {
 }
 
 model Device {
-  id            String    @id @default(uuid()) @db.Uuid
-  boutiqueId    String    @map("boutique_id") @db.Uuid
+  id             String    @id @default(uuid()) @db.Uuid
+  boutiqueId     String    @map("boutique_id") @db.Uuid
   /// Code court imprimé dans les numéros de reçu : A1, A2… (RG-18).
-  code          String
-  nom           String
-  actif         Boolean   @default(true)
-  revoqueLe     DateTime? @map("revoque_le")
-  dernierSyncAt DateTime? @map("dernier_sync_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  code           String
+  nom            String
+  actif          Boolean   @default(true)
+  revoqueLe      DateTime? @map("revoque_le")
+  dernierSyncAt  DateTime? @map("dernier_sync_at")
+  /// Identifiant tiré au hasard par l'installation de l'application (navigateur) : il relie un navigateur à sa fiche appareil. Vide pour les fiches créées à la main.
+  installationId String?   @map("installation_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
   boutique Boutique      @relation(fields: [boutiqueId], references: [id])
   sessions UserSession[]
 
   @@unique([boutiqueId, code])
+  @@unique([boutiqueId, installationId])
   @@map("devices")
 }
 
@@ -217,6 +220,7 @@ model UserSession {
   device Device? @relation(fields: [deviceId], references: [id])
 
   @@index([userId])
+  @@index([deviceId])
   @@map("user_sessions")
 }
 
