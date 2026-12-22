@@ -115,7 +115,13 @@ describe('SyncService.push', () => {
     );
 
     expect(resultats).toEqual([
-      { opId: 'op1', statut: 'APPLIQUEE', erreur: null, code: null },
+      {
+        opId: 'op1',
+        statut: 'APPLIQUEE',
+        erreur: null,
+        code: null,
+        numero: null,
+      },
     ]);
     expect(apply).toHaveBeenCalledTimes(1);
     expect(repository.finished).toEqual([
