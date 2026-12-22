@@ -22,7 +22,12 @@ import {
   loginTracker,
 } from '../../common/throttling/trackers';
 import { AuthService } from './auth.service';
-import { AuthResponseDto, SessionUserDto } from './dto/auth-response.dto';
+import {
+  AttachDeviceResponseDto,
+  AuthResponseDto,
+  SessionUserDto,
+} from './dto/auth-response.dto';
+import { AttachDeviceDto } from './dto/attach-device.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
@@ -74,6 +79,18 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ): Promise<AuthResponseDto> {
     return this.auth.changePassword(user, dto);
+  }
+
+  @ApiBearerAuth()
+  @AllowPendingPasswordChange()
+  @Post('attach-device')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: AttachDeviceResponseDto })
+  attachDevice(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: AttachDeviceDto,
+  ): Promise<AttachDeviceResponseDto> {
+    return this.auth.attachDevice(user, dto);
   }
 
   @ApiBearerAuth()

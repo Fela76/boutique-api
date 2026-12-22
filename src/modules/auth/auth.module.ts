@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import type { Env } from '../../config/env.validation';
 import { ImagesModule } from '../../common/images/images.module';
+import { DevicesModule } from '../devices/devices.module';
 import { AuthController } from './auth.controller';
 import { AuthProfileService } from './auth-profile.service';
 import { ProfileController } from './profile.controller';
@@ -18,6 +19,7 @@ import { TokenService } from './token.service';
   imports: [
     PassportModule,
     ImagesModule,
+    DevicesModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({

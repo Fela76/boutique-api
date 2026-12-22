@@ -30,6 +30,8 @@ Référence pour `boutique-web`. Source : `src/common/errors/error-code.ts`.
 | `ACCOUNT_DISABLED`           | 403 / 401 | —                               | Connexion : dire que le compte est désactivé. Session en cours : prévenir, déconnecter dans 60 s |
 | `MUST_CHANGE_PASSWORD`       | 403       | —                               | Ouvrir l'écran de changement de mot de passe                                                     |
 | `DEVICE_NOT_REGISTERED`      | 403       | —                               | Proposer d'enregistrer l'appareil (admin)                                                        |
+| `DEVICE_REVOKED`             | 403 / 401 | —                               | Dire que cet appareil a été retiré par l'administrateur ; rien à faire avant sa réactivation     |
+| `DEVICE_LIMIT_REACHED`       | 409       | `max`                           | Dire que la boutique a trop d'appareils actifs ; l'administrateur doit en retirer                |
 | `IDENTIFIANT_ALREADY_USED`   | 409       | —                               | Surligner le champ identifiant                                                                   |
 | `BARCODE_ALREADY_USED`       | 409       | `productId`                     | Lien vers le produit qui porte le code                                                           |
 | `PACKAGING_INVALID_QUANTITY` | 422       | —                               | Surligner la quantité du conditionnement                                                         |

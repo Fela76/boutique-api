@@ -180,6 +180,14 @@ export class PrismaSyncRepository implements ISyncRepository {
     });
   }
 
+  async saleNumero(boutiqueId: string, saleId: string): Promise<string | null> {
+    const sale = await this.prisma.sale.findFirst({
+      where: { id: saleId, boutiqueId },
+      select: { numero: true },
+    });
+    return sale?.numero ?? null;
+  }
+
   async touchDevice(
     boutiqueId: string,
     deviceId: string,

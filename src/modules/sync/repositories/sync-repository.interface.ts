@@ -91,4 +91,7 @@ export interface ISyncRepository {
 
   /** Date du dernier envoi reçu de cet appareil. */
   touchDevice(boutiqueId: string, deviceId: string, now: Date): Promise<void>;
+
+  /** Le numéro de reçu d'une vente (`null` : vente inconnue). */
+  saleNumero(boutiqueId: string, saleId: string): Promise<string | null>;
 }
