@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { productImageUrl } from '../../common/images/product-image-url';
 import type { AuthenticatedUser } from '../../types/auth';
 import type {
   ReorderDto,
@@ -33,7 +34,7 @@ function toLine(row: ReorderRow): ReorderLineDto {
   return {
     productId: row.productId,
     nom: row.nom,
-    imageUrl: row.imageUrl,
+    imageUrl: productImageUrl(row.productId, row.imageUrl),
     categorie: row.category,
     unite: row.unit,
     stock: row.quantite,

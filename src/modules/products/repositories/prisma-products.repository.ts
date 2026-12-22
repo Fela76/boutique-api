@@ -175,6 +175,17 @@ export class PrismaProductsRepository implements IProductsRepository {
     return product === null ? null : toRow(product);
   }
 
+  async findImage(
+    id: string,
+    boutiqueId: string,
+  ): Promise<string | null | undefined> {
+    const product = await this.prisma.product.findFirst({
+      where: { id, boutiqueId },
+      select: { imageUrl: true },
+    });
+    return product === null ? undefined : product.imageUrl;
+  }
+
   async findActiveByBarcode(
     boutiqueId: string,
     code: string,
