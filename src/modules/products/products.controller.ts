@@ -112,6 +112,11 @@ export class ProductsController {
     res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
     res.setHeader('Content-Type', found.mime);
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Une image ouverte seule (même un SVG) ne peut exécuter aucun script.
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    );
     res.send(found.bytes);
   }
 

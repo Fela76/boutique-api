@@ -30,6 +30,44 @@ function slice<T>(rows: Changed<T>[], limit: number): Slice<T> {
  * autres tables au-delà sont renvoyées au tour suivant : rien n'est sauté. Une ligne reçue deux
  * fois ne gêne pas (l'appareil la remplace). Les coûts n'arrivent que pour `products.read-cost` (SYN-04).
  */
+type ProductChange = Awaited<
+  ReturnType<ISyncPullRepository['products']>
+>[number]['row'];
+type PackagingRow = Awaited<
+  ReturnType<ISyncPullRepository['packagings']>
+>[number]['row'];
+
+/** Un produit tel qu'il part vers l'appareil : coûts seulement pour qui peut les lire, photo sous forme d'adresse. */
+function toPullProduct(p: ProductChange, canReadCost: boolean) {
+  return {
+    id: p.id,
+    nom: p.nom,
+    categoryId: p.categoryId,
+    unitId: p.unitId,
+    supplierId: p.supplierId,
+    prixVente: p.prixVente === null ? null : Number(p.prixVente),
+    prixMin: p.prixMin === null ? null : Number(p.prixMin),
+    prixMinGros: p.prixMinGros === null ? null : Number(p.prixMinGros),
+    ...(canReadCost
+      ? { prixAchat: Number(p.prixAchat), coutRevient: Number(p.coutRevient) }
+      : {}),
+    seuilAlerte: p.seuilAlerte,
+    codeBarres: p.codeBarres,
+    imageUrl: productImageUrl(p.id, p.imageUrl),
+    actif: p.actif,
+    createdAt: p.createdAt.toISOString(),
+  };
+}
+
+function toPullPackaging(p: PackagingRow) {
+  return {
+    ...p,
+    prixVente: p.prixVente === null ? null : Number(p.prixVente),
+    prixMin: p.prixMin === null ? null : Number(p.prixMin),
+    prixMinGros: p.prixMinGros === null ? null : Number(p.prixMinGros),
+  };
+}
+
 @Injectable()
 export class SyncPullService {
   constructor(
@@ -94,33 +132,8 @@ export class SyncPullService {
       cursor: String(cursor),
       hasMore,
       boutique,
-      produits: upTo(products).map((p) => ({
-        id: p.id,
-        nom: p.nom,
-        categoryId: p.categoryId,
-        unitId: p.unitId,
-        supplierId: p.supplierId,
-        prixVente: p.prixVente === null ? null : Number(p.prixVente),
-        prixMin: p.prixMin === null ? null : Number(p.prixMin),
-        prixMinGros: p.prixMinGros === null ? null : Number(p.prixMinGros),
-        ...(canReadCost
-          ? {
-              prixAchat: Number(p.prixAchat),
-              coutRevient: Number(p.coutRevient),
-            }
-          : {}),
-        seuilAlerte: p.seuilAlerte,
-        codeBarres: p.codeBarres,
-        imageUrl: productImageUrl(p.id, p.imageUrl),
-        actif: p.actif,
-        createdAt: p.createdAt.toISOString(),
-      })),
-      conditionnements: upTo(packagings).map((p) => ({
-        ...p,
-        prixVente: p.prixVente === null ? null : Number(p.prixVente),
-        prixMin: p.prixMin === null ? null : Number(p.prixMin),
-        prixMinGros: p.prixMinGros === null ? null : Number(p.prixMinGros),
-      })),
+      produits: upTo(products).map((p) => toPullProduct(p, canReadCost)),
+      conditionnements: upTo(packagings).map(toPullPackaging),
       categories: upTo(categories),
       unites: upTo(units),
       clients: upTo(customers),

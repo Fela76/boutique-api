@@ -2,6 +2,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { recordAudit } from '../../audit-logs/audit-log';
+import { findBlockers } from './deletion-blockers';
 import type {
   Blocker,
   DeletableKind,
@@ -16,9 +17,6 @@ const TOMBSTONE: Partial<Record<DeletableKind, string>> = {
   category: 'category',
   customer: 'customer',
 };
-
-const only = (what: string, count: number): Blocker[] =>
-  count > 0 ? [{ what, count }] : [];
 
 @Injectable()
 export class PrismaDeletionRepository implements IDeletionRepository {
@@ -62,105 +60,12 @@ export class PrismaDeletionRepository implements IDeletionRepository {
     }
   }
 
-  async blockers(
+  blockers(
     boutiqueId: string,
     kind: DeletableKind,
     id: string,
   ): Promise<Blocker[]> {
-    const p = this.prisma;
-    switch (kind) {
-      case 'category':
-        return only(
-          'produits',
-          await p.product.count({ where: { boutiqueId, categoryId: id } }),
-        );
-      case 'customer':
-        return [
-          ...only(
-            'ventes',
-            await p.sale.count({ where: { boutiqueId, customerId: id } }),
-          ),
-          ...only(
-            'remboursements',
-            await p.customerPayment.count({
-              where: { boutiqueId, customerId: id },
-            }),
-          ),
-        ];
-      case 'supplier':
-        return [
-          ...only(
-            'achats',
-            await p.purchase.count({ where: { boutiqueId, supplierId: id } }),
-          ),
-          ...only(
-            'paiements',
-            await p.supplierPayment.count({
-              where: { boutiqueId, supplierId: id },
-            }),
-          ),
-        ];
-      case 'product': {
-        const where = { productId: id };
-        return [
-          ...only(
-            'mouvements de stock',
-            await p.stockMovement.count({ where: { boutiqueId, ...where } }),
-          ),
-          ...only('lignes de vente', await p.saleItem.count({ where })),
-          ...only('lignes d’achat', await p.purchaseItem.count({ where })),
-          ...only('inventaires', await p.inventoryItem.count({ where })),
-        ];
-      }
-      case 'expenseCategory':
-        return only(
-          'dépenses',
-          await p.expense.count({ where: { boutiqueId, categoryId: id } }),
-        );
-      case 'purchase':
-        return [
-          ...only(
-            'réceptions',
-            await p.purchaseReception.count({
-              where: { boutiqueId, purchaseId: id },
-            }),
-          ),
-          ...only(
-            'paiements',
-            await p.supplierPayment.count({
-              where: { boutiqueId, purchaseId: id },
-            }),
-          ),
-        ];
-      case 'expense':
-        return [];
-      case 'user': {
-        const where = { boutiqueId, userId: id };
-        return [
-          ...only('ventes', await p.sale.count({ where })),
-          ...only(
-            'mouvements de stock',
-            await p.stockMovement.count({ where }),
-          ),
-          ...only('achats', await p.purchase.count({ where })),
-          ...only('dépenses', await p.expense.count({ where })),
-          ...only('remboursements', await p.customerPayment.count({ where })),
-          ...only(
-            'paiements fournisseurs',
-            await p.supplierPayment.count({ where }),
-          ),
-          ...only('réceptions', await p.purchaseReception.count({ where })),
-          ...only(
-            'changements de prix',
-            await p.productPriceHistory.count({ where: { userId: id } }),
-          ),
-          ...only(
-            'inventaires',
-            await p.inventory.count({ where: { boutiqueId, creeParId: id } }),
-          ),
-        ];
-      }
-    }
+    return findBlockers(this.prisma, boutiqueId, kind, id);
   }
 
   async otherActiveAdmins(

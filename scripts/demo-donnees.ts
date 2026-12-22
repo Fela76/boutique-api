@@ -14,13 +14,37 @@
  *   DEMO_IDENTIFIANT      compte administrateur (le mot de passe provisoire doit déjà être changé)
  *   DEMO_MOT_DE_PASSE     son mot de passe actuel
  *
- * Sécurité : le script refuse de tourner si la boutique contient déjà des produits,
- * et refuse toute adresse qui n'est pas locale (localhost), sauf `DEMO_AUTORISER_DISTANT=oui`.
+ * Relançable sans doublon : fournisseurs, clients et produits sont retrouvés par leur nom ; seuls les
+ * produits créés au passage reçoivent un achat ; les ventes et les dépenses ne sont ajoutées que si la
+ * boutique n'en a aucune.
+ *
+ * Sécurité : le script refuse toute adresse qui n'est pas locale (localhost), sauf `DEMO_AUTORISER_DISTANT=oui`.
  * Les images sont les dessins de `boutique-web/public/demo/produits/<slug>.svg`, stockés dans la base en « data: » comme les photos prises depuis le formulaire.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  asArray,
+  asRecord,
+  byName,
+  call,
+  daysAgo,
+  fail,
+  hasAny,
+  listAll,
+  requiredEnv,
+  setToken,
+  str,
+  API,
+} from './demo-api';
 import { DEMO_PRODUCTS } from './demo-catalogue';
+import {
+  BASKETS,
+  CUSTOMERS,
+  EXPENSES,
+  SUPPLIERS,
+  type Basket,
+} from './demo-donnees-jeu';
 
 const IMAGES_DIR = join(
   __dirname,
@@ -38,76 +62,6 @@ function imageDataUrl(slug: string): string {
   return `data:image/svg+xml;base64,${svg.toString('base64')}`;
 }
 
-const API = (
-  process.env.DEMO_API_URL ?? 'http://localhost:3010/api/v1'
-).replace(/\/$/, '');
-
-type Json = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Json {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function fail(message: string): never {
-  throw new Error(message);
-}
-
-function requiredEnv(name: string): string {
-  const value = process.env[name]?.trim();
-  if (value === undefined || value === '') fail(`${name} est obligatoire.`);
-  return value;
-}
-
-let token = '';
-
-/** Appel d'API : renvoie le contenu `data` de l'enveloppe, ou arrête avec le message du serveur. */
-async function call(
-  method: string,
-  path: string,
-  body?: unknown,
-): Promise<unknown> {
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers: {
-      'content-type': 'application/json',
-      ...(token === '' ? {} : { authorization: `Bearer ${token}` }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const text = await response.text();
-  const parsed: unknown = text === '' ? null : JSON.parse(text);
-  if (!response.ok) {
-    const detail =
-      isRecord(parsed) && isRecord(parsed.error)
-        ? JSON.stringify(parsed.error.message)
-        : text;
-    fail(`${method} ${path} a échoué (${response.status}) : ${detail}`);
-  }
-  return isRecord(parsed) && 'data' in parsed ? parsed.data : parsed;
-}
-
-function asArray(value: unknown, what: string): Json[] {
-  if (!Array.isArray(value)) fail(`Réponse inattendue : ${what}.`);
-  return value.filter(isRecord);
-}
-
-function asRecord(value: unknown, what: string): Json {
-  if (!isRecord(value)) fail(`Réponse inattendue : ${what}.`);
-  return value;
-}
-
-function str(record: Json, key: string): string {
-  const value = record[key];
-  if (typeof value !== 'string') fail(`Champ « ${key} » absent de la réponse.`);
-  return value;
-}
-
-/** Une date `JJ` jours avant aujourd'hui, au format `AAAA-MM-JJ`. */
-function daysAgo(days: number): string {
-  const date = new Date(Date.now() - days * 86_400_000);
-  return date.toISOString().slice(0, 10);
-}
-
 async function login(): Promise<void> {
   const result = asRecord(
     await call('POST', '/auth/login', {
@@ -122,87 +76,8 @@ async function login(): Promise<void> {
       'Le mot de passe provisoire doit d’abord être changé (connectez-vous une fois dans l’application).',
     );
   }
-  token = str(result, 'accessToken');
+  setToken(str(result, 'accessToken'));
 }
-
-async function assertEmptyShop(): Promise<void> {
-  const page = asArray(await call('GET', '/products?limit=1'), 'produits');
-  if (page.length > 0) {
-    fail('La boutique contient déjà des produits : rien n’a été ajouté.');
-  }
-}
-
-function byName(rows: Json[]): Map<string, string> {
-  return new Map(rows.map((row) => [str(row, 'nom'), str(row, 'id')]));
-}
-
-const SUPPLIERS = [
-  {
-    nom: 'Grossiste Diallo & Fils',
-    telephone: '622 11 22 33',
-    quartier: 'Madina',
-  },
-  {
-    nom: 'SOBRAGUI Distribution',
-    telephone: '628 40 50 60',
-    quartier: 'Kaloum',
-  },
-  { nom: 'Importations Bah', telephone: '655 70 80 90', quartier: 'Matoto' },
-];
-
-const CUSTOMERS = [
-  { nom: 'Mamadou Diallo', telephone: '622 11 22 33', quartier: 'Ratoma' },
-  { nom: 'Fatoumata Camara', telephone: '664 22 33 44', quartier: 'Madina' },
-  { nom: 'Ibrahima Sow', telephone: '621 55 66 77', quartier: 'Kaloum' },
-  { nom: 'Aïssatou Barry', telephone: '666 12 34 56', quartier: 'Matoto' },
-  { nom: 'Mariam Bangoura', telephone: '620 98 76 54', quartier: 'Dixinn' },
-  { nom: 'Ousmane Condé', telephone: '657 43 21 09', quartier: 'Ratoma' },
-];
-
-const EXPENSES = [
-  {
-    categorie: 'Loyer',
-    montant: 1_500_000,
-    moyen: 'ESPECES',
-    description: 'Loyer du mois',
-    jours: 20,
-  },
-  {
-    categorie: 'Électricité',
-    montant: 280_000,
-    moyen: 'ORANGE_MONEY',
-    description: 'Facture EDG',
-    jours: 12,
-  },
-  {
-    categorie: 'Transport',
-    montant: 75_000,
-    moyen: 'ESPECES',
-    description: 'Livraison de marchandises',
-    jours: 6,
-  },
-  {
-    categorie: 'Communication',
-    montant: 50_000,
-    moyen: 'ORANGE_MONEY',
-    description: 'Crédit téléphone',
-    jours: 4,
-  },
-  {
-    categorie: 'Salaires',
-    montant: 900_000,
-    moyen: 'ESPECES',
-    description: 'Aide-vendeur',
-    jours: 3,
-  },
-  {
-    categorie: 'Autres dépenses',
-    montant: 35_000,
-    moyen: 'ESPECES',
-    description: 'Sacs et emballages',
-    jours: 1,
-  },
-];
 
 interface Context {
   units: Map<string, string>;
@@ -211,20 +86,32 @@ interface Context {
   supplierIds: string[];
   customerIds: string[];
   productIds: Map<string, string>;
+  /** Les produits créés par CE passage : seuls eux reçoivent un achat (sinon le stock serait doublé). */
+  newSlugs: Set<string>;
 }
 
-type Basket = { slug: string; qty: number }[];
-
 async function createPeople(ctx: Context): Promise<void> {
-  console.warn('Fournisseurs et clients…');
+  console.warn('Fournisseurs et clients (ceux qui existent déjà sont gardés)…');
+  const suppliers = byName(await listAll('/suppliers', 'fournisseurs'));
   for (const supplier of SUPPLIERS) {
+    const known = suppliers.get(supplier.nom);
+    if (known !== undefined) {
+      ctx.supplierIds.push(known);
+      continue;
+    }
     const created = asRecord(
       await call('POST', '/suppliers', supplier),
       'fournisseur',
     );
     ctx.supplierIds.push(str(created, 'id'));
   }
+  const customers = byName(await listAll('/customers', 'clients'));
   for (const customer of CUSTOMERS) {
+    const known = customers.get(customer.nom);
+    if (known !== undefined) {
+      ctx.customerIds.push(known);
+      continue;
+    }
     const created = asRecord(
       await call('POST', '/customers', customer),
       'client',
@@ -234,8 +121,14 @@ async function createPeople(ctx: Context): Promise<void> {
 }
 
 async function createProducts(ctx: Context): Promise<void> {
-  console.warn('Produits et images…');
+  console.warn('Produits et images (trouvés par leur nom, jamais en double)…');
+  const known = byName(await listAll('/products', 'produits'));
   for (const [index, product] of DEMO_PRODUCTS.entries()) {
+    const existing = known.get(product.nom);
+    if (existing !== undefined) {
+      ctx.productIds.set(product.slug, existing);
+      continue;
+    }
     const created = asRecord(
       await call('POST', '/products', {
         nom: product.nom,
@@ -255,6 +148,7 @@ async function createProducts(ctx: Context): Promise<void> {
       'produit',
     );
     ctx.productIds.set(product.slug, str(created, 'id'));
+    ctx.newSlugs.add(product.slug);
   }
 }
 
@@ -262,8 +156,9 @@ async function receiveStock(ctx: Context): Promise<void> {
   console.warn('Achats et réceptions (le stock vient d’ici)…');
   for (const [s, supplierId] of ctx.supplierIds.entries()) {
     const mine = DEMO_PRODUCTS.filter(
-      (_, i) => i % ctx.supplierIds.length === s,
+      (p, i) => i % ctx.supplierIds.length === s && ctx.newSlugs.has(p.slug),
     );
+    if (mine.length === 0) continue;
     const purchase = asRecord(
       await call('POST', '/purchases', {
         date: daysAgo(14 - s * 3),
@@ -288,45 +183,6 @@ async function receiveStock(ctx: Context): Promise<void> {
     });
   }
 }
-
-const BASKETS: Basket[] = [
-  [
-    { slug: 'coca', qty: 3 },
-    { slug: 'savon', qty: 2 },
-  ],
-  [
-    { slug: 'riz-parfume', qty: 1 },
-    { slug: 'huile', qty: 2 },
-  ],
-  [{ slug: 'eau', qty: 6 }],
-  [
-    { slug: 'sucre', qty: 2 },
-    { slug: 'farine', qty: 1 },
-    { slug: 'tomate', qty: 4 },
-  ],
-  [
-    { slug: 'lessive', qty: 1 },
-    { slug: 'javel', qty: 1 },
-  ],
-  [
-    { slug: 'lait', qty: 2 },
-    { slug: 'the', qty: 1 },
-  ],
-  [
-    { slug: 'piles', qty: 2 },
-    { slug: 'ampoule', qty: 1 },
-  ],
-  [
-    { slug: 'spaghetti', qty: 3 },
-    { slug: 'sardines', qty: 3 },
-    { slug: 'cubes', qty: 1 },
-  ],
-  [
-    { slug: 'nivea', qty: 1 },
-    { slug: 'shampoing', qty: 1 },
-  ],
-  [{ slug: 'riz-local', qty: 1 }],
-];
 
 function basketTotal(basket: Basket): number {
   return basket.reduce((sum, item) => {
@@ -356,6 +212,10 @@ async function sell(
 }
 
 async function makeSales(ctx: Context): Promise<void> {
+  if (await hasAny('/sales')) {
+    console.warn('Ventes : la boutique en a déjà, rien n’est ajouté.');
+    return;
+  }
   console.warn('Ventes…');
   for (const [i, basket] of BASKETS.entries()) {
     const moyen = i % 3 === 0 ? 'ORANGE_MONEY' : 'ESPECES';
@@ -403,6 +263,10 @@ async function makeSales(ctx: Context): Promise<void> {
 }
 
 async function makeExpenses(ctx: Context): Promise<void> {
+  if (await hasAny('/expenses')) {
+    console.warn('Dépenses : la boutique en a déjà, rien n’est ajouté.');
+    return;
+  }
   console.warn('Dépenses…');
   for (const expense of EXPENSES) {
     await call('POST', '/expenses', {
@@ -427,7 +291,6 @@ async function main(): Promise<void> {
     );
   }
   await login();
-  await assertEmptyShop();
   const ctx: Context = {
     units: byName(asArray(await call('GET', '/units'), 'unités')),
     categories: byName(asArray(await call('GET', '/categories'), 'catégories')),
@@ -440,6 +303,7 @@ async function main(): Promise<void> {
     supplierIds: [],
     customerIds: [],
     productIds: new Map(),
+    newSlugs: new Set(),
   };
   await createPeople(ctx);
   await createProducts(ctx);
@@ -447,7 +311,7 @@ async function main(): Promise<void> {
   await makeSales(ctx);
   await makeExpenses(ctx);
   console.warn(
-    `Terminé : ${SUPPLIERS.length} fournisseurs, ${CUSTOMERS.length} clients, ${DEMO_PRODUCTS.length} produits, ${BASKETS.length + 5} ventes, ${EXPENSES.length} dépenses.`,
+    `Boutique de démonstration prête : ${SUPPLIERS.length} fournisseurs, ${CUSTOMERS.length} clients, ${DEMO_PRODUCTS.length} produits, ${BASKETS.length + 5} ventes, ${EXPENSES.length} dépenses.`,
   );
 }
 
