@@ -51,6 +51,10 @@ export class PrismaDeletionRepository implements IDeletionRepository {
           ? null
           : { label: `Dépense de ${String(row.montant)} GNF` };
       }
+      case 'device': {
+        const row = await this.prisma.device.findFirst({ where });
+        return row === null ? null : { label: `${row.code} · ${row.nom}` };
+      }
       case 'user': {
         const row = await this.prisma.user.findFirst({ where });
         return row === null
@@ -115,6 +119,11 @@ export class PrismaDeletionRepository implements IDeletionRepository {
           break;
         case 'expense':
           await tx.expense.deleteMany({ where });
+          break;
+        case 'device':
+          // Ses connexions ouvertes sont coupées ; sans historique, rien d'autre ne le cite.
+          await tx.userSession.deleteMany({ where: { deviceId: id } });
+          await tx.device.deleteMany({ where });
           break;
         case 'user':
           await tx.userSession.deleteMany({ where: { userId: id } });

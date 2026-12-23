@@ -23,6 +23,7 @@ const NOT_FOUND: Record<DeletableKind, string> = {
   expenseCategory: 'Catégorie de dépenses introuvable.',
   purchase: 'Achat introuvable.',
   user: 'Utilisateur introuvable.',
+  device: 'Appareil introuvable.',
 };
 
 /** « 3 ventes, 1 remboursement » : ce qui empêche la suppression, en une phrase. */
@@ -49,6 +50,14 @@ export class DeletionService {
     const found = await this.repository.find(current.boutiqueId, kind, id);
     if (found === null) throw new NotFoundException(NOT_FOUND[kind]);
 
+    if (kind === 'device' && id === current.deviceId) {
+      throw new AppException({
+        code: ErrorCode.CANNOT_DELETE_HAS_HISTORY,
+        status: HttpStatus.CONFLICT,
+        message:
+          "Vous ne pouvez pas supprimer l'appareil que vous utilisez en ce moment.",
+      });
+    }
     if (kind === 'user') {
       if (id === current.userId) {
         throw new AppException({
