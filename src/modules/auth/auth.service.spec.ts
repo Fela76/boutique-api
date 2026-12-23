@@ -114,6 +114,21 @@ class InMemoryAuthRepository implements IAuthRepository {
     }
     return Promise.resolve();
   }
+  revokeOtherSessions(
+    userId: string,
+    exceptSessionId: string,
+    deviceId?: string,
+  ): Promise<void> {
+    for (const s of this.sessions.values()) {
+      if (
+        s.userId === userId &&
+        s.id !== exceptSessionId &&
+        (deviceId === undefined || s.deviceId === deviceId)
+      )
+        this.sessions.set(s.id, { ...s, revoqueAt: new Date() });
+    }
+    return Promise.resolve();
+  }
   updatePassword(userId: string, passwordHash: string): Promise<void> {
     this.patchUser(userId, { passwordHash, doitChangerMdp: false });
     return Promise.resolve();
@@ -335,6 +350,23 @@ describe('AuthService', () => {
       expect(res.user.deviceCode).toBe('A1');
       const session = [...repo.sessions.values()][0];
       expect(session?.deviceId).toBe(res.user.deviceId);
+    });
+
+    it('reconnecter le même navigateur remplace son ancienne session ; un autre navigateur garde la sienne', async () => {
+      const { service, repo } = setup();
+      const dto = (installationId: string) => ({
+        identifiant: '622000000',
+        motDePasse: 'secret1',
+        installationId,
+      });
+      await service.login(dto(INSTALL), NOW);
+      await service.login(dto('install-0000000000000002'), NOW);
+      await service.login(dto(INSTALL), NOW);
+      const open = [...repo.sessions.values()].filter(
+        (s) => s.revoqueAt === null,
+      );
+      expect(open).toHaveLength(2);
+      expect(new Set(open.map((s) => s.deviceId)).size).toBe(2);
     });
 
     it('deux connexions du même navigateur : le même appareil', async () => {

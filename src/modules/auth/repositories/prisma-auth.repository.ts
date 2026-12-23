@@ -119,6 +119,22 @@ export class PrismaAuthRepository implements IAuthRepository {
     });
   }
 
+  async revokeOtherSessions(
+    userId: string,
+    exceptSessionId: string,
+    deviceId?: string,
+  ): Promise<void> {
+    await this.prisma.userSession.updateMany({
+      where: {
+        userId,
+        revoqueAt: null,
+        id: { not: exceptSessionId },
+        ...(deviceId !== undefined ? { deviceId } : {}),
+      },
+      data: { revoqueAt: new Date() },
+    });
+  }
+
   async updatePassword(userId: string, passwordHash: string): Promise<void> {
     // eslint-disable-next-line boutique/require-boutique-id-filter -- utilisateur courant, identifié par son jeton
     await this.prisma.user.update({

@@ -64,6 +64,11 @@ class FakeRepository {
     this.users.set(user.id, updated);
     return Promise.resolve(updated);
   }
+  revoked: { userId: string; except: string }[] = [];
+  revokeOtherSessions(userId: string, except: string): Promise<void> {
+    this.revoked.push({ userId, except });
+    return Promise.resolve();
+  }
   listActiveSessions(): Promise<ActiveSession[]> {
     return Promise.resolve(this.sessions);
   }
@@ -173,5 +178,11 @@ describe('AuthProfileService.sessions', () => {
       ['s1', 'Caisse 1', true],
       ['s2', null, false],
     ]);
+  });
+
+  it('« déconnecter les autres » garde la session courante', async () => {
+    const repository = new FakeRepository();
+    await service(repository).signOutOthers(current);
+    expect(repository.revoked).toEqual([{ userId: 'u1', except: 's1' }]);
   });
 });

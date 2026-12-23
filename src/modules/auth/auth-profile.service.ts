@@ -103,6 +103,14 @@ export class AuthProfileService {
     }));
   }
 
+  /** Ferme toutes mes connexions sauf celle-ci ; ces appareils devront se reconnecter. */
+  async signOutOthers(current: AuthenticatedUser): Promise<void> {
+    await this.repository.revokeOtherSessions(
+      current.userId,
+      current.sessionId,
+    );
+  }
+
   private async requireUser(userId: string): Promise<User> {
     const user = await this.repository.findUserById(userId);
     if (user === null) {

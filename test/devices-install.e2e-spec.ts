@@ -150,6 +150,13 @@ describe('Appareils reliés aux installations (e2e)', () => {
           passwordHash,
           role: 'VENDEUR',
         },
+        {
+          boutiqueId,
+          nom: 'Vendeur 5',
+          identifiant: '622000555',
+          passwordHash,
+          role: 'VENDEUR',
+        },
       ],
     });
     await prisma.unit.create({
@@ -316,6 +323,27 @@ describe('Appareils reliés aux installations (e2e)', () => {
         .expect(200),
     );
     expect(renewed.user.deviceCode).toBe('A1');
+  });
+
+  it('« déconnecter les autres » ferme les autres connexions et garde la mienne', async () => {
+    const mine = await login('622000555', install(71));
+    const other = await login('622000555', install(72));
+    await request(server)
+      .delete('/api/v1/auth/me/appareils')
+      .set(auth(mine.accessToken))
+      .expect(204);
+    const list = data<{ id: string; courant: boolean }[]>(
+      await request(server)
+        .get('/api/v1/auth/me/appareils')
+        .set(auth(mine.accessToken))
+        .expect(200),
+    );
+    expect(list).toHaveLength(1);
+    expect(list[0]?.courant).toBe(true);
+    await request(server)
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: other.refreshToken })
+      .expect(401);
   });
 
   it('un identifiant d’installation mal formé est refusé : 400', async () => {

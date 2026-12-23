@@ -297,6 +297,10 @@ export class AuthService {
       refreshHash: this.tokens.hashRefreshToken(refreshToken),
       expireAt,
     });
+    // Un navigateur n'a qu'une session : la reconnexion remplace l'ancienne au lieu de s'empiler.
+    if (deviceId !== null) {
+      await this.repository.revokeOtherSessions(user.id, sessionId, deviceId);
+    }
     return this.buildResponse(
       user,
       sessionId,
