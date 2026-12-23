@@ -28,6 +28,7 @@ export class DeviceRegistryService {
     boutiqueId: string,
     installationId: string,
     userNom: string,
+    now: Date = new Date(),
   ): Promise<Device> {
     const device =
       (await this.repository.findByInstallation(boutiqueId, installationId)) ??
@@ -39,7 +40,8 @@ export class DeviceRegistryService {
         message: `Cet appareil (${device.nom}) a été retiré par l'administrateur. Demandez-lui de le réactiver dans Réglages > Appareils.`,
       });
     }
-    return device;
+    await this.repository.markSeen(device.id, now);
+    return { ...device, dernierSyncAt: now };
   }
 
   private async register(

@@ -35,6 +35,12 @@ export class InMemoryDevicesRepository implements IDevicesRepository {
       ) ?? null,
     );
   }
+  markSeen(id: string, at: Date): Promise<void> {
+    const device = this.devices.get(id);
+    if (device !== undefined)
+      this.devices.set(id, { ...device, dernierSyncAt: at });
+    return Promise.resolve();
+  }
   countActive(boutiqueId: string): Promise<number> {
     return Promise.resolve(
       [...this.devices.values()].filter(

@@ -38,6 +38,14 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     });
   }
 
+  async markSeen(id: string, at: Date): Promise<void> {
+    // eslint-disable-next-line boutique/require-boutique-id-filter -- id d'un appareil déjà résolu pour sa boutique
+    await this.prisma.device.update({
+      where: { id },
+      data: { dernierSyncAt: at },
+    });
+  }
+
   countActive(boutiqueId: string): Promise<number> {
     return this.prisma.device.count({ where: { boutiqueId, actif: true } });
   }
