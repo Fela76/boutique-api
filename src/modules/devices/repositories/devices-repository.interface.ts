@@ -27,6 +27,8 @@ export interface IDevicesRepository {
     nom: string,
     installationId: string,
   ): Promise<Device | null>;
+  /** Note que l'appareil vient de se connecter (affiché « vu il y a… » dans Réglages > Appareils). */
+  markSeen(id: string, at: Date): Promise<void>;
   update(
     id: string,
     boutiqueId: string,
