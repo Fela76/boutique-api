@@ -23,7 +23,7 @@ const CONFLICT =
 
 /**
  * `DELETE` d'une fiche sans historique : catégorie, client, fournisseur, produit, dépense,
- * catégorie de dépenses, utilisateur. Réservé à l'admin (`records.delete`).
+ * catégorie de dépenses, utilisateur, appareil. Réservé à l'admin (`records.delete`).
  */
 @ApiTags('suppressions')
 @ApiBearerAuth()
@@ -120,6 +120,22 @@ export class DeletionController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
     return this.run(user, 'purchase', id);
+  }
+
+  @Delete('devices/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('records.delete')
+  @ApiNoContentResponse({ description: 'Appareil supprimé.' })
+  @ApiConflictResponse({
+    description:
+      CONFLICT +
+      " Un appareil qui a déjà vendu ou envoyé des opérations se retire à la place ; on ne supprime pas l'appareil en cours d'utilisation.",
+  })
+  device(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.run(user, 'device', id);
   }
 
   @Delete('users/:id')

@@ -362,6 +362,75 @@ describe('Suppressions (e2e)', () => {
     });
   });
 
+  describe('appareil', () => {
+    const device = (n: number, code: string) =>
+      prisma.device.create({
+        data: { id: uuid(n), boutiqueId, code, nom: `Téléphone ${code}` },
+      });
+
+    it('inutilisé : supprimé, avec ses connexions ouvertes', async () => {
+      await device(80, 'A80');
+      await prisma.userSession.create({
+        data: {
+          userId: vendeurId,
+          deviceId: uuid(80),
+          refreshHash: 'x',
+          expireAt: new Date(Date.now() + 3_600_000),
+        },
+      });
+      await del(`/devices/${uuid(80)}`).expect(204);
+      expect(await prisma.device.count({ where: { id: uuid(80) } })).toBe(0);
+      expect(
+        await prisma.userSession.count({ where: { deviceId: uuid(80) } }),
+      ).toBe(0);
+    });
+
+    it('qui a envoyé des opérations : refusé, il se retire à la place', async () => {
+      await device(81, 'A81');
+      await prisma.syncOperation.create({
+        data: {
+          opId: uuid(82),
+          boutiqueId,
+          deviceId: uuid(81),
+          userId: vendeurId,
+          type: 'sale.create',
+          entityId: uuid(83),
+          payload: {},
+          statut: 'APPLIQUEE',
+        },
+      });
+      const res = await del(`/devices/${uuid(81)}`).expect(409);
+      const body = res.body as Envelope<unknown>;
+      expect(body.error?.code).toBe('CANNOT_DELETE_HAS_HISTORY');
+      expect(await prisma.device.count({ where: { id: uuid(81) } })).toBe(1);
+    });
+
+    it("on ne supprime pas l'appareil qu'on utilise, ni un appareil inconnu", async () => {
+      const token = (
+        (
+          await request(server)
+            .post('/api/v1/auth/login')
+            .send({
+              identifiant: '622100001',
+              motDePasse: PASSWORD,
+              installationId: 'installation-admin-0001',
+            })
+            .expect(200)
+        ).body as Envelope<{ accessToken: string }>
+      ).data.accessToken;
+      const mine = await prisma.device.findFirstOrThrow({
+        where: { installationId: 'installation-admin-0001' },
+      });
+      await del(`/devices/${mine.id}`, token).expect(409);
+      await del(`/devices/${uuid(89)}`).expect(404);
+    });
+
+    it('un vendeur ne supprime pas un appareil : 403', async () => {
+      await device(84, 'A84');
+      await del(`/devices/${uuid(84)}`, vendeur).expect(403);
+    });
+  });
+
   it('le pull annonce les fiches supprimées aux appareils', async () => {
     const res = await request(server)
       .get('/api/v1/sync/pull?since=0')
