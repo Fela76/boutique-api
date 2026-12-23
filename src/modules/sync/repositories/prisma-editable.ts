@@ -9,72 +9,96 @@ export async function findEditableRecord(
 ): Promise<EditableRecord | null> {
   const where = { id, boutiqueId };
   switch (kind) {
-    case 'product': {
-      const row = await prisma.product.findFirst({ where });
-      if (row === null) return null;
-      return {
-        updatedAt: row.updatedAt,
-        values: {
-          nom: row.nom,
-          categoryId: row.categoryId,
-          supplierId: row.supplierId,
-          prixVente: row.prixVente === null ? null : Number(row.prixVente),
-          prixMin: row.prixMin === null ? null : Number(row.prixMin),
-          prixMinGros:
-            row.prixMinGros === null ? null : Number(row.prixMinGros),
-          prixAchat: Number(row.prixAchat),
-          seuilAlerte: Number(row.seuilAlerte),
-          datePeremption:
-            row.datePeremption?.toISOString().slice(0, 10) ?? null,
-          codeBarres: row.codeBarres,
-          actif: row.actif,
-        },
-      };
-    }
-    case 'customer': {
-      const row = await prisma.customer.findFirst({ where });
-      if (row === null) return null;
-      return {
-        updatedAt: row.updatedAt,
-        values: {
-          nom: row.nom,
-          telephone: row.telephone,
-          quartier: row.quartier,
-          adresse: row.adresse,
-          observations: row.observations,
-          actif: row.actif,
-        },
-      };
-    }
-    case 'supplier': {
-      const row = await prisma.supplier.findFirst({ where });
-      if (row === null) return null;
-      return {
-        updatedAt: row.updatedAt,
-        values: {
-          nom: row.nom,
-          contact: row.contact,
-          telephone: row.telephone,
-          quartier: row.quartier,
-          adresse: row.adresse,
-          email: row.email,
-          actif: row.actif,
-        },
-      };
-    }
+    case 'product':
+      return findProduct(prisma, where);
+    case 'customer':
+      return findCustomer(prisma, where);
+    case 'supplier':
+      return findSupplier(prisma, where);
     case 'expense':
       return findExpense(prisma, boutiqueId, id);
     case 'boutique':
       return findBoutique(prisma, boutiqueId);
-    case 'category': {
-      const row = await prisma.category.findFirst({ where });
-      if (row === null) return null;
-      return {
-        updatedAt: row.updatedAt,
-        values: { nom: row.nom, actif: row.actif },
-      };
-    }
+    case 'category':
+      return findCategory(prisma, where);
   }
+}
+
+type Where = { id: string; boutiqueId: string };
+
+async function findProduct(
+  prisma: PrismaService,
+  where: Where,
+): Promise<EditableRecord | null> {
+  const row = await prisma.product.findFirst({ where });
+  if (row === null) return null;
+  return {
+    updatedAt: row.updatedAt,
+    values: {
+      nom: row.nom,
+      categoryId: row.categoryId,
+      supplierId: row.supplierId,
+      prixVente: row.prixVente === null ? null : Number(row.prixVente),
+      prixMin: row.prixMin === null ? null : Number(row.prixMin),
+      prixMinGros: row.prixMinGros === null ? null : Number(row.prixMinGros),
+      prixAchat: Number(row.prixAchat),
+      seuilAlerte: Number(row.seuilAlerte),
+      datePeremption: row.datePeremption?.toISOString().slice(0, 10) ?? null,
+      codeBarres: row.codeBarres,
+      actif: row.actif,
+    },
+  };
+}
+
+async function findCustomer(
+  prisma: PrismaService,
+  where: Where,
+): Promise<EditableRecord | null> {
+  const row = await prisma.customer.findFirst({ where });
+  if (row === null) return null;
+  return {
+    updatedAt: row.updatedAt,
+    values: {
+      nom: row.nom,
+      telephone: row.telephone,
+      quartier: row.quartier,
+      adresse: row.adresse,
+      observations: row.observations,
+      actif: row.actif,
+    },
+  };
+}
+
+async function findSupplier(
+  prisma: PrismaService,
+  where: Where,
+): Promise<EditableRecord | null> {
+  const row = await prisma.supplier.findFirst({ where });
+  if (row === null) return null;
+  return {
+    updatedAt: row.updatedAt,
+    values: {
+      nom: row.nom,
+      contact: row.contact,
+      telephone: row.telephone,
+      quartier: row.quartier,
+      adresse: row.adresse,
+      email: row.email,
+      actif: row.actif,
+    },
+  };
+}
+
+async function findCategory(
+  prisma: PrismaService,
+  where: Where,
+): Promise<EditableRecord | null> {
+  const row = await prisma.category.findFirst({ where });
+  if (row === null) return null;
+  return {
+    updatedAt: row.updatedAt,
+    values: { nom: row.nom, actif: row.actif },
+  };
 }
 
 async function findExpense(

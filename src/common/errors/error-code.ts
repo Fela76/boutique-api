@@ -19,6 +19,8 @@ export const ErrorCode = {
   MUST_CHANGE_PASSWORD: 'MUST_CHANGE_PASSWORD',
   /** Appareil inconnu ou désactivé pour cette boutique. */
   DEVICE_NOT_REGISTERED: 'DEVICE_NOT_REGISTERED',
+  DEVICE_REVOKED: 'DEVICE_REVOKED',
+  DEVICE_LIMIT_REACHED: 'DEVICE_LIMIT_REACHED',
   /** Identifiant de connexion déjà pris. */
   IDENTIFIANT_ALREADY_USED: 'IDENTIFIANT_ALREADY_USED',
 

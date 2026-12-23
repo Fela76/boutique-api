@@ -120,6 +120,8 @@ export interface IProductsRepository {
     filters: ProductListFilters,
   ): Promise<{ items: ProductRow[]; total: number }>;
   findById(id: string, boutiqueId: string): Promise<ProductRow | null>;
+  /** Seulement la photo gardée en base (`undefined` : produit inconnu). */
+  findImage(id: string, boutiqueId: string): Promise<string | null | undefined>;
   /** Une page du catalogue actif, dans un ordre stable (par identifiant). */
   listCatalog(
     boutiqueId: string,

@@ -549,7 +549,7 @@ describe('Réceptions (e2e)', () => {
   });
 
   describe('lien avec le reste de l’application', () => {
-    it('une réception se retrouve dans les mouvements de stock, et peut s’annuler (S-02)', async () => {
+    it('une réception se retrouve dans les mouvements de stock, et peut s’annuler : l’achat redevient à recevoir (S-02)', async () => {
       const purchase = await createPurchase([
         { productId: LAIT, nbConditionnements: 12, coutConditionnement: 2_000 },
       ]);
@@ -567,6 +567,14 @@ describe('Réceptions (e2e)', () => {
         .expect(200);
 
       expect(await stockOf(LAIT)).toBe(before);
+      // L'achat redevient « à recevoir » : il ne dit pas « reçu » alors que le stock ne l'a plus.
+      const after = await detail(purchase.id);
+      expect(after.lignes[0]?.quantiteRecue).toBe(0);
+      expect(after.statutReception).toBe('EN_ATTENTE');
+      await receive(purchase.id, {
+        lignes: [{ purchaseItemId: itemId, quantite: 12 }],
+      }).expect(200);
+      expect(await stockOf(LAIT)).toBe(before + 12);
     });
   });
 });

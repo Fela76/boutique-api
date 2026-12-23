@@ -816,18 +816,43 @@ describe('Ventes — service de vente (e2e)', () => {
     });
 
     it('un numéro donné par un appareil hors ligne est gardé, avec l’heure réelle', async () => {
-      const res = await sell({
-        numero: 'A1-000042',
-        occurredAt: '2026-12-01T18:30:00.000Z',
-        lignes: [piece(SAVON, 1)],
-        paiements: cash(2_500),
-      }).expect(201);
+      const device = await prisma.device.create({
+        data: { boutiqueId, code: 'A1', nom: 'Téléphone test' },
+      });
+      const login = await request(server)
+        .post('/api/v1/auth/login')
+        .send({
+          identifiant: VENDEUR_ID,
+          motDePasse: MOT_DE_PASSE,
+          deviceId: device.id,
+        })
+        .expect(200);
+      const token = (login.body as Envelope<{ accessToken: string }>).data
+        .accessToken;
+      const res = await sell(
+        {
+          numero: 'A1-000042',
+          occurredAt: '2026-12-01T18:30:00.000Z',
+          lignes: [piece(SAVON, 1)],
+          paiements: cash(2_500),
+        },
+        token,
+      ).expect(201);
 
       expect((res.body as Envelope<Sale>).data.numero).toBe('A1-000042');
       const row = await prisma.sale.findFirstOrThrow({
         where: { numero: 'A1-000042' },
       });
       expect(row.occurredAt.toISOString()).toBe('2026-12-01T18:30:00.000Z');
+    });
+
+    it('sans appareil dans la session, le numéro proposé est ignoré : le serveur numérote', async () => {
+      const res = await sell({
+        numero: 'A9-000001',
+        lignes: [piece(SAVON, 1)],
+        paiements: cash(2_500),
+      }).expect(201);
+      expect((res.body as Envelope<Sale>).data.numero).toMatch(/^W-\d{6}$/);
     });
 
     it('refuse un numéro mal formé', async () => {

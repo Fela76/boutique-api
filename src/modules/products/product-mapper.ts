@@ -1,3 +1,4 @@
+import { productImageUrl } from '../../common/images/product-image-url';
 import { stockState } from '../stock/stock-rules';
 import type {
   ProductResponseDto,
@@ -42,7 +43,7 @@ export function toProductResponse(
         : row.datePeremption.toISOString().slice(0, 10),
     codeBarres: row.codeBarres,
     codeInterne: row.codeInterne,
-    imageUrl: row.imageUrl,
+    imageUrl: productImageUrl(row.id, row.imageUrl),
     actif: row.actif,
     stock: row.stock,
     etatStock: stockState(row.stock, row.seuilAlerte),

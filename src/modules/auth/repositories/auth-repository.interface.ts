@@ -33,6 +33,11 @@ export interface IAuthRepository {
     deviceId: string,
     boutiqueId: string,
   ): Promise<Device | null>;
+  findDevice(deviceId: string): Promise<Device | null>;
+  /** Relie une session ouverte sans appareil à celui de cette installation. */
+  setSessionDevice(sessionId: string, deviceId: string): Promise<void>;
+  /** État d'une session et de son appareil, pour couper une session dont l'appareil est retiré. */
+  findSessionStatus(sessionId: string): Promise<SessionStatus | null>;
 
   /** Enregistre un échec ; `bloqueJusqua` non nul bloque le compte. */
   recordFailedLogin(
@@ -66,4 +71,10 @@ export interface IAuthRepository {
   updateIdentifiant(user: User, identifiant: string): Promise<User>;
   /** Sessions ouvertes (ni fermées ni expirées), les plus récentes d'abord. */
   listActiveSessions(userId: string): Promise<ActiveSession[]>;
+}
+
+export interface SessionStatus {
+  revoked: boolean;
+  /** `null` : session sans appareil. */
+  deviceActive: boolean | null;
 }

@@ -17,8 +17,17 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { AllowPendingPasswordChange } from '../../common/decorators/require-permission.decorator';
 import type { AuthenticatedUser } from '../../types/auth';
+import {
+  LOGIN_LIMIT_PER_ACCOUNT,
+  loginTracker,
+} from '../../common/throttling/trackers';
 import { AuthService } from './auth.service';
-import { AuthResponseDto, SessionUserDto } from './dto/auth-response.dto';
+import {
+  AttachDeviceResponseDto,
+  AuthResponseDto,
+  SessionUserDto,
+} from './dto/auth-response.dto';
+import { AttachDeviceDto } from './dto/attach-device.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
@@ -29,7 +38,13 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({
+    default: {
+      limit: LOGIN_LIMIT_PER_ACCOUNT,
+      ttl: 60_000,
+      getTracker: loginTracker,
+    },
+  })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AuthResponseDto })
@@ -64,6 +79,18 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ): Promise<AuthResponseDto> {
     return this.auth.changePassword(user, dto);
+  }
+
+  @ApiBearerAuth()
+  @AllowPendingPasswordChange()
+  @Post('attach-device')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: AttachDeviceResponseDto })
+  attachDevice(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: AttachDeviceDto,
+  ): Promise<AttachDeviceResponseDto> {
+    return this.auth.attachDevice(user, dto);
   }
 
   @ApiBearerAuth()

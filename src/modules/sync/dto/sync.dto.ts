@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -139,6 +139,15 @@ export class PushResultDto {
     description: 'Code d’erreur métier, s’il y en a un.',
   })
   code!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    example: 'A1-000042',
+    description:
+      "Pour une vente enregistrée : son numéro de reçu définitif. Il peut différer de celui de l'appareil si ce numéro était déjà pris : l'appareil met alors son reçu à jour.",
+  })
+  numero?: string | null;
 }
 
 export class PushResponseDto {

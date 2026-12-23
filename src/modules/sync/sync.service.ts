@@ -84,7 +84,26 @@ export class SyncService {
     return { resultats: results };
   }
 
+  /** Le résultat d'une opération ; pour une vente enregistrée, avec son numéro de reçu définitif. */
   private async pushOne(
+    current: AuthenticatedUser,
+    op: PushOperationDto,
+    now: Date,
+  ): Promise<PushResultDto> {
+    const outcome = await this.pushOneCore(current, op, now);
+    if (
+      op.type !== 'sale.create' ||
+      (outcome.statut !== 'APPLIQUEE' && outcome.statut !== 'A_VERIFIER')
+    ) {
+      return outcome;
+    }
+    return {
+      ...outcome,
+      numero: await this.repository.saleNumero(current.boutiqueId, op.entityId),
+    };
+  }
+
+  private async pushOneCore(
     current: AuthenticatedUser,
     op: PushOperationDto,
     now: Date,

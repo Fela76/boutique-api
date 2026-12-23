@@ -129,4 +129,13 @@ export interface ISyncPullRepository {
 
   /** La boutique pour l'appareil : nom, reçu, moyens de paiement. Jamais le logo (il peut peser lourd). */
   boutique(b: string): Promise<PullBoutiqueRow | null>;
+  /** L'appareil de la session et son plus grand numéro de reçu. */
+  device(b: string, deviceId: string): Promise<PullDeviceRow | null>;
+}
+
+export interface PullDeviceRow {
+  id: string;
+  code: string;
+  nom: string;
+  dernierNumero: number;
 }

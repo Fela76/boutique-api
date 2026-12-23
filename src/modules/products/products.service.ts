@@ -17,6 +17,10 @@ import type { CatalogItemDto, CatalogQueryDto } from './dto/catalog.dto';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { PaginatedResult } from '../../common/pagination/paginated-result';
+import {
+  decodeDataImage,
+  isServedProductImage,
+} from '../../common/images/product-image-url';
 import type { AuthenticatedUser } from '../../types/auth';
 import {
   PRODUCT_SORT_KEYS,
@@ -51,6 +55,8 @@ export class ProductsService {
   private async resolveImage(
     value: string | null | undefined,
   ): Promise<string | null | undefined> {
+    // L'adresse que l'API a elle-même rendue revient telle quelle du formulaire : rien à changer.
+    if (isServedProductImage(value)) return undefined;
     return isDataImage(value) ? this.images.store(value) : value;
   }
 
@@ -81,6 +87,21 @@ export class ProductsService {
       page: query.page,
       limit: query.limit,
     });
+  }
+
+  /** La photo d'un produit : octets à servir, ou adresse externe vers laquelle renvoyer. */
+  async image(
+    current: AuthenticatedUser,
+    id: string,
+  ): Promise<{ mime: string; bytes: Buffer } | { redirect: string }> {
+    const stored = await this.repository.findImage(id, current.boutiqueId);
+    if (stored === undefined || stored === null) {
+      throw new NotFoundException('Photo introuvable.');
+    }
+    if (!isDataImage(stored)) return { redirect: stored };
+    const decoded = decodeDataImage(stored);
+    if (decoded === null) throw new NotFoundException('Photo illisible.');
+    return decoded;
   }
 
   async get(

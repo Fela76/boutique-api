@@ -1,3 +1,4 @@
+import { productImageUrl } from '../../common/images/product-image-url';
 import type { CatalogItemDto } from './dto/catalog.dto';
 import type { CatalogRow } from './repositories/products-repository.interface';
 
@@ -28,7 +29,7 @@ export function toCatalogItem(
       : {}),
     seuilAlerte: row.seuilAlerte,
     codeBarres: row.codeBarres,
-    imageUrl: row.imageUrl,
+    imageUrl: productImageUrl(row.id, row.imageUrl),
     createdAt: row.createdAt.toISOString(),
     stock: row.stock,
     conditionnements: row.packagings.map((packaging) => ({

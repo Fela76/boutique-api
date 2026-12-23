@@ -141,7 +141,9 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
 - [x] **D-02 — Accueil et rapports** · API + Web — Accueil admin (ventes, encaissé, bénéfice estimé, à surveiller) ; rapports ventes, stock (valeur, pertes par motif, produits qui dorment), dépenses, dettes.
 - [x] **D-03 — Exports** · API — PDF et Excel des rapports.
 - [x] **D-04 — Journal d'audit** · API — écrit dans la transaction des opérations sensibles.
-- [x] **D-05 — Mise en service** · API + Web — déploiement (dont la migration sur Neon, reportée de F-01), PWA installable, sauvegardes, test en boutique, formation.
+- [ ] **D-05 — Mise en service** · API + Web — déploiement (dont la migration sur Neon, reportée de F-01), PWA installable, sauvegardes, test en boutique, formation.
+  - Fait : les guides et les scripts (`docs/mise-en-service.md`, `docs/liste-de-controle-ouverture.md`, formations, `npm run sauvegarder`, Dockerfile et `docker-compose.deploy.yml`).
+  - Reste à faire (rien n'est déployé) : créer la base Neon et appliquer les migrations dessus (`prisma migrate deploy`) ; louer le serveur et le nom de domaine, régler les `.env` de production ; première mise en ligne et premier administrateur (seed) ; vérifier HTTPS et « Ajouter à l'écran d'accueil » sur un vrai téléphone ; sauvegardes quotidiennes planifiées puis un test de restauration ; test en boutique avec le commerçant (téléphones hors ligne ensemble) ; formation de l'administrateur et des vendeurs.
 
 ## Décisions à confirmer avec le commerçant
 

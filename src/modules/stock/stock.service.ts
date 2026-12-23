@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PaginatedResult } from '../../common/pagination/paginated-result';
+import { productImageUrl } from '../../common/images/product-image-url';
 import type { AuthenticatedUser } from '../../types/auth';
 import type {
   ListStockQueryDto,
@@ -30,7 +31,7 @@ function toItem(row: StockRow, now: Date): StockItemDto {
   return {
     productId: row.productId,
     nom: row.nom,
-    imageUrl: row.imageUrl,
+    imageUrl: productImageUrl(row.productId, row.imageUrl),
     unite: row.unit,
     categorie: row.category,
     fournisseurId: row.supplierId,

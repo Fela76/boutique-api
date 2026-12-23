@@ -62,6 +62,14 @@ class FakeRepository implements ISyncPullRepository {
       (rows ?? []).filter((r) => r.seq > since).slice(0, limit),
     );
   }
+  device(_b: string, deviceId: string) {
+    return Promise.resolve({
+      id: deviceId,
+      code: 'A1',
+      nom: 'Téléphone de Mariam',
+      dernierNumero: 41,
+    });
+  }
   products(_b: string, since: bigint, limit: number) {
     return this.after(this.data.products, since, limit);
   }
@@ -127,6 +135,27 @@ describe('SyncPullService — fiches supprimées', () => {
       { entity: 'customer', id: 'c9' },
     ]);
     expect(page.cursor).toBe('60');
+  });
+
+  it("donne à l'appareil son code et son dernier numéro de reçu (compteur local)", async () => {
+    const page = await new SyncPullService(new FakeRepository()).pull(
+      { ...admin, deviceId: 'd1' },
+      {},
+    );
+    expect(page.appareil).toEqual({
+      id: 'd1',
+      code: 'A1',
+      nom: 'Téléphone de Mariam',
+      dernierNumero: 41,
+    });
+  });
+
+  it("session sans appareil : pas d'appareil dans le pull", async () => {
+    const page = await new SyncPullService(new FakeRepository()).pull(
+      { ...admin, deviceId: null },
+      {},
+    );
+    expect(page.appareil).toBeNull();
   });
 
   it('rien de supprimé : liste vide', async () => {

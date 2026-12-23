@@ -197,9 +197,7 @@ export class PrismaSalesRepository implements ISalesRepository {
   private insert(boutiqueId: string, input: NewSale): Promise<{ id: string }> {
     return this.prisma.$transaction(
       async (tx) => {
-        const numero =
-          input.numero ??
-          (await this.nextNumero(tx, boutiqueId, input.deviceId));
+        const numero = await this.resolveNumero(tx, boutiqueId, input);
         await tx.sale.create({
           data: {
             id: input.id,
@@ -322,21 +320,37 @@ export class PrismaSalesRepository implements ISalesRepository {
     }
   }
 
-  /** `A1-000042` : le code de l'appareil et son compteur, sans trou, unique même sous charge (RG-18). */
-  private async nextNumero(
+  /**
+   * Le numéro de reçu (RG-18). Un appareil hors ligne a déjà donné le sien (« A1-000042 », compteur
+   * de l'appareil) : on le garde si son préfixe est bien celui de l'appareil de la session et s'il est
+   * libre. Une vente déjà encaissée n'est jamais refusée : sinon (préfixe étranger, numéro pris par
+   * une autre vente) le serveur donne le suivant libre, et l'appareil met son reçu à jour.
+   */
+  private async resolveNumero(
     tx: Prisma.TransactionClient,
     boutiqueId: string,
-    deviceId: string | null,
+    input: NewSale,
   ): Promise<string> {
     const device =
-      deviceId === null
+      input.deviceId === null
         ? null
         : await tx.device.findFirst({
-            where: { id: deviceId, boutiqueId },
+            where: { id: input.deviceId, boutiqueId },
             select: { code: true },
           });
     const code = device?.code ?? NO_DEVICE_CODE;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`sale:${boutiqueId}:${code}`}))`;
+    if (
+      device !== null &&
+      input.numero !== null &&
+      input.numero.startsWith(`${code}-`) &&
+      (await tx.sale.findFirst({
+        where: { boutiqueId, numero: input.numero },
+        select: { id: true },
+      })) === null
+    ) {
+      return input.numero;
+    }
     const rows = await tx.$queryRaw<{ next: number }[]>`
       SELECT COALESCE(MAX(substring("numero" from '-(\\d+)$')::int), 0) + 1 AS "next"
       FROM "sales"

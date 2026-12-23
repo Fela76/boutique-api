@@ -222,6 +222,24 @@ export class PullDeletedDto {
   id!: string;
 }
 
+export class PullDeviceDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'A1', description: 'Préfixe des numéros de reçu.' })
+  code!: string;
+
+  @ApiProperty({ example: 'Téléphone de Mariam' })
+  nom!: string;
+
+  @ApiProperty({
+    example: 41,
+    description:
+      "Plus grand numéro de reçu déjà enregistré pour cet appareil. L'appareil repart de là si son compteur local est en retard (réinstallation, vente faite ailleurs).",
+  })
+  dernierNumero!: number;
+}
+
 export class PullDto {
   @ApiProperty({
     example: '1042',
@@ -241,6 +259,14 @@ export class PullDto {
     description: 'Réglages de la boutique (SYN-03), toujours envoyés.',
   })
   boutique!: PullBoutiqueDto;
+
+  @ApiProperty({
+    type: PullDeviceDto,
+    nullable: true,
+    description:
+      "L'appareil de la session (code des reçus, dernier numéro) ; `null` si la session n'est pas reliée à un appareil.",
+  })
+  appareil!: PullDeviceDto | null;
 
   @ApiProperty({ type: PullProductDto, isArray: true })
   produits!: PullProductDto[];
