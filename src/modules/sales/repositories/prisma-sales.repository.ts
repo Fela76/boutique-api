@@ -273,6 +273,19 @@ export class PrismaSalesRepository implements ISalesRepository {
       a.productId.localeCompare(b.productId),
     );
     const negatives: string[] = [];
+    // Produit ajouté sans prix d'achat : sa ligne ne compte pas dans le bénéfice (ADR 0011).
+    const unknownCost = new Set(
+      (
+        await tx.product.findMany({
+          where: {
+            boutiqueId,
+            id: { in: ordered.map((line) => line.productId) },
+            coutConnu: false,
+          },
+          select: { id: true },
+        })
+      ).map((product) => product.id),
+    );
     for (const line of ordered) {
       const movement = await this.ledger.record(tx, {
         boutiqueId,
@@ -303,6 +316,7 @@ export class PrismaSalesRepository implements ISalesRepository {
           tarif: line.tarif,
           // Le coût de revient du moment est celui du mouvement : une seule vérité (RG-05).
           coutUnitaire: movement.coutUnitaire,
+          coutConnu: !unknownCost.has(line.productId),
           totalLigne: line.totalLigne,
         },
       });

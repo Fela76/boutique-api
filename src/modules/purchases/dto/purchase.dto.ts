@@ -291,6 +291,14 @@ export class PurchaseSummaryDto {
   fournisseurLibre!: string | null;
 
   @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      '« AJOUT_RAPIDE » : achat créé tout seul par « Ajouter du stock ». Vide : achat saisi dans Achats.',
+  })
+  origine!: string | null;
+
+  @ApiProperty({
     description:
       'Valeur de la marchandise commandée, GNF (sans frais de réception).',
   })

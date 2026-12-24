@@ -14,6 +14,7 @@ export const MOVEMENT_TYPES = [
   'VENTE',
   'ANNULATION_VENTE',
   'RECEPTION',
+  'ENTREE',
   'SORTIE',
   'CORRECTION',
   'INVENTAIRE',
@@ -29,6 +30,8 @@ export const STOCK_REASONS = [
   'ERREUR_SAISIE',
   'COMPTAGE',
   'AUTRE',
+  'STOCK_DE_DEPART',
+  'ARRIVAGE',
 ] as const;
 
 export class ListMovementsQueryDto extends PaginationQueryDto {

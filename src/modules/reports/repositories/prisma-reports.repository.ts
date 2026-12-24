@@ -15,6 +15,17 @@ const big = (value: string | null): bigint =>
   BigInt((value ?? '0').split('.')[0] ?? '0');
 const num = (value: string | null): number => Number(value ?? '0');
 
+/** Marge des lignes au coût connu, et part du total vendu dont le coût est connu (ADR 0011). */
+function marginFigures(
+  line: { marge: string; total: string; connu: string } | undefined,
+): Pick<SalesFigures, 'margeLignes' | 'lignesTotal' | 'lignesCoutConnu'> {
+  return {
+    margeLignes: big(line?.marge ?? null),
+    lignesTotal: big(line?.total ?? null),
+    lignesCoutConnu: big(line?.connu ?? null),
+  };
+}
+
 @Injectable()
 export class PrismaReportsRepository implements IReportsRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -46,8 +57,12 @@ export class PrismaReportsRepository implements IReportsRepository {
         FROM "sales"
         WHERE "boutique_id" = ${boutiqueId}::uuid AND "statut" = 'VALIDEE'
           AND "occurred_at" BETWEEN ${range.from} AND ${range.to}`),
-      this.prisma.$queryRaw<{ marge: string }[]>(Prisma.sql`
-        SELECT COALESCE(SUM(si."total_ligne" - ROUND(si."quantite" * si."cout_unitaire")), 0)::text AS marge
+      this.prisma.$queryRaw<
+        { marge: string; total: string; connu: string }[]
+      >(Prisma.sql`
+        SELECT COALESCE(SUM(si."total_ligne" - ROUND(si."quantite" * si."cout_unitaire")) FILTER (WHERE si."cout_connu"), 0)::text AS marge,
+               COALESCE(SUM(si."total_ligne"), 0)::text AS total,
+               COALESCE(SUM(si."total_ligne") FILTER (WHERE si."cout_connu"), 0)::text AS connu
         FROM "sale_items" si
         JOIN "sales" s ON s."id" = si."sale_id"
         WHERE s."boutique_id" = ${boutiqueId}::uuid AND s."statut" = 'VALIDEE'
@@ -60,7 +75,7 @@ export class PrismaReportsRepository implements IReportsRepository {
       regle: big(row?.regle ?? null),
       credit: big(row?.credit ?? null),
       remises: big(row?.remises ?? null),
-      margeLignes: big(lines[0]?.marge ?? null),
+      ...marginFigures(lines[0]),
     };
   }
 

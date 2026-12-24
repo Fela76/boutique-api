@@ -46,6 +46,8 @@ enum StockMovementType {
   CORRECTION
   INVENTAIRE
   ANNULATION_MOUVEMENT
+  /// Stock qui entre sans achat : « Stock de départ » ou « Arrivage » (ajout rapide, ADR 0011).
+  ENTREE
 }
 
 /// Motifs neutres (RG-24) : on constate, on n'accuse pas.
@@ -58,6 +60,10 @@ enum StockReason {
   ERREUR_SAISIE
   COMPTAGE
   AUTRE
+  /// ENTREE : marchandise déjà en boutique au moment de l'ajout.
+  STOCK_DE_DEPART
+  /// ENTREE : marchandise arrivée, ajoutée sans passer par un achat.
+  ARRIVAGE
 }
 
 enum InventoryStatus {
@@ -137,6 +143,8 @@ model Boutique {
   moyensPaiement        PaymentMethod[] @default([ESPECES, ORANGE_MONEY, MTN_MOMO]) @map("moyens_paiement")
   /// Numéro marchand imprimé sur le reçu (Orange Money, MTN MoMo).
   numeroMarchand        String?         @map("numero_marchand")
+  /// Seuil d'alerte proposé aux produits créés par ajout rapide ; 0 : aucun.
+  seuilParDefaut        Decimal         @default(0) @map("seuil_par_defaut") @db.Decimal(12, 3)
   createdAt             DateTime        @default(now()) @map("created_at")
   updatedAt             DateTime        @updatedAt @map("updated_at")
 
@@ -284,6 +292,10 @@ model Product {
   prixAchat      BigInt    @default(0) @map("prix_achat")
   /// Coût unitaire de la dernière réception, frais compris (RG-06, RG-22).
   coutRevient    BigInt    @default(0) @map("cout_revient")
+  /// Faux : le coût de revient n'est pas connu (produit ajouté sans prix d'achat) ; `coutRevient` vaut alors 0 et ne compte pas dans le bénéfice.
+  coutConnu      Boolean   @default(true) @map("cout_connu")
+  /// Vrai : le patron doit regarder cette fiche (liste « À compléter ») ; il la marque « vu » ou la complète.
+  aCompleter     Boolean   @default(false) @map("a_completer")
   seuilAlerte    Decimal   @default(0) @map("seuil_alerte") @db.Decimal(12, 3)
   datePeremption DateTime? @map("date_peremption") @db.Date
   codeBarres     String?   @map("code_barres")
@@ -539,6 +551,8 @@ model SaleItem {
   tarif                  Tarif?
   /// Coût de revient de l'unité de base au moment de la vente.
   coutUnitaire           BigInt  @map("cout_unitaire")
+  /// Faux : coût inconnu à la vente ; la ligne ne compte pas dans le bénéfice.
+  coutConnu              Boolean @default(true) @map("cout_connu")
   totalLigne             BigInt  @map("total_ligne")
 
   sale      Sale              @relation(fields: [saleId], references: [id])
@@ -619,6 +633,8 @@ model Purchase {
   totalMarchandise BigInt          @map("total_marchandise")
   statutReception  ReceptionStatus @default(EN_ATTENTE) @map("statut_reception")
   notes            String?
+  /// « AJOUT_RAPIDE » : achat créé tout seul par « Ajouter du stock » ; vide : achat saisi dans Achats.
+  origine          String?
   userId           String          @map("user_id") @db.Uuid
   deviceId         String?         @map("device_id") @db.Uuid
   occurredAt       DateTime        @map("occurred_at")

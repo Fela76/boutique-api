@@ -11,6 +11,8 @@ export interface PurchaseRow {
   date: string;
   supplier: { id: string; nom: string } | null;
   fournisseurLibre: string | null;
+  /** « AJOUT_RAPIDE » : achat créé tout seul par « Ajouter du stock » (ADR 0011). */
+  origine?: string | null;
   totalMarchandise: bigint;
   paye: bigint;
   statutReception: ReceptionStatusValue;
@@ -106,6 +108,8 @@ export interface NewPurchase {
   supplierId: string | null;
   fournisseurLibre: string | null;
   notes: string | null;
+  /** « AJOUT_RAPIDE » pour un achat créé par « Ajouter du stock » ; absent : achat saisi dans Achats. */
+  origine?: string | null;
   totalMarchandise: bigint;
   lignes: NewPurchaseLine[];
   paiement: { montant: bigint; moyen: PaymentMethodValue } | null;

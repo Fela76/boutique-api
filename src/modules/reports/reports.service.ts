@@ -28,6 +28,16 @@ import type { PricesReportDto } from './dto/prices-report.dto';
 const DAY_MS = 86_400_000;
 const day = (date: Date): string => date.toISOString().slice(0, 10);
 
+/** Part des ventes (0 à 100) dont le coût est connu ; 100 quand il n'y a rien à exclure. */
+function costKnownPercent(figures: {
+  lignesTotal?: bigint | undefined;
+  lignesCoutConnu?: bigint | undefined;
+}): number {
+  const total = figures.lignesTotal ?? 0n;
+  if (total <= 0n || figures.lignesCoutConnu === undefined) return 100;
+  return Math.round(Number((figures.lignesCoutConnu * 1000n) / total) / 10);
+}
+
 /**
  * La période demandée en jours entiers (UTC = heure de Conakry). Sans dates : ce mois, du 1er
  * à aujourd'hui. Une période à l'envers est refusée.
@@ -96,6 +106,7 @@ export class ReportsService {
       encaisse: Number(figures.regle + repayments),
       remboursements: Number(repayments),
       beneficeEstime: Number(figures.margeLignes - figures.remises),
+      beneficeSurPct: costKnownPercent(figures),
       depenses: Number(depenses),
       aSurveiller: {
         stockFaible: stock.etats.faible,
@@ -140,6 +151,7 @@ export class ReportsService {
       credit: Number(figures.credit),
       remises: Number(figures.remises),
       marge: Number(figures.margeLignes - figures.remises),
+      margeSurPct: costKnownPercent(figures),
       parMoyen: methods.map((m) => ({
         moyen: m.moyen,
         montant: Number(m.montant),

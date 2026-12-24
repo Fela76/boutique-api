@@ -27,6 +27,8 @@ export const ErrorCode = {
   // ── Catalogue ──
   /** `details.productId` : produit qui porte déjà ce code-barres. */
   BARCODE_ALREADY_USED: 'BARCODE_ALREADY_USED',
+  /** Ajout rapide : un produit actif porte déjà ce nom. `details.productId` : ce produit (proposer « Ajouter du stock »). */
+  PRODUCT_NAME_EXISTS: 'PRODUCT_NAME_EXISTS',
   /** Un conditionnement contient un nombre entier d'unités, > 1 (RG-21). */
   PACKAGING_INVALID_QUANTITY: 'PACKAGING_INVALID_QUANTITY',
   /** `details.unit` : l'unité n'accepte pas de quantité décimale (RG-17). */

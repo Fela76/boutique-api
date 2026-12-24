@@ -165,6 +165,12 @@ export class DashboardDto {
   })
   beneficeEstime!: number;
 
+  @ApiProperty({
+    description:
+      'Part des ventes du jour (0 à 100) dont le coût est connu : le bénéfice n’est calculé que sur elles. 100 quand tous les prix d’achat sont connus.',
+  })
+  beneficeSurPct!: number;
+
   @ApiProperty({ description: 'Dépenses actives du jour, GNF.' })
   depenses!: number;
 
@@ -260,6 +266,12 @@ export class SalesReportDto {
 
   @ApiProperty({ description: 'Marge estimée au coût de revient, GNF.' })
   marge!: number;
+
+  @ApiProperty({
+    description:
+      'Part des ventes de la période (0 à 100) dont le coût est connu : la marge n’est calculée que sur elles.',
+  })
+  margeSurPct!: number;
 
   @ApiProperty({
     type: MethodTotalDto,

@@ -11,10 +11,12 @@ import type {
   IProductsRepository,
   NewProduct,
   ProductChanges,
+  ProductCreationHook,
   ProductListFilters,
   ProductRow,
   ScannedPackaging,
 } from './products-repository.interface';
+import { clearIfComplete } from './product-completion';
 import { INCLUDE, toAmount, toNumber, toRow } from './product-row';
 
 @Injectable()
@@ -241,6 +243,7 @@ export class PrismaProductsRepository implements IProductsRepository {
     boutiqueId: string,
     userId: string,
     data: NewProduct,
+    inTransaction?: ProductCreationHook,
   ): Promise<ProductRow> {
     return this.prisma.$transaction(async (tx) => {
       const id = data.id ?? randomUUID();
@@ -271,6 +274,7 @@ export class PrismaProductsRepository implements IProductsRepository {
           prixAchat: Number(data.prixAchat),
         },
       });
+      if (inTransaction !== undefined) await inTransaction(tx, id);
       const created = await tx.product.findFirstOrThrow({
         where: { id, boutiqueId },
         include: INCLUDE,
@@ -314,10 +318,15 @@ export class PrismaProductsRepository implements IProductsRepository {
         if (received === null) {
           await tx.product.updateMany({
             where: { id, boutiqueId },
-            data: { coutRevient: changes.prixAchat },
+            data: {
+              coutRevient: changes.prixAchat,
+              // Un prix d'achat saisi rend le coût connu ; 0 reste « inconnu » si ça l'était.
+              ...(changes.prixAchat > 0n ? { coutConnu: true } : {}),
+            },
           });
         }
       }
+      await clearIfComplete(tx, boutiqueId, id);
       const updated = await tx.product.findFirstOrThrow({
         where: { id, boutiqueId },
         include: INCLUDE,

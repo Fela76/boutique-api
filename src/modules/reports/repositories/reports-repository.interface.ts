@@ -15,6 +15,9 @@ export interface SalesFigures {
   remises: bigint;
   /** Marge brute des lignes : prix vendu − coût de revient du moment (RG-05). */
   margeLignes: bigint;
+  /** Total des lignes vendues, et part de ce total dont le coût est connu (ADR 0011). Absents : tout est connu. */
+  lignesTotal?: bigint;
+  lignesCoutConnu?: bigint;
 }
 
 export interface RecentSale {

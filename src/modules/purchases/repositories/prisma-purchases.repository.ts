@@ -27,6 +27,7 @@ interface DbRow {
   supplier_id: string | null;
   supplier_nom: string | null;
   fournisseur_libre: string | null;
+  origine: string | null;
   total_text: string;
   paye_text: string;
   statut_reception: ReceptionStatusValue;
@@ -52,6 +53,7 @@ function toRow(row: DbRow): PurchaseRow {
         ? null
         : { id: row.supplier_id, nom: row.supplier_nom ?? '—' },
     fournisseurLibre: row.fournisseur_libre,
+    origine: row.origine,
     totalMarchandise: BigInt(row.total_text),
     paye: BigInt(row.paye_text),
     statutReception: row.statut_reception,
@@ -212,6 +214,7 @@ export class PrismaPurchasesRepository implements IPurchasesRepository {
             date: new Date(`${input.date}T00:00:00Z`),
             totalMarchandise: input.totalMarchandise,
             notes: input.notes,
+            origine: input.origine ?? null,
             userId: input.userId,
             deviceId: input.deviceId,
             occurredAt: input.now,
@@ -347,7 +350,7 @@ export class PrismaPurchasesRepository implements IPurchasesRepository {
     }
     return Prisma.sql`
       SELECT pu."id", pu."numero", pu."date", to_char(pu."date", 'YYYY-MM-DD') AS "date_text",
-             pu."supplier_id", su."nom" AS "supplier_nom", pu."fournisseur_libre",
+             pu."supplier_id", su."nom" AS "supplier_nom", pu."fournisseur_libre", pu."origine",
              pu."total_marchandise" AS "total", pu."total_marchandise"::text AS "total_text",
              ${PAID} AS "paye", ${PAID}::text AS "paye_text",
              pu."statut_reception"::text AS "statut_reception",
