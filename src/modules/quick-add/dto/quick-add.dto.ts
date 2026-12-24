@@ -167,6 +167,19 @@ export class ToCompleteQueryDto extends PaginationQueryDto {
   raison?: ToCompleteReason;
 }
 
+/** Réglage « Seuil proposé par défaut » : appliqué aux produits ajoutés sans seuil. */
+export class QuickAddSettingsDto {
+  @ApiProperty({
+    description:
+      'Seuil d’alerte proposé aux produits ajoutés sans seuil (0 : aucun). Dans l’unité de base du produit.',
+    example: 5,
+  })
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(MAX_QUANTITY)
+  seuilParDefaut!: number;
+}
+
 export class ToCompleteItemDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;

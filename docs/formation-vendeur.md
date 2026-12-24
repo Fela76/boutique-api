@@ -23,6 +23,28 @@ Ouvrez Boutik depuis l'icône de l'écran d'accueil. Entrez votre identifiant et
 5. Si le client ne paie pas tout, choisissez le client : le reste devient sa dette.
 6. Le reçu s'affiche : montrez-le ou partagez-le.
 
+## Ajouter un produit
+
+Un produit n'est pas dans l'application ? Vous pouvez l'ajouter vous-même, en moins d'une minute.
+
+1. Ouvrez **Produits**, puis touchez **Ajouter un produit**.
+2. Prenez une **photo** (facultatif), écrivez le **nom**.
+3. **Combien j'en ai** : comptez ce qu'il y a en boutique, tapez le nombre (ou touchez + et −).
+4. **Vendu par** : « Pièce » dans la plupart des cas. Pour un produit au kilo ou au litre, choisissez l'unité.
+5. Touchez **Ajouter**. Vous pouvez alors **Vendre maintenant** ou **Ajouter un autre produit**.
+
+Vous n'avez pas à écrire de prix : le patron le complétera. Il verra dans sa liste « À compléter » ce que vous avez ajouté.
+
+**Plusieurs produits à la suite** : cochez cette case pour ranger tout un rayon. L'écran se vide après chaque produit ; touchez **Terminer** à la fin pour voir le résumé.
+
+### Un produit manque pendant une vente
+
+Dans **Vendre**, cherchez le produit : s'il n'existe pas, touchez **Créer « … »**. Si vous avez scanné un code inconnu, touchez **Créer ce produit** : le code est déjà rempli. Écrivez le nom, combien il en reste, puis **Ajouter et mettre au panier**. Votre vente continue, sans rien perdre. Cela marche aussi sans Internet.
+
+### De la marchandise est arrivée
+
+Ouvrez la fiche du produit, touchez **Ajouter du stock**, écrivez combien il en est arrivé (en cartons si le produit a un carton : l'application calcule le nombre de pièces).
+
 ## Si vous vous trompez
 
 Vous ne pouvez pas effacer une vente : demandez à l'administrateur de l'annuler (il garde une trace).

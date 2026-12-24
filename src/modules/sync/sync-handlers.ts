@@ -35,6 +35,11 @@ import {
   isAdminOperation,
   SyncAdminHandlers,
 } from './sync-admin-handlers';
+import {
+  isQuickAddOperation,
+  type QuickAddOperationType,
+  SyncQuickAddHandlers,
+} from './sync-quick-add-handlers';
 import { doneAt, parse } from './sync-parse';
 import {
   SYNC_REPOSITORY,
@@ -50,6 +55,7 @@ export const OPERATION_PERMISSIONS: Readonly<
   'customer.create': 'customers.create',
   'customer.payment': 'customers.payments',
   'product.create': 'products.write',
+  'product.quick-create': 'products.quick-create',
   'product.update': 'products.write',
   'product.packagings': 'products.write',
   'customer.update': 'customers.read',
@@ -70,6 +76,7 @@ export const OPERATION_PERMISSIONS: Readonly<
   'boutique.update': 'boutique.write',
   'stock.correction': 'stock.adjust',
   'stock.exit': 'stock.adjust',
+  'stock.quick-add': 'stock.quick-add',
   'expense.create': 'expenses.manage',
   'purchase.create': 'purchases.manage',
   'purchase.receive': 'purchases.manage',
@@ -96,6 +103,7 @@ export class SyncHandlers {
     private readonly expenses: ExpensesService,
     private readonly catalog: SyncCatalogHandlers,
     private readonly admin: SyncAdminHandlers,
+    private readonly quickAdd: SyncQuickAddHandlers,
   ) {}
 
   /** Les identifiants à regarder pour savoir si l'opération a laissé une anomalie. */
@@ -134,6 +142,13 @@ export class SyncHandlers {
         );
         return;
       default:
+        if (isQuickAddOperation(op.type)) {
+          return this.quickAdd.apply(
+            user,
+            op as PushOperationDto & { type: QuickAddOperationType },
+            now,
+          );
+        }
         if (isAdminOperation(op.type)) {
           return this.admin.apply(
             user,

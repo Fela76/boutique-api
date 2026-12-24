@@ -35,6 +35,13 @@ export class PrismaQuickAddRepository implements IQuickAddRepository {
     return boutique === null ? 0 : num(boutique.seuilParDefaut);
   }
 
+  async setDefaultThreshold(boutiqueId: string, value: number): Promise<void> {
+    await this.prisma.boutique.update({
+      where: { id: boutiqueId },
+      data: { seuilParDefaut: value },
+    });
+  }
+
   async findActiveByName(
     boutiqueId: string,
     nom: string,

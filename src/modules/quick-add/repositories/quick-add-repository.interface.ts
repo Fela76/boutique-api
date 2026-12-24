@@ -55,6 +55,7 @@ export interface ToCompleteRow {
 export interface IQuickAddRepository {
   /** Réglage « Seuil proposé par défaut » ; 0 si vide. */
   defaultThreshold(boutiqueId: string): Promise<number>;
+  setDefaultThreshold(boutiqueId: string, value: number): Promise<void>;
   /** Un produit actif dont le nom est le même (sans tenir compte des accents ni des majuscules). */
   findActiveByName(
     boutiqueId: string,

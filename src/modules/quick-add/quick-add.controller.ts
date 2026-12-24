@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -23,6 +24,7 @@ import { PaginatedResult } from '../../common/pagination/paginated-result';
 import type { AuthenticatedUser } from '../../types/auth';
 import {
   QuickAddResultDto,
+  QuickAddSettingsDto,
   QuickAddStockDto,
   QuickCreateProductDto,
   ToCompleteItemDto,
@@ -77,6 +79,25 @@ export class QuickAddController {
     @Body() dto: QuickAddStockDto,
   ): Promise<QuickAddResultDto> {
     return this.quickAdd.addStock(user, dto);
+  }
+
+  @Get('settings')
+  @RequirePermission('products.write')
+  @ApiOkResponse({ type: QuickAddSettingsDto })
+  settings(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuickAddSettingsDto> {
+    return this.quickAdd.defaultThreshold(user);
+  }
+
+  @Patch('settings')
+  @RequirePermission('boutique.write')
+  @ApiOkResponse({ type: QuickAddSettingsDto })
+  updateSettings(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: QuickAddSettingsDto,
+  ): Promise<QuickAddSettingsDto> {
+    return this.quickAdd.setDefaultThreshold(user, dto);
   }
 
   @Get('to-complete')

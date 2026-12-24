@@ -48,6 +48,7 @@ type Mocks = { [K in keyof IQuickAddRepository]: jest.Mock };
 function build() {
   const repository: Mocks = {
     defaultThreshold: jest.fn().mockResolvedValue(0),
+    setDefaultThreshold: jest.fn().mockResolvedValue(undefined),
     findActiveByName: jest.fn().mockResolvedValue(null),
     findUnit: jest
       .fn()

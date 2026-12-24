@@ -601,4 +601,191 @@ describe('Ajout rapide (e2e)', () => {
       expect(known).toBeGreaterThan(0);
     });
   });
+
+  describe('réglage « seuil proposé par défaut » et « À commander »', () => {
+    const names = async (): Promise<string[]> => {
+      const res = await get('/stock/reorder').expect(200);
+      return data<{ groupes: { lignes: { nom: string }[] }[] }>(
+        res,
+      ).groupes.flatMap((g) => g.lignes.map((l) => l.nom));
+    };
+
+    it('le patron lit et change le seuil par défaut ; le vendeur ne peut pas', async () => {
+      await request(server)
+        .patch('/api/v1/quick-add/settings')
+        .set(auth(admin))
+        .send({ seuilParDefaut: 4 })
+        .expect(200);
+      const res = await get('/quick-add/settings').expect(200);
+      expect(data<{ seuilParDefaut: number }>(res).seuilParDefaut).toBe(4);
+      await request(server)
+        .patch('/api/v1/quick-add/settings')
+        .set(auth(vendeur))
+        .send({ seuilParDefaut: 9 })
+        .expect(403);
+      await request(server)
+        .patch('/api/v1/quick-add/settings')
+        .set(auth(admin))
+        .send({ seuilParDefaut: -1 })
+        .expect(400);
+      await prisma.boutique.update({
+        where: { id: boutiqueId },
+        data: { seuilParDefaut: 0 },
+      });
+    });
+
+    it('un produit ajouté vite, sous son seuil, est à commander ; ajouter du stock le retire', async () => {
+      const res = await quickCreate({
+        nom: 'Bougies rapides',
+        quantite: 2,
+        seuilAlerte: 5,
+        prixAchat: 300,
+      }).expect(201);
+      const { productId } = data<Result>(res);
+      expect(await names()).toContain('Bougies rapides');
+
+      await post('/quick-add/stock', { productId, quantite: 20 }).expect(201);
+      expect(await names()).not.toContain('Bougies rapides');
+    });
+
+    it('un produit sans seuil mais en stock n’est pas à commander', async () => {
+      await quickCreate({ nom: 'Sans seuil', quantite: 8 }).expect(201);
+      expect(await names()).not.toContain('Sans seuil');
+    });
+  });
+
+  describe('hors ligne (/sync/push)', () => {
+    interface PushResult {
+      opId: string;
+      statut: string;
+      erreur?: string | null;
+    }
+    const push = async (
+      operations: object[],
+      token: string,
+    ): Promise<PushResult[]> =>
+      data<{ resultats: PushResult[] }>(
+        await request(server)
+          .post('/api/v1/sync/push')
+          .set(auth(token))
+          .send({ operations })
+          .expect(200),
+      ).resultats;
+    const op = (
+      type: string,
+      entityId: string,
+      payload: object,
+      opId: string,
+    ) => ({
+      opId,
+      type,
+      entityId,
+      occurredAt: new Date(Date.now() - 60_000).toISOString(),
+      payload,
+    });
+
+    it('créer un produit puis le vendre sans réseau : dans l’ordre, sans doublon, stock juste', async () => {
+      const productId = '00000000-0000-4000-8000-00000000cc01';
+      const saleId = '00000000-0000-4000-8000-00000000cc02';
+      const create = op(
+        'product.quick-create',
+        productId,
+        {
+          nom: 'Piles Duracell',
+          unitId,
+          quantite: 6,
+          codeBarres: '5000394000011',
+        },
+        '00000000-0000-4000-8000-00000000cc03',
+      );
+      const sell = op(
+        'sale.create',
+        saleId,
+        {
+          lignes: [{ productId, quantiteSaisie: 1, prixUnitaire: 12_000 }],
+          paiements: [{ moyen: 'ESPECES', montant: 12_000 }],
+        },
+        '00000000-0000-4000-8000-00000000cc04',
+      );
+      const first = await push([create, sell], vendeur);
+      expect(first.map((r) => r.statut)).toEqual(['APPLIQUEE', 'APPLIQUEE']);
+      expect(await stockOf(productId)).toBe(5);
+      // L'envoi est répété (réponse perdue) : rien n'est compté deux fois.
+      const again = await push([create, sell], vendeur);
+      expect(again.every((r) => r.statut === 'APPLIQUEE')).toBe(true);
+      expect(await stockOf(productId)).toBe(5);
+      expect(await prisma.product.count({ where: { id: productId } })).toBe(1);
+      expect(await prisma.sale.count({ where: { id: saleId } })).toBe(1);
+      expect(await entries(productId)).toHaveLength(1);
+      const created = await product(productId);
+      expect(created).toMatchObject({ coutConnu: false, aCompleter: true });
+    });
+
+    it('ajouter du stock sans réseau : une seule fois, même si l’envoi est répété', async () => {
+      const before = await stockOf(LAIT);
+      const add = op(
+        'stock.quick-add',
+        LAIT,
+        { productId: LAIT, quantite: 2, packagingId: CARTON },
+        '00000000-0000-4000-8000-00000000cc05',
+      );
+      expect((await push([add], vendeur))[0]?.statut).toBe('APPLIQUEE');
+      await push([add], vendeur);
+      expect(await stockOf(LAIT)).toBe(before + 24);
+    });
+
+    it('le serveur refuse un prix d’achat envoyé par un vendeur, même hors ligne', async () => {
+      const productId = '00000000-0000-4000-8000-00000000cc06';
+      const [result] = await push(
+        [
+          op(
+            'product.quick-create',
+            productId,
+            { nom: 'Triche', unitId, quantite: 3, prixAchat: 500 },
+            '00000000-0000-4000-8000-00000000cc07',
+          ),
+        ],
+        vendeur,
+      );
+      expect(result?.statut).toBe('REJETEE');
+      expect(await prisma.product.count({ where: { id: productId } })).toBe(0);
+      const [price] = await push(
+        [
+          op(
+            'stock.quick-add',
+            LAIT,
+            { productId: LAIT, quantite: 1, prixUnitaire: 10 },
+            '00000000-0000-4000-8000-00000000cc08',
+          ),
+        ],
+        vendeur,
+      );
+      expect(price?.statut).toBe('REJETEE');
+    });
+
+    it('le patron envoie un ajout avec prix : l’achat arrivé et payé est créé', async () => {
+      const before = await stockOf(LAIT);
+      const [result] = await push(
+        [
+          op(
+            'stock.quick-add',
+            LAIT,
+            {
+              productId: LAIT,
+              quantite: 1,
+              packagingId: CARTON,
+              prixUnitaire: 240_000,
+            },
+            '00000000-0000-4000-8000-00000000cc09',
+          ),
+        ],
+        admin,
+      );
+      expect(result?.statut).toBe('APPLIQUEE');
+      expect(await stockOf(LAIT)).toBe(before + 12);
+      expect(
+        await prisma.purchase.count({ where: { origine: 'AJOUT_RAPIDE' } }),
+      ).toBeGreaterThan(1);
+    });
+  });
 });

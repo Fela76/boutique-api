@@ -14,6 +14,16 @@
 - **Sorties et corrections** : toujours avec un motif (casse, produit manquant, usage perso…). Rien ne s'efface : chaque mouvement reste dans l'historique.
 - **Inventaire** : comptez, saisissez, l'écart est enregistré en correction.
 
+## Ajout rapide et produits à compléter
+
+- **Ajouter un produit vite** : Produits > **Ajouter un produit**. Photo, nom, « Combien j'en ai », « Vendu par ». Le prix de vente se donne tout de suite ou plus tard. Dans **Plus d'options** : catégorie, code-barres, « M'avertir quand il reste », prix d'achat. Cochez **Plusieurs produits à la suite** pour ranger tout un rayon.
+- **Ajouter du stock** : sur la fiche du produit, **Ajouter du stock**. Si vous donnez le **prix payé** (et le fournisseur), l'application crée un achat « arrivé et payé » : le coût de revient reste juste. Sans prix, le stock entre en « Arrivage » et le produit va dans « À compléter ».
+- **Ce que les vendeurs peuvent faire** : ajouter un produit, en créer un pendant une vente, ajouter du stock. Ils ne voient et n'écrivent jamais de prix d'achat ni de prix de vente ; ce qu'ils ajoutent arrive dans **À compléter**.
+- **À compléter** (Accueil > À surveiller, ou Produits > « Produits à compléter ») : pour chaque produit, **Compléter** (prix d'achat, seuil) ou **C'est bon**. Un produit sort de la liste dès qu'il a son prix d'achat et son seuil.
+- **Seuil proposé par défaut** : en haut de l'écran « À compléter ». Il est appliqué aux produits ajoutés sans seuil (0 = aucun).
+- **Bénéfice** : un produit sans prix d'achat n'est pas compté à zéro. Ses ventes sont mises de côté et l'Accueil dit « Calculé sur X % des ventes » tant que des coûts manquent.
+- **Historique du stock** : les entrées s'appellent « Stock de départ » et « Arrivage ». Elles peuvent être annulées comme les autres mouvements, et ne sont jamais comptées comme des pertes.
+
 ## Ventes et clients
 
 - **Annuler une vente** : écran Ventes du jour → la vente → Annuler, avec un motif. Le stock revient.

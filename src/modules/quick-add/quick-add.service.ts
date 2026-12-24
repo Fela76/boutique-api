@@ -17,6 +17,7 @@ import { planLine } from '../purchases/purchase-plan';
 import { PurchasesService } from '../purchases/purchases.service';
 import {
   QuickAddResultDto,
+  QuickAddSettingsDto,
   QuickAddStockDto,
   QuickCreateProductDto,
   ToCompleteItemDto,
@@ -222,6 +223,27 @@ export class QuickAddService {
       page: query.page,
       limit: query.limit,
     });
+  }
+
+  async defaultThreshold(
+    current: AuthenticatedUser,
+  ): Promise<QuickAddSettingsDto> {
+    return {
+      seuilParDefaut: await this.repository.defaultThreshold(
+        current.boutiqueId,
+      ),
+    };
+  }
+
+  async setDefaultThreshold(
+    current: AuthenticatedUser,
+    dto: QuickAddSettingsDto,
+  ): Promise<QuickAddSettingsDto> {
+    await this.repository.setDefaultThreshold(
+      current.boutiqueId,
+      dto.seuilParDefaut,
+    );
+    return { seuilParDefaut: dto.seuilParDefaut };
   }
 
   async markSeen(current: AuthenticatedUser, id: string): Promise<void> {
