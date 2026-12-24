@@ -27,11 +27,13 @@ Ouvrez Boutik depuis l'icône de l'écran d'accueil. Entrez votre identifiant et
 
 Un produit n'est pas dans l'application ? Vous pouvez l'ajouter vous-même, en moins d'une minute.
 
-1. Ouvrez **Produits**, puis touchez **Ajouter un produit**.
+1. Ouvrez **Produits**, puis touchez **Ajouter un produit vite**.
 2. Prenez une **photo** (facultatif), écrivez le **nom**.
 3. **Combien j'en ai** : comptez ce qu'il y a en boutique, tapez le nombre (ou touchez + et −).
 4. **Vendu par** : « Pièce » dans la plupart des cas. Pour un produit au kilo ou au litre, choisissez l'unité.
 5. Touchez **Ajouter**. Vous pouvez alors **Vendre maintenant** ou **Ajouter un autre produit**.
+
+![L'écran Ajouter un produit](images/ajout-rapide-ajouter-un-produit.png)
 
 Vous n'avez pas à écrire de prix : le patron le complétera. Il verra dans sa liste « À compléter » ce que vous avez ajouté.
 
@@ -39,7 +41,10 @@ Vous n'avez pas à écrire de prix : le patron le complétera. Il verra dans sa 
 
 ### Un produit manque pendant une vente
 
-Dans **Vendre**, cherchez le produit : s'il n'existe pas, touchez **Créer « … »**. Si vous avez scanné un code inconnu, touchez **Créer ce produit** : le code est déjà rempli. Écrivez le nom, combien il en reste, puis **Ajouter et mettre au panier**. Votre vente continue, sans rien perdre. Cela marche aussi sans Internet.
+Dans **Vendre**, cherchez le produit : s'il n'existe pas, touchez **Créer « … »**. Si vous avez scanné un code inconnu, touchez **Créer ce produit** : le code est déjà rempli. Écrivez le nom, combien il en reste, puis **Ajouter et mettre au panier**. Votre vente continue, sans rien perdre.
+
+![Créer un produit pendant une vente](images/ajout-rapide-creer-pendant-vente.png)
+Cela marche aussi sans Internet.
 
 ### De la marchandise est arrivée
 
