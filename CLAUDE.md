@@ -54,4 +54,4 @@ Commandes Claude Code du projet : `/tache <id>` (réaliser une tâche), `/verifi
 - Journaux par Pino, jamais `console.log`.
 - 400 lignes maximum par fichier ; découper plutôt que relever le seuil.
 - Toute logique métier arrive avec ses tests ; tout ce qui touche au stock ou à l'argent a un test e2e.
-- Jamais `git commit --no-verify`. Jamais de push sur `develop` ou `main` : branche `feature/*` et merge request.
+- Jamais `git commit --no-verify`, jamais de push forcé. Flux des branches : on part de `develop` mis à jour depuis GitHub (`git fetch`, puis `git merge --ff-only origin/develop`), on travaille sur une branche `feature/*` locale, rien n'est poussé avant le feu vert de l'utilisateur après ses tests ; alors la branche est fusionnée dans `develop`, et `develop` est poussé. `develop` est la branche de test principale. `main` ne reçoit que `develop`, avec l'accord explicite de l'utilisateur ; Render publie depuis `main`. Jamais de push direct d'un travail sur `main`.
