@@ -24,6 +24,16 @@ describe('DeviceRegistryService', () => {
     expect(device.installationId).toBe(install(1));
   });
 
+  it('note la dernière connexion à chaque résolution', async () => {
+    const { registry, repo } = setup();
+    const t1 = new Date('2026-12-23T08:00:00Z');
+    const t2 = new Date('2026-12-23T09:30:00Z');
+    const first = await registry.resolve(BOUTIQUE, install(1), 'Vendeur 1', t1);
+    expect(first.dernierSyncAt).toEqual(t1);
+    await registry.resolve(BOUTIQUE, install(1), 'Vendeur 1', t2);
+    expect(repo.devices.get(first.id)?.dernierSyncAt).toEqual(t2);
+  });
+
   it('retrouve toujours le même appareil pour la même installation, quel que soit le vendeur', async () => {
     const { registry, repo } = setup();
     const first = await registry.resolve(BOUTIQUE, install(1), 'Vendeur 1');

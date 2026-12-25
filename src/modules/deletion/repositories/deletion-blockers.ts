@@ -67,6 +67,22 @@ const COUNTERS: Record<DeletableKind, Counter> = {
     ),
   ],
   expense: () => Promise.resolve([]),
+  device: async (p, boutiqueId, id) => {
+    const where = { boutiqueId, deviceId: id };
+    return [
+      ...only('ventes', await p.sale.count({ where })),
+      ...only('mouvements de stock', await p.stockMovement.count({ where })),
+      ...only('achats', await p.purchase.count({ where })),
+      ...only('dépenses', await p.expense.count({ where })),
+      ...only('remboursements', await p.customerPayment.count({ where })),
+      ...only(
+        'paiements fournisseurs',
+        await p.supplierPayment.count({ where }),
+      ),
+      ...only('réceptions', await p.purchaseReception.count({ where })),
+      ...only('opérations envoyées', await p.syncOperation.count({ where })),
+    ];
+  },
   user: async (p, boutiqueId, id) => {
     const where = { boutiqueId, userId: id };
     return [

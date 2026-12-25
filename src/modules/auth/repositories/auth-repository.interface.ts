@@ -62,6 +62,15 @@ export interface IAuthRepository {
   ): Promise<boolean>;
   revokeSession(sessionId: string): Promise<void>;
   revokeAllSessions(userId: string): Promise<void>;
+  /**
+   * Ferme les autres sessions ouvertes de l'utilisateur, sauf `exceptSessionId` ; avec `deviceId`,
+   * seulement celles de cet appareil (une reconnexion remplace l'ancienne session du même navigateur).
+   */
+  revokeOtherSessions(
+    userId: string,
+    exceptSessionId: string,
+    deviceId?: string,
+  ): Promise<void>;
 
   /** Nouveau mot de passe ; lève l'obligation de le changer. */
   updatePassword(userId: string, passwordHash: string): Promise<void>;

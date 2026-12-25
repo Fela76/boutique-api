@@ -1,13 +1,19 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../types/auth';
 import { AuthProfileService } from './auth-profile.service';
@@ -55,5 +61,15 @@ export class ProfileController {
   @ApiOkResponse({ type: MySessionDto, isArray: true })
   sessions(@CurrentUser() user: AuthenticatedUser): Promise<MySessionDto[]> {
     return this.profile.sessions(user);
+  }
+
+  @Delete('appareils')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({
+    description:
+      'Ferme toutes mes autres connexions (téléphones, navigateurs) ; celle-ci reste ouverte.',
+  })
+  signOutOthers(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+    return this.profile.signOutOthers(user);
   }
 }
