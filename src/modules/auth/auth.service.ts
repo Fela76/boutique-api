@@ -33,6 +33,8 @@ export const LOCK_DURATION_MS = 10 * 60 * 1000;
 
 const INVALID_CREDENTIALS = 'Identifiant ou mot de passe incorrect.';
 const SESSION_EXPIRED = 'Session expirée. Reconnectez-vous.';
+/** Un jeton remplacé il y a moins de 20 s qui revient est une course entre deux requêtes, pas un vol. */
+const RACE_GRACE_MS = 20_000;
 const ACCOUNT_DISABLED_MESSAGE =
   'Votre compte est désactivé. Contactez l’administrateur de la boutique.';
 
@@ -90,7 +92,15 @@ export class AuthService {
       throw new UnauthorizedException(SESSION_EXPIRED);
     }
     if (!this.tokens.matches(refreshToken, session.refreshHash)) {
-      await this.repository.revokeSession(session.id);
+      // Deux onglets ou deux requêtes parallèles qui renouvellent en même temps : le
+      // perdant présente le jeton que le gagnant vient de remplacer. C'est une course, pas
+      // un vol : il est refusé, mais la session du gagnant reste ouverte.
+      const sinceRotation = Math.abs(
+        now.getTime() - session.dernierUsageAt.getTime(),
+      );
+      if (sinceRotation >= RACE_GRACE_MS) {
+        await this.repository.revokeSession(session.id);
+      }
       throw new UnauthorizedException(SESSION_EXPIRED);
     }
 

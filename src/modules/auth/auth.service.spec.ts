@@ -482,6 +482,27 @@ describe('AuthService', () => {
       await expect(service.refresh(second.refreshToken, NOW)).rejects.toThrow();
     });
 
+    it('un ancien jeton qui revient juste après le renouvellement est refusé sans fermer la session (course)', async () => {
+      const { service, repo } = setup();
+      const first = await service.login(
+        { identifiant: '622000000', motDePasse: 'secret1' },
+        NOW,
+      );
+      const second = await service.refresh(first.refreshToken, NOW);
+      // Le renouvellement vient d'avoir lieu : le perdant de la course revient dans la foulée.
+      const session = [...repo.sessions.values()][0];
+      if (session !== undefined) session.dernierUsageAt = NOW;
+      await expect(
+        service.refresh(first.refreshToken, new Date(NOW.getTime() + 2_000)),
+      ).rejects.toThrow(UnauthorizedException);
+      // Le gagnant garde sa session.
+      const third = await service.refresh(
+        second.refreshToken,
+        new Date(NOW.getTime() + 3_000),
+      );
+      expect(third.refreshToken).not.toBe(second.refreshToken);
+    });
+
     it('refuse un jeton mal formé', async () => {
       const { service } = setup();
       await expect(service.refresh('nimporte-quoi', NOW)).rejects.toThrow(
