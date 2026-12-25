@@ -4,6 +4,7 @@ import { BoutiqueModule } from '../boutique/boutique.module';
 import { CategoriesModule } from '../categories/categories.module';
 import { InventoriesModule } from '../inventories/inventories.module';
 import { SyncAdminHandlers } from './sync-admin-handlers';
+import { SyncQuickAddHandlers } from './sync-quick-add-handlers';
 import { CustomersModule } from '../customers/customers.module';
 import { ProductsModule } from '../products/products.module';
 import { SuppliersModule } from '../suppliers/suppliers.module';
@@ -11,6 +12,7 @@ import { UnitsModule } from '../units/units.module';
 import { SyncCatalogHandlers } from './sync-catalog-handlers';
 import { ExpensesModule } from '../expenses/expenses.module';
 import { PurchasesModule } from '../purchases/purchases.module';
+import { QuickAddModule } from '../quick-add/quick-add.module';
 import { SalesModule } from '../sales/sales.module';
 import { StockModule } from '../stock/stock.module';
 import { PrismaSyncRepository } from './repositories/prisma-sync.repository';
@@ -40,6 +42,7 @@ import { SyncService } from './sync.service';
     CustomersModule,
     ExpensesModule,
     PurchasesModule,
+    QuickAddModule,
     SalesModule,
     StockModule,
   ],
@@ -50,6 +53,7 @@ import { SyncService } from './sync.service';
     SyncHandlers,
     SyncCatalogHandlers,
     SyncAdminHandlers,
+    SyncQuickAddHandlers,
     { provide: SYNC_REPOSITORY, useClass: PrismaSyncRepository },
     { provide: SYNC_PULL_REPOSITORY, useClass: PrismaSyncPullRepository },
   ],

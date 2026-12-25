@@ -65,6 +65,7 @@ const AUDITED_MOVEMENTS: readonly StockMovementType[] = [
   'INVENTAIRE',
   'ANNULATION_MOUVEMENT',
   'ANNULATION_VENTE',
+  'ENTREE',
 ];
 
 /** Quantité → millièmes entiers, pour additionner sans erreur d'arrondi. */

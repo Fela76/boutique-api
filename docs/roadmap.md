@@ -145,6 +145,13 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Fait : les guides et les scripts (`docs/mise-en-service.md`, `docs/liste-de-controle-ouverture.md`, formations, `npm run sauvegarder`, Dockerfile et `docker-compose.deploy.yml`).
   - Reste à faire (rien n'est déployé) : créer la base Neon et appliquer les migrations dessus (`prisma migrate deploy`) ; louer le serveur et le nom de domaine, régler les `.env` de production ; première mise en ligne et premier administrateur (seed) ; vérifier HTTPS et « Ajouter à l'écran d'accueil » sur un vrai téléphone ; sauvegardes quotidiennes planifiées puis un test de restauration ; test en boutique avec le commerçant (téléphones hors ligne ensemble) ; formation de l'administrateur et des vendeurs.
 
+## Étape 7 — Ajout rapide
+
+- [x] **AJ-01 — Ajout rapide, entrée de stock et coût inconnu** · API + Web (ADR 0011)
+  - API : mouvement `ENTREE` (stock de départ, arrivage), `POST /quick-add/products` et `/quick-add/stock`, drapeaux `cout_connu` et `a_completer`, « À compléter », réglage du seuil par défaut, bénéfice sur les seuls coûts connus (`beneficeSurPct`), opérations hors ligne `product.quick-create` et `stock.quick-add`.
+  - Web : écran « Ajouter un produit » (option « Plusieurs produits à la suite »), « Ajouter du stock » sur la fiche, « Créer ce produit » pendant une vente, écran « À compléter » et ligne dans « À surveiller », phrase « Calculé sur X % des ventes ».
+  - À la mise en ligne : appliquer la migration `20261224120000_ajout_rapide` sur Neon (`prisma migrate deploy`), web d'abord puis API, puis fermer et rouvrir l'application sur les téléphones.
+
 ## Décisions à confirmer avec le commerçant
 
 - Quantité proposée dans « À commander » : de quoi remonter à 2 × le seuil (`stock-rules.ts`). À ajuster après essai.

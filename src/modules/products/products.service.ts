@@ -13,6 +13,7 @@ import {
 } from '../../common/images/image-storage';
 import { hasPermission } from '../../common/access/permission-catalog';
 import { toCatalogItem } from './catalog-mapper';
+import { assertQuantityAllowed } from './quantity-rule';
 import type { CatalogItemDto, CatalogQueryDto } from './dto/catalog.dto';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
@@ -38,6 +39,7 @@ import {
   PRODUCTS_REPOSITORY,
   type IProductsRepository,
   type ProductChanges,
+  type ProductCreationHook,
   type ProductRow,
   type ProductSortKey,
 } from './repositories/products-repository.interface';
@@ -185,6 +187,7 @@ export class ProductsService {
   async create(
     current: AuthenticatedUser,
     dto: CreateProductDto,
+    inTransaction?: ProductCreationHook,
   ): Promise<ProductResponseDto> {
     if (dto.id !== undefined) {
       // Rejeu d'une création faite sur l'appareil : le même produit.
@@ -225,6 +228,7 @@ export class ProductsService {
         codeBarres,
         imageUrl: (await this.resolveImage(dto.imageUrl)) ?? null,
       },
+      inTransaction,
     );
     return toProductResponse(row, canReadCost(current));
   }
@@ -369,21 +373,6 @@ export class ProductsService {
 
 function canReadCost(current: AuthenticatedUser): boolean {
   return hasPermission(current.role, 'products.read-cost');
-}
-
-/** RG-17 : une quantité décimale n'a de sens que pour une unité au poids, au volume ou à la longueur. */
-function assertQuantityAllowed(
-  unit: { nom: string; decimale: boolean },
-  quantity: number,
-): void {
-  if (!unit.decimale && !Number.isInteger(quantity)) {
-    throw new AppException({
-      code: ErrorCode.DECIMAL_NOT_ALLOWED,
-      status: HttpStatus.UNPROCESSABLE_ENTITY,
-      message: `L'unité « ${unit.nom} » se compte en entiers : ${quantity} n'est pas permis.`,
-      details: { unit: unit.nom },
-    });
-  }
 }
 
 function cleanCode(code: string | null | undefined): string | null {

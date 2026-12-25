@@ -1,4 +1,4 @@
-import type { Boutique } from '@prisma/client';
+import { Prisma, type Boutique } from '@prisma/client';
 import type { IImageStorage } from '../../common/images/image-storage';
 import type { AuthenticatedUser } from '../../types/auth';
 import { BoutiqueService, changesOf } from './boutique.service';
@@ -36,6 +36,7 @@ function makeBoutique(overrides: Partial<Boutique> = {}): Boutique {
     recuLargeurMm: 80,
     moyensPaiement: ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'],
     numeroMarchand: '622111111',
+    seuilParDefaut: new Prisma.Decimal(0),
     createdAt: NOW,
     updatedAt: NOW,
     ...overrides,

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { StockState } from '../../stock/stock-rules';
 
 export const PRODUCTS_REPOSITORY = Symbol('PRODUCTS_REPOSITORY');
@@ -77,6 +78,15 @@ export interface ProductListFilters {
   skip: number;
   take: number;
 }
+
+/**
+ * Travail à faire dans la transaction qui crée le produit (ajout rapide : stock de départ,
+ * coût inconnu). S'il échoue, le produit n'est pas créé.
+ */
+export type ProductCreationHook = (
+  tx: Prisma.TransactionClient,
+  productId: string,
+) => Promise<void>;
 
 export interface NewProduct {
   /** Donné par l'appareil ; sinon le dépôt en crée un. */
@@ -163,6 +173,7 @@ export interface IProductsRepository {
     boutiqueId: string,
     userId: string,
     data: NewProduct,
+    inTransaction?: ProductCreationHook,
   ): Promise<ProductRow>;
   /**
    * Donne au produit un code interne EAN-13 (PRD-03, RG-16), le premier libre de la

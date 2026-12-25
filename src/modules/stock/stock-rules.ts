@@ -61,7 +61,12 @@ export function assertReason(
 
 /** Les mouvements de vente s'annulent en annulant la vente (STK-08). */
 export function isReversible(type: StockMovementType): boolean {
-  return type === 'SORTIE' || type === 'CORRECTION' || type === 'RECEPTION';
+  return (
+    type === 'SORTIE' ||
+    type === 'CORRECTION' ||
+    type === 'RECEPTION' ||
+    type === 'ENTREE'
+  );
 }
 
 // ── État d'un produit (STK-01, STK-09) ───────────────────────────────────────

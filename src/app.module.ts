@@ -23,6 +23,7 @@ import { HealthModule } from './modules/health/health.module';
 import { InventoriesModule } from './modules/inventories/inventories.module';
 import { ProductsModule } from './modules/products/products.module';
 import { PurchasesModule } from './modules/purchases/purchases.module';
+import { QuickAddModule } from './modules/quick-add/quick-add.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { StockModule } from './modules/stock/stock.module';
@@ -76,6 +77,7 @@ import {
     InventoriesModule,
     SuppliersModule,
     PurchasesModule,
+    QuickAddModule,
     SalesModule,
     CustomersModule,
     ExpensesModule,

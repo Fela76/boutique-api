@@ -42,6 +42,7 @@ function toSummary(row: PurchaseRow): PurchaseSummaryDto {
     date: row.date,
     fournisseur: row.supplier,
     fournisseurLibre: row.fournisseurLibre,
+    origine: row.origine ?? null,
     totalMarchandise: total,
     paye,
     resteDu: remainingToPay(total, paye),
@@ -139,6 +140,7 @@ export class PurchasesService {
     current: AuthenticatedUser,
     dto: CreatePurchaseDto,
     now: Date = new Date(),
+    origine?: string,
   ): Promise<PurchaseDetailDto> {
     if (dto.id !== undefined) {
       // Déjà créé par un envoi précédent du même achat : on rend ce qui existe.
@@ -157,6 +159,7 @@ export class PurchasesService {
       fournisseurLibre:
         supplierId === null ? dto.fournisseurLibre?.trim() || null : null,
       notes: dto.notes?.trim() || null,
+      ...(origine !== undefined ? { origine } : {}),
       totalMarchandise: total,
       lignes,
       paiement,

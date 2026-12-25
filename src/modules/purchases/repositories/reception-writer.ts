@@ -164,6 +164,8 @@ export class ReceptionWriter {
       where: { id: line.item.productId, boutiqueId },
       data: {
         coutRevient: BigInt(line.cout),
+        // Une réception donne un coût réel : un produit ajouté sans prix devient « coût connu ».
+        coutConnu: true,
         ...this.expiry(
           line.item.product.datePeremption,
           line.datePeremption,
