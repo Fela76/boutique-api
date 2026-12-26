@@ -4,7 +4,7 @@ import type { IImageStorage } from './image-storage';
 import { dataImageKo, storeSmallImage } from './small-image';
 
 const png = (ko: number): string =>
-  `data:image/png;base64,${'A'.repeat(Math.ceil((ko * 1024 * 4) / 3))}`;
+  `data:image/png;base64,iVBORw0KGgoA${'A'.repeat(Math.ceil((ko * 1024 * 4) / 3) - 12)}`;
 
 class FakeStorage implements IImageStorage {
   constructor(private readonly result: string | null) {}

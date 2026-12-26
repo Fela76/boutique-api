@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { AppException } from '../errors/app-exception';
 import { ErrorCode } from '../errors/error-code';
+import { sniffImage } from '../validation/image';
 import { isDataImage, type IImageStorage } from './image-storage';
 
 const FORMAT = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
@@ -34,7 +35,13 @@ export async function storeSmallImage(
   storage: IImageStorage,
   value: string,
 ): Promise<string> {
-  if (!isDataImage(value) || !FORMAT.test(value)) {
+  const match = FORMAT.exec(value);
+  // Le type annoncé ne suffit pas : les premiers octets doivent être ceux d'un jpg, d'un png ou d'un webp.
+  const real =
+    match?.[2] === undefined
+      ? null
+      : sniffImage(Buffer.from(match[2], 'base64'));
+  if (!isDataImage(value) || match === null || real !== `image/${match[1]}`) {
     throw new AppException({
       code: ErrorCode.IMAGE_INVALID,
       status: HttpStatus.UNPROCESSABLE_ENTITY,

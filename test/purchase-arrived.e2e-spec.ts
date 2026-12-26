@@ -2,16 +2,13 @@
  * Achat dont la marchandise est déjà là, fournisseur retenu et prix d'achat de départ.
  * Stock et argent : sur une vraie base PostgreSQL de test, vidée au démarrage.
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetDatabase } from './helpers/reset-database';
 
@@ -48,13 +45,7 @@ describe('Achat déjà arrivé (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;

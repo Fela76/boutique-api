@@ -1,28 +1,21 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsBoolean,
-  IsDateString,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Matches,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import {
+  CommercialName,
+  ShortText,
+  LongText,
+  Gnf,
+  BusinessDate,
+  FilterDate,
+  PeriodEnd,
+  SearchText,
+} from '../../../common/validation';
 
 export const EXPENSE_METHODS = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'] as const;
 export type ExpenseMethod = (typeof EXPENSE_METHODS)[number];
 export const EXPENSE_STATUSES = ['ACTIVE', 'ANNULEE'] as const;
 export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
-
-/** Plafond de bon sens pour un montant en GNF (mille milliards). */
-const MAX_AMOUNT = 1_000_000_000_000;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /* ───────── Catégories de dépenses ───────── */
 
@@ -32,16 +25,13 @@ export class CreateExpenseCategoryDto {
     description:
       'Unique dans la boutique, sans tenir compte de la casse ni des accents.',
   })
-  @IsString()
-  @Length(1, 60)
+  @CommercialName({ max: 60 })
   nom!: string;
 }
 
 export class UpdateExpenseCategoryDto {
   @ApiPropertyOptional({ example: 'Loyer' })
-  @IsOptional()
-  @IsString()
-  @Length(1, 60)
+  @CommercialName({ optional: true, max: 60 })
   nom?: string;
 
   @ApiPropertyOptional({
@@ -84,9 +74,7 @@ export class CreateExpenseDto {
   categoryId!: string;
 
   @ApiProperty({ example: 150000, description: 'GNF.' })
-  @IsInt()
-  @Min(1)
-  @Max(MAX_AMOUNT)
+  @Gnf()
   montant!: number;
 
   @ApiProperty({ enum: EXPENSE_METHODS })
@@ -97,21 +85,18 @@ export class CreateExpenseDto {
     example: '2026-12-02',
     description: 'Le jour de la dépense (AAAA-MM-JJ).',
   })
-  @Matches(DAY)
+  @BusinessDate()
   date!: string;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @IsString()
-  @MaxLength(250)
+  @LongText({ optional: true, empty: 'null' })
   description?: string | null;
 
   @ApiPropertyOptional({
     example: '2026-12-02T09:00:00.000Z',
     description: 'Heure réelle de la saisie (appareil hors ligne).',
   })
-  @IsOptional()
-  @IsDateString()
+  @BusinessDate({ optional: true, allowTime: true })
   occurredAt?: string;
 }
 
@@ -122,10 +107,7 @@ export class UpdateExpenseDto {
   categoryId?: string;
 
   @ApiPropertyOptional({ example: 150000 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(MAX_AMOUNT)
+  @Gnf({ optional: true })
   montant?: number;
 
   @ApiPropertyOptional({ enum: EXPENSE_METHODS })
@@ -134,8 +116,7 @@ export class UpdateExpenseDto {
   moyen?: ExpenseMethod;
 
   @ApiPropertyOptional({ example: '2026-12-02' })
-  @IsOptional()
-  @Matches(DAY)
+  @BusinessDate({ optional: true })
   date?: string;
 
   @ApiPropertyOptional({
@@ -143,9 +124,7 @@ export class UpdateExpenseDto {
     type: String,
     description: '`null` ou vide efface la description.',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(250)
+  @LongText({ optional: true, empty: 'null' })
   description?: string | null;
 }
 
@@ -154,8 +133,7 @@ export class CancelExpenseDto {
     example: 'Saisie en double',
     description: 'Le motif est obligatoire.',
   })
-  @IsString()
-  @Length(3, 250)
+  @ShortText()
   motif!: string;
 }
 
@@ -164,16 +142,15 @@ export class ListExpensesQueryDto extends PaginationQueryDto {
     example: '2026-12-01',
     description: 'Premier jour (inclus).',
   })
-  @IsOptional()
-  @Matches(DAY)
+  @FilterDate({ optional: true })
   from?: string;
 
   @ApiPropertyOptional({
     example: '2026-12-31',
     description: 'Dernier jour (inclus).',
   })
-  @IsOptional()
-  @Matches(DAY)
+  @PeriodEnd('from')
+  @FilterDate({ optional: true })
   to?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
@@ -192,9 +169,7 @@ export class ListExpensesQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Dans la description ou le nom de la catégorie.',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({ enum: ['date', 'montant'], default: 'date' })

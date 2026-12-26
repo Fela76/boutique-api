@@ -1,14 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsIn,
-  IsISO8601,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  MaxLength,
-} from 'class-validator';
+import { IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import {
+  ShortText,
+  FilterDate,
+  PeriodEnd,
+  SearchText,
+} from '../../../common/validation';
 
 export const MOVEMENT_TYPES = [
   'VENTE',
@@ -51,19 +49,16 @@ export class ListMovementsQueryDto extends PaginationQueryDto {
   userId?: string;
 
   @ApiPropertyOptional({ description: 'Début de période (ISO 8601), inclus.' })
-  @IsOptional()
-  @IsISO8601()
+  @FilterDate({ optional: true, allowTime: true })
   from?: string;
 
   @ApiPropertyOptional({ description: 'Fin de période (ISO 8601), incluse.' })
-  @IsOptional()
-  @IsISO8601()
+  @PeriodEnd('from')
+  @FilterDate({ optional: true, allowTime: true })
   to?: string;
 
   @ApiPropertyOptional({ description: 'Nom du produit.' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'desc' })
@@ -77,8 +72,7 @@ export class ReverseMovementDto {
     example: 'Erreur de saisie',
     description: 'Motif de l’annulation, obligatoire (RG-25).',
   })
-  @IsString()
-  @Length(2, 200)
+  @ShortText()
   motif!: string;
 }
 

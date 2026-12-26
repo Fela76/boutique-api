@@ -152,6 +152,11 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Web : écran « Ajouter un produit » (option « Plusieurs produits à la suite »), « Ajouter du stock » sur la fiche, « Créer ce produit » pendant une vente, écran « À compléter » et ligne dans « À surveiller », phrase « Calculé sur X % des ventes ».
   - À la mise en ligne : appliquer la migration `20261224120000_ajout_rapide` sur Neon (`prisma migrate deploy`), web d'abord puis API, puis fermer et rouvrir l'application sur les téléphones.
 
+- [x] **SA-01 — Contrôle des saisies** · API + Web (ADR 0012, `docs/reference/regles-saisie.md`)
+  - API : catalogue unique `src/common/validation/` (décorateurs par type de champ), nettoyage avant jugement, `VALIDATION_ERROR` avec `details.fields`, sync et import Excel contrôlés, exports sans formule, images vérifiées par leurs octets.
+  - Web : catalogue `src/lib/validation/` (mêmes règles), champs qui guident la frappe (`kind` sur `Input`), message sous le champ, erreur de l'API sur le bon champ, fiche produit qui n'envoie que les champs modifiés.
+  - Fichier d'exemples commun `docs/reference/regles-saisie.exemples.json` (identique des deux côtés, rejoué par un test de chaque dépôt).
+
 ## Décisions à confirmer avec le commerçant
 
 - Quantité proposée dans « À commander » : de quoi remonter à 2 × le seuil (`stock-rules.ts`). À ajuster après essai.

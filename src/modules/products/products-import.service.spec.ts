@@ -62,7 +62,7 @@ const file = (text: string) => Buffer.from(text, 'utf8');
 
 const CSV = [
   'Nom;Unité;Prix minimum;Catégorie;Code-barres',
-  'Savon Lux;pièce;2500;Hygiène et beauté;6001234567890',
+  'Savon Lux;pièce;2500;Hygiène et beauté;6001234567899',
   'Riz;kg;12000;;',
   'Mauvais;planche;abc;;',
 ].join('\n');
@@ -96,7 +96,7 @@ describe('ProductsImportService', () => {
       prixVente: null,
       prixMin: 2500n,
       prixMinGros: null,
-      codeBarres: '6001234567890',
+      codeBarres: '6001234567899',
     });
   });
 
@@ -123,11 +123,11 @@ describe('ProductsImportService', () => {
   it('ne demande à la base que les codes-barres présents dans le fichier', async () => {
     await service.run(admin, file(CSV), true);
 
-    expect(repository.barcodeQueries).toEqual([['6001234567890']]);
+    expect(repository.barcodeQueries).toEqual([['6001234567899']]);
   });
 
   it('refuse un code-barres déjà porté par un produit actif, avec son nom', async () => {
-    repository.used.set('6001234567890', 'Eau 1,5 l');
+    repository.used.set('6001234567899', 'Eau 1,5 l');
 
     const report = await service.run(admin, file(CSV), false);
 

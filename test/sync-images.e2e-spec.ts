@@ -2,16 +2,13 @@
  * Les photos ne voyagent pas dans `GET /sync/pull` : seulement une adresse versionnée, servie à part
  * par `GET /products/:id/image` (cache long). Sur une vraie base PostgreSQL ; jamais sur Neon.
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetDatabase } from './helpers/reset-database';
 
@@ -24,7 +21,7 @@ const ids = Array.from(
 const pid = (i: number): string => ids[i] ?? '';
 /** Environ 45 Ko de base 64 : de quoi sentir le poids si elle voyageait dans le pull. */
 const photo = (lettre: string) =>
-  `data:image/webp;base64,${lettre.repeat(60_000 / 2).slice(0, 44_000)}`;
+  `data:image/webp;base64,UklGRgAAAABXRUJQ${lettre.repeat(60_000 / 2).slice(0, 44_000)}`;
 
 interface Envelope<T> {
   data: T;
@@ -59,13 +56,7 @@ describe('Photos des produits hors de /sync/pull (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;

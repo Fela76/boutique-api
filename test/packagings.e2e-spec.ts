@@ -5,16 +5,13 @@
  *   docker compose -f docker-compose.dev.yml up -d
  *   npx prisma migrate deploy && npm run test:e2e
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetDatabase } from './helpers/reset-database';
 
@@ -73,13 +70,7 @@ describe('Conditionnements (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
@@ -118,7 +109,7 @@ describe('Conditionnements (e2e)', () => {
           unitId,
           nom: 'Eau 1,5 l',
           prixVente: 2500n,
-          codeBarres: '6000000000001',
+          codeBarres: '6010000000027',
         },
         {
           id: SAVON,
@@ -126,7 +117,7 @@ describe('Conditionnements (e2e)', () => {
           unitId,
           nom: 'Savon Lux',
           prixVente: 1500n,
-          codeBarres: '6000000000002',
+          codeBarres: '6010000000034',
         },
       ],
     });
@@ -154,7 +145,7 @@ describe('Conditionnements (e2e)', () => {
         nom: 'Carton',
         quantiteBase: 24,
         prixVente: 58000,
-        codeBarres: '6009999999990',
+        codeBarres: '6010000000126',
       },
       { nom: 'Pack', quantiteBase: 6 },
     ]).expect(200);
@@ -176,7 +167,7 @@ describe('Conditionnements (e2e)', () => {
 
   it('le code du carton retrouve le produit au scan', async () => {
     const res = await request(server)
-      .get('/api/v1/products/by-barcode/6009999999990')
+      .get('/api/v1/products/by-barcode/6010000000126')
       .set(auth(vendeur))
       .expect(200);
     const data = (
@@ -211,8 +202,8 @@ describe('Conditionnements (e2e)', () => {
     );
 
     const codes = await put([
-      { nom: 'A', quantiteBase: 6, codeBarres: '777' },
-      { nom: 'B', quantiteBase: 12, codeBarres: '777' },
+      { nom: 'A', quantiteBase: 6, codeBarres: 'CODE-777' },
+      { nom: 'B', quantiteBase: 12, codeBarres: 'CODE-777' },
     ]).expect(409);
     expect((codes.body as Envelope<null>).error?.code).toBe(
       'BARCODE_ALREADY_USED',
@@ -221,19 +212,19 @@ describe('Conditionnements (e2e)', () => {
 
   it('RG-15 : refuse le code d’un autre produit, ou le sien', async () => {
     const other = await put([
-      { nom: 'Carton', quantiteBase: 24, codeBarres: '6000000000002' },
+      { nom: 'Carton', quantiteBase: 24, codeBarres: '6010000000034' },
     ]).expect(409);
     const body = other.body as Envelope<null>;
     expect(body.error?.code).toBe('BARCODE_ALREADY_USED');
     expect(body.error?.details).toEqual({ productId: SAVON });
 
     await put([
-      { nom: 'Carton', quantiteBase: 24, codeBarres: '6000000000001' },
+      { nom: 'Carton', quantiteBase: 24, codeBarres: '6010000000027' },
     ]).expect(409);
 
     // Le code d'un conditionnement d'un autre produit est aussi pris.
     await put(
-      [{ nom: 'Carton', quantiteBase: 12, codeBarres: '6009999999990' }],
+      [{ nom: 'Carton', quantiteBase: 12, codeBarres: '6010000000126' }],
       SAVON,
     ).expect(409);
   });
@@ -277,7 +268,7 @@ describe('Conditionnements (e2e)', () => {
 
     // Le code libéré peut maintenant servir à un autre produit.
     await put(
-      [{ nom: 'Carton', quantiteBase: 12, codeBarres: '6009999999990' }],
+      [{ nom: 'Carton', quantiteBase: 12, codeBarres: '6010000000126' }],
       SAVON,
     ).expect(200);
   });

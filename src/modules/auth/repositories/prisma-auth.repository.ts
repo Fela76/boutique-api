@@ -19,9 +19,21 @@ import type {
 export class PrismaAuthRepository implements IAuthRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findUserByIdentifiant(identifiant: string): Promise<User | null> {
+  /**
+   * Un identifiant saisi est mis en minuscules ; un compte créé avant cette règle peut en avoir
+   * des majuscules : on cherche d'abord l'identifiant exact, puis sans tenir compte de la casse.
+   */
+  async findUserByIdentifiant(identifiant: string): Promise<User | null> {
     // eslint-disable-next-line boutique/require-boutique-id-filter -- connexion : la boutique n'est pas encore connue
-    return this.prisma.user.findUnique({ where: { identifiant } });
+    const exact = await this.prisma.user.findUnique({ where: { identifiant } });
+    if (exact !== null) {
+      return exact;
+    }
+    // eslint-disable-next-line boutique/require-boutique-id-filter -- connexion : la boutique n'est pas encore connue
+    return this.prisma.user.findFirst({
+      where: { identifiant: { equals: identifiant, mode: 'insensitive' } },
+      orderBy: { createdAt: 'asc' },
+    });
   }
 
   findUserById(userId: string): Promise<User | null> {

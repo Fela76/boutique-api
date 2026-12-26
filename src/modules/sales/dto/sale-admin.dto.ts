@@ -1,50 +1,40 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import {
-  IsDateString,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { SALE_PAYMENT_METHODS, SALE_STATUSES } from './sale.dto';
+import {
+  ShortText,
+  Gnf,
+  FilterDate,
+  PeriodEnd,
+  SearchText,
+} from '../../../common/validation';
 
 export const SALE_SORT_KEYS = ['date', 'total'] as const;
 export type SaleSortKey = (typeof SALE_SORT_KEYS)[number];
 export const SALE_TYPES = ['COMPTANT', 'CREDIT'] as const;
-
-/** Plafond de bon sens pour un montant en GNF (mille milliards). */
-const MAX_AMOUNT = 1_000_000_000_000;
 
 export class ListSalesQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     example: '2026-12-02T00:00:00.000Z',
     description: 'Début de la période (inclus).',
   })
-  @IsOptional()
-  @IsDateString()
+  @FilterDate({ optional: true, allowTime: true })
   from?: string;
 
   @ApiPropertyOptional({
     example: '2026-12-02T23:59:59.999Z',
     description: 'Fin de la période (incluse).',
   })
-  @IsOptional()
-  @IsDateString()
+  @PeriodEnd('from')
+  @FilterDate({ optional: true, allowTime: true })
   to?: string;
 
   @ApiPropertyOptional({
     description: 'Numéro du reçu, nom du client ou nom d’un produit vendu.',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({
@@ -108,19 +98,13 @@ export class ListSalesQueryDto extends PaginationQueryDto {
   categoryId?: string;
 
   @ApiPropertyOptional({ description: 'Total minimum, GNF.' })
-  @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true, fromQuery: true })
   minTotal?: number;
 
   @ApiPropertyOptional({ description: 'Total maximum, GNF.' })
-  @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true, fromQuery: true })
   maxTotal?: number;
 
   @ApiPropertyOptional({ enum: SALE_SORT_KEYS, default: 'date' })
@@ -142,8 +126,7 @@ export class CancelSaleDto {
     example: 'Erreur de saisie : mauvais article',
     description: 'Le motif est obligatoire (RG-11).',
   })
-  @IsString()
-  @Length(3, 250)
+  @ShortText()
   motif!: string;
 }
 

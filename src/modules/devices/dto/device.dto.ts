@@ -1,18 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
+import { IsBoolean, IsOptional } from 'class-validator';
+import { CommercialName } from '../../../common/validation';
 
 export class CreateDeviceDto {
   @ApiProperty({ example: 'Tablette du comptoir' })
-  @IsString()
-  @Length(2, 60)
+  @CommercialName({ max: 60 })
   nom!: string;
 }
 
 export class UpdateDeviceDto {
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(2, 60)
+  @CommercialName({ optional: true, max: 60 })
   nom?: string;
 
   @ApiPropertyOptional({

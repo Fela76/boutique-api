@@ -3,16 +3,13 @@
  * PostgreSQL. Il touche à l'argent : la dette et le plafond de remboursement
  * doivent être exacts. Jamais sur Neon : la base est vidée au démarrage.
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetDatabase } from './helpers/reset-database';
 
@@ -97,13 +94,7 @@ describe('Clients et dettes (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
@@ -170,7 +161,7 @@ describe('Clients et dettes (e2e)', () => {
 
       expect(data<Customer>(res)).toMatchObject({
         nom: 'Mariam Camara',
-        telephone: '622 11 22 33',
+        telephone: '+224622112233',
         actif: true,
         dette: 0,
         ventes: 0,

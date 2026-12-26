@@ -51,7 +51,7 @@ Réglages est une liste de sections (sur ordinateur, la liste est à gauche et l
 
 ## Comptes
 
-Écran Utilisateurs : créez un compte vendeur (mot de passe provisoire à remettre en main propre), désactivez-le quand la personne part. Le journal d'activité (écran Historique) dit qui a fait quoi.
+Écran Utilisateurs : créez un compte vendeur (identifiant : 3 à 32 lettres minuscules, chiffres, point ou tiret, ou un numéro de téléphone ; mot de passe provisoire d'au moins 8 caractères avec une lettre et un chiffre, à remettre en main propre), désactivez-le quand la personne part. Le journal d'activité (écran Historique) dit qui a fait quoi.
 
 ## Rapports
 

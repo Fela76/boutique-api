@@ -1,9 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { EXPORT_FORMATS, type ExportFormat } from '../export/report-document';
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+import { FilterDate, PeriodEnd } from '../../../common/validation';
 
 /** Une période en jours entiers. Absente, elle vaut « ce mois » (du 1er à aujourd'hui). */
 export class ReportPeriodQueryDto {
@@ -11,16 +10,15 @@ export class ReportPeriodQueryDto {
     example: '2026-12-01',
     description: 'Premier jour (inclus). Défaut : le 1er du mois.',
   })
-  @IsOptional()
-  @Matches(DAY)
+  @FilterDate({ optional: true })
   from?: string;
 
   @ApiPropertyOptional({
     example: '2026-12-31',
     description: 'Dernier jour (inclus). Défaut : aujourd’hui.',
   })
-  @IsOptional()
-  @Matches(DAY)
+  @PeriodEnd('from')
+  @FilterDate({ optional: true })
   to?: string;
 
   @ApiPropertyOptional({

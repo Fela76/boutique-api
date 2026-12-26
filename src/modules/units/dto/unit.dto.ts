@@ -1,11 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsBoolean,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-} from 'class-validator';
+import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
+import { UnitName } from '../../../common/validation';
 
 export class CreateUnitDto {
   @ApiPropertyOptional({
@@ -22,8 +17,7 @@ export class CreateUnitDto {
     description:
       'Nom affiché. Unique dans la boutique, sans tenir compte de la casse ni des accents.',
   })
-  @IsString()
-  @Length(1, 40)
+  @UnitName()
   nom!: string;
 
   @ApiPropertyOptional({
@@ -38,9 +32,7 @@ export class CreateUnitDto {
 
 export class UpdateUnitDto {
   @ApiPropertyOptional({ example: 'planche', description: 'Nouveau nom.' })
-  @IsOptional()
-  @IsString()
-  @Length(1, 40)
+  @UnitName({ optional: true })
   nom?: string;
 
   @ApiPropertyOptional({

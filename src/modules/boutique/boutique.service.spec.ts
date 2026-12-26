@@ -125,7 +125,7 @@ describe('BoutiqueService', () => {
   it('envoie le logo au service d’images et ne garde que l’adresse', async () => {
     const repository = new FakeRepository();
     const service = new BoutiqueService(repository, storage);
-    const image = `data:image/png;base64,${'A'.repeat(400)}`;
+    const image = `data:image/png;base64,iVBORw0KGgoA${'A'.repeat(400)}`;
     const shop = await service.setLogo(admin, image);
     expect(shop.logoUrl).toBe(`https://cdn.example/${String(image.length)}`);
   });

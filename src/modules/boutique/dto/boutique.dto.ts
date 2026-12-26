@@ -1,3 +1,4 @@
+import { IsString, Length } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PaymentMethod } from '@prisma/client';
 import {
@@ -5,17 +6,19 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
-  IsEmail,
   IsEnum,
   IsIn,
   IsInt,
   IsOptional,
-  IsString,
-  Length,
-  Max,
-  Min,
-  ValidateIf,
 } from 'class-validator';
+import {
+  CommercialName,
+  LongText,
+  Phone,
+  Percent,
+  Email,
+  LegalId,
+} from '../../../common/validation';
 
 /** Largeurs de ticket proposées (le PDF reste en A4). */
 export const RECEIPT_WIDTHS_MM = [58, 80] as const;
@@ -35,70 +38,47 @@ export const BOUTIQUE_LIMITS = {
 
 export class UpdateBoutiqueDto {
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(BOUTIQUE_LIMITS.nom.min, BOUTIQUE_LIMITS.nom.max)
+  @CommercialName({ optional: true })
   nom?: string;
 
   @ApiPropertyOptional({ description: 'Facultatif ; vide = aucun.' })
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.slogan)
+  @LongText({ optional: true, empty: 'allow', max: 120 })
   slogan?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.adresse)
+  @LongText({ optional: true, empty: 'allow' })
   adresse?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.quartier)
+  @LongText({ optional: true, empty: 'allow', max: 120 })
   quartier?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.ville)
+  @LongText({ optional: true, empty: 'allow', max: 120 })
   ville?: string;
 
   @ApiPropertyOptional({ example: '+224 622 00 00 00' })
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.telephone)
+  @Phone({ optional: true, empty: 'allow' })
   telephone?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.telephone)
+  @Phone({ optional: true, empty: 'allow' })
   telephone2?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.telephone)
+  @Phone({ optional: true, empty: 'allow' })
   whatsapp?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
-  @ValidateIf((_o, value: unknown) => value !== '')
-  @IsEmail()
-  @Length(0, BOUTIQUE_LIMITS.email)
+  @Email({ optional: true, empty: 'allow' })
   email?: string;
 
   @ApiPropertyOptional({ description: 'Registre du commerce (facultatif).' })
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.rccm)
+  @LegalId({ optional: true, empty: 'allow' })
   rccm?: string;
 
   @ApiPropertyOptional({ description: 'Numéro d’identification fiscale.' })
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.nif)
+  @LegalId({ optional: true, empty: 'allow' })
   nif?: string;
 
   @ApiPropertyOptional({
@@ -106,10 +86,8 @@ export class UpdateBoutiqueDto {
     maximum: 100,
     description: 'Remise maximale autorisée au vendeur, en % (RG-04).',
   })
-  @IsOptional()
   @IsInt()
-  @Min(0)
-  @Max(100)
+  @Percent({ optional: true })
   plafondRemisePct?: number;
 
   @ApiPropertyOptional()
@@ -145,9 +123,7 @@ export class UpdateBoutiqueDto {
   @ApiPropertyOptional({
     description: 'Message en bas du reçu ; vide = aucun.',
   })
-  @IsOptional()
-  @IsString()
-  @Length(0, 200)
+  @LongText({ optional: true, empty: 'allow', multiline: true })
   messageRecu?: string;
 
   @ApiPropertyOptional({
@@ -163,9 +139,7 @@ export class UpdateBoutiqueDto {
   moyensPaiement?: PaymentMethod[];
 
   @ApiPropertyOptional({ description: 'Numéro marchand imprimé sur le reçu.' })
-  @IsOptional()
-  @IsString()
-  @Length(0, BOUTIQUE_LIMITS.telephone)
+  @Phone({ optional: true, empty: 'allow' })
   numeroMarchand?: string;
 }
 

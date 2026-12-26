@@ -1,4 +1,6 @@
 import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
+import { ErrorCode } from '../../common/errors/error-code';
+import { SYNC_REFUSAL_PREFIX } from '../../common/validation/validation-error';
 import { hasPermission } from '../../common/access/permission-catalog';
 import { isAppException } from '../../common/errors/app-exception';
 import type { AuthenticatedUser } from '../../types/auth';
@@ -37,7 +39,15 @@ function fromStored(stored: StoredOperation): PushResultDto {
         'EN_ATTENTE',
         'Cette opération est en cours de traitement.',
       )
-    : result(stored.opId, stored.statut, stored.erreur);
+    : result(
+        stored.opId,
+        stored.statut,
+        stored.erreur,
+        stored.statut === 'REJETEE' &&
+          stored.erreur?.startsWith(SYNC_REFUSAL_PREFIX) === true
+          ? ErrorCode.VALIDATION_ERROR
+          : null,
+      );
 }
 
 /**

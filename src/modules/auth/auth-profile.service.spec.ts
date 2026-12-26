@@ -109,7 +109,7 @@ describe('AuthProfileService.update', () => {
     const first = await profile.update(current, {
       nom: ' Mariam Diallo ',
       telephone: ' 622111222 ',
-      photo: 'data:image/jpeg;base64,' + 'A'.repeat(100),
+      photo: 'data:image/jpeg;base64,/9j/' + 'A'.repeat(100),
     });
     expect(first).toMatchObject({
       nom: 'Mariam Diallo',

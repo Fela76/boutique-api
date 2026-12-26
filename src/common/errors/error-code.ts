@@ -10,6 +10,10 @@
  * Documentation pour le web : docs/error-codes.md.
  */
 export const ErrorCode = {
+  // ── Saisie ──
+  /** Une saisie est refusée. `details.fields` : la liste `{ field, code }` (code stable, ex. `phone.invalid`). */
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+
   // ── Authentification ──
   /** Trop d'échecs de connexion. `details.retryAfter` en secondes. */
   LOGIN_TEMPORARILY_LOCKED: 'LOGIN_TEMPORARILY_LOCKED',

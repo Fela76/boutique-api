@@ -1,4 +1,10 @@
 import { normalizeName } from '../../../common/text/normalize-name';
+import { checkBarcode as barcodeVerdict } from '../../../common/validation/barcode';
+import { checkExpiryDate } from '../../../common/validation/dates';
+import { checkQuantity } from '../../../common/validation/numbers';
+import { MAX_AMOUNT } from '../../../common/validation/rules';
+import { cleanString } from '../../../common/validation/sanitize';
+import { checkText, TEXT_RULES } from '../../../common/validation/text-rules';
 import type { NewProduct } from '../repositories/products-repository.interface';
 import type { RawRow } from './import-parser';
 import { parseAmount, parseDate, parseQuantity } from './import-values';
@@ -41,8 +47,6 @@ export interface ValidationResult {
   errors: ImportRowError[];
 }
 
-const MAX_AMOUNT = 1_000_000_000_000;
-
 /**
  * Le résultat d'un contrôle : une valeur (de repli si la cellule est invalide) et,
  * le cas échéant, le problème à signaler. Sans problème, la valeur est la bonne.
@@ -60,10 +64,18 @@ function indexUnits(units: readonly UnitRef[]): Map<string, UnitRef> {
   return index;
 }
 
-function checkName(name: string): Checked<string> {
-  return name.length < 2 || name.length > 120
-    ? { value: name, problem: 'Le nom doit avoir entre 2 et 120 caractères.' }
-    : { value: name };
+/** Le nom suit la règle du « nom commercial » : nettoyé, 2 à 120 caractères, sans caractère étrange. */
+function checkName(raw: string): Checked<string> {
+  const name = cleanString(raw) ?? '';
+  const code = checkText(name, TEXT_RULES.commercialName);
+  if (code === null) return { value: name };
+  const problem =
+    code === 'name.formula'
+      ? 'Le nom ne peut pas commencer par = + - ou @.'
+      : code === 'name.invalid-char' || code === 'name.no-letter'
+        ? 'Le nom contient un caractère non permis, ou aucune lettre.'
+        : 'Le nom doit avoir entre 2 et 120 caractères.';
+  return { value: name, problem };
 }
 
 function checkUnit(
@@ -124,7 +136,7 @@ function checkThreshold(
 ): Checked<number> {
   if (text === '') return { value: 0 };
   const threshold = parseQuantity(text);
-  if (threshold === null) {
+  if (threshold === null || checkQuantity(threshold, 'zero') !== null) {
     return {
       value: 0,
       problem: "Seuil d'alerte : un nombre positif, 3 décimales au plus.",
@@ -142,7 +154,11 @@ function checkThreshold(
 function checkDate(text: string): Checked<Date | null> {
   if (text === '') return { value: null };
   const date = parseDate(text);
-  return date === null
+  const issue =
+    date === null
+      ? 'invalid'
+      : checkExpiryDate(date.toISOString().slice(0, 10));
+  return date === null || issue !== null
     ? {
         value: null,
         problem: 'Date de péremption invalide (jj/mm/aaaa ou aaaa-mm-jj).',
@@ -169,8 +185,20 @@ function checkBarcode(
   claimed: ReadonlyMap<string, number>,
 ): Checked<string | null> {
   if (code === '') return { value: null };
-  if (code.length < 3 || code.length > 64) {
-    return { value: null, problem: 'Code-barres : entre 3 et 64 caractères.' };
+  const verdict = barcodeVerdict(code);
+  if (verdict === 'invalid') {
+    return {
+      value: null,
+      problem:
+        'Code-barres : 4 à 32 caractères (lettres, chiffres et tiret seulement).',
+    };
+  }
+  if (verdict === 'checksum') {
+    return {
+      value: null,
+      problem:
+        'Code-barres : la clé de contrôle est fausse, vérifiez les chiffres.',
+    };
   }
   const line = claimed.get(code);
   if (line !== undefined) {

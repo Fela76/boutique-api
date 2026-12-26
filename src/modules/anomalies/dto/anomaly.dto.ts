@@ -5,13 +5,12 @@ import {
   IsIn,
   IsNumber,
   IsOptional,
-  IsString,
   IsUUID,
   Max,
-  MaxLength,
   Min,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import { LongText } from '../../../common/validation';
 
 export const ANOMALY_TYPES = [
   'STOCK_NEGATIF',
@@ -89,9 +88,7 @@ export class ResolveAnomalyDto {
     description:
       'ANNULER_VENTE : le motif de l’annulation (par défaut un motif standard).',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(250)
+  @LongText({ optional: true, empty: 'null', max: 200 })
   note?: string;
 }
 

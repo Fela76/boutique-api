@@ -1,5 +1,11 @@
+import { IsOptional, IsString, Length } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Length, ValidateIf } from 'class-validator';
+import {
+  PersonName,
+  Phone,
+  Identifiant,
+  LoginPassword,
+} from '../../../common/validation';
 
 /** Mêmes limites que le schéma zod du web (`features/settings/api/schemas.ts`). */
 export const PROFILE_LIMITS = {
@@ -10,15 +16,11 @@ export const PROFILE_LIMITS = {
 
 export class UpdateProfileDto {
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(PROFILE_LIMITS.nom.min, PROFILE_LIMITS.nom.max)
+  @PersonName({ optional: true })
   nom?: string;
 
   @ApiPropertyOptional({ description: 'Vide = aucun.' })
-  @IsOptional()
-  @IsString()
-  @Length(0, PROFILE_LIMITS.telephone)
+  @Phone({ optional: true, empty: 'allow' })
   telephone?: string;
 
   @ApiPropertyOptional({
@@ -28,7 +30,6 @@ export class UpdateProfileDto {
       'Photo « data:image/jpeg|png|webp;base64,… » ; null la retire (retour aux initiales).',
   })
   @IsOptional()
-  @ValidateIf((_o, value: unknown) => value !== null)
   @IsString()
   @Length(30, 400_000)
   photo?: string | null;
@@ -36,13 +37,11 @@ export class UpdateProfileDto {
 
 export class ChangeIdentifiantDto {
   @ApiProperty({ example: 'mamadou.diallo' })
-  @IsString()
-  @Length(PROFILE_LIMITS.identifiant.min, PROFILE_LIMITS.identifiant.max)
+  @Identifiant()
   identifiant!: string;
 
   @ApiProperty({ description: 'Mot de passe actuel, exigé pour confirmer.' })
-  @IsString()
-  @Length(6, 128)
+  @LoginPassword()
   motDePasse!: string;
 }
 

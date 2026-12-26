@@ -1,14 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsBoolean,
-  IsIn,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import { SearchText } from '../../../common/validation';
 
 export const STOCK_STATES = ['NORMAL', 'FAIBLE', 'EPUISE', 'NEGATIF'] as const;
 export const STOCK_SORT_KEYS = ['nom', 'stock', 'createdAt'] as const;
@@ -22,9 +16,7 @@ function toBoolean({ value }: { value: unknown }): unknown {
 
 export class ListStockQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Nom ou code-barres.' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })

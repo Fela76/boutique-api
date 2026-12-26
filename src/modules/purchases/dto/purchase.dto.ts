@@ -5,36 +5,32 @@ import {
   ArrayMinSize,
   IsArray,
   IsIn,
-  IsInt,
-  IsISO8601,
-  IsNumber,
   IsOptional,
-  IsString,
   IsUUID,
-  Length,
-  Max,
-  MaxLength,
-  Min,
   ValidateNested,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import {
+  CommercialName,
+  LongText,
+  Gnf,
+  Quantity,
+  BusinessDate,
+  FilterDate,
+  ExpiryDate,
+  PeriodEnd,
+  SearchText,
+} from '../../../common/validation';
 
 export const PAYMENT_STATUSES = ['PAYE', 'PARTIEL', 'NON_PAYE'] as const;
 export const RECEPTION_STATUSES = ['EN_ATTENTE', 'PARTIEL', 'RECU'] as const;
 export const PAYMENT_METHODS = ['ESPECES', 'ORANGE_MONEY', 'MTN_MOMO'] as const;
 
-/** Plafond de bon sens pour un montant en GNF (mille milliards). */
-const MAX_AMOUNT = 1_000_000_000_000;
-/** Plafond de bon sens pour une quantité saisie. */
-const MAX_QUANTITY = 1_000_000;
-
 export class ListPurchasesQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Numéro (ACH-0012), fournisseur, nom libre ou produit acheté.',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
@@ -56,16 +52,15 @@ export class ListPurchasesQueryDto extends PaginationQueryDto {
     example: '2026-12-01',
     description: 'Date d’achat, début inclus.',
   })
-  @IsOptional()
-  @IsISO8601({ strict: true })
+  @FilterDate({ optional: true, allowTime: true })
   from?: string;
 
   @ApiPropertyOptional({
     example: '2026-12-31',
     description: 'Date d’achat, fin incluse.',
   })
-  @IsOptional()
-  @IsISO8601({ strict: true })
+  @PeriodEnd('from')
+  @FilterDate({ optional: true, allowTime: true })
   to?: string;
 
   @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'desc' })
@@ -103,18 +98,14 @@ export class PurchaseLineInputDto {
     description:
       'Nombre de conditionnements (entier), ou de l’unité de base (décimal permis si l’unité se divise).',
   })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0.001)
-  @Max(MAX_QUANTITY)
+  @Quantity()
   nbConditionnements!: number;
 
   @ApiProperty({
     example: 252000,
     description: 'Prix d’un conditionnement (ou d’une unité de base), en GNF.',
   })
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0 })
   coutConditionnement!: number;
 
   @ApiPropertyOptional({
@@ -122,8 +113,7 @@ export class PurchaseLineInputDto {
     description:
       'Date de péremption, prise en compte seulement si la marchandise est déjà arrivée (`reception`).',
   })
-  @IsOptional()
-  @IsISO8601({ strict: true })
+  @ExpiryDate({ optional: true, allowTime: true })
   datePeremption?: string;
 }
 
@@ -133,10 +123,7 @@ export class PurchaseArrivalDto {
     default: 0,
     description: 'Transport et manutention, GNF (RG-22).',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   frais?: number;
 }
 
@@ -145,9 +132,7 @@ export class InitialPaymentDto {
     example: 500000,
     description: 'Montant payé à l’achat, GNF, au plus le total.',
   })
-  @IsInt()
-  @Min(1)
-  @Max(MAX_AMOUNT)
+  @Gnf()
   montant!: number;
 
   @ApiProperty({ enum: PAYMENT_METHODS })
@@ -169,8 +154,7 @@ export class CreatePurchaseDto {
     example: '2026-12-02',
     description: 'Date de l’achat ; défaut : aujourd’hui.',
   })
-  @IsOptional()
-  @IsISO8601({ strict: true })
+  @BusinessDate({ optional: true, allowTime: true })
   date?: string;
 
   @ApiPropertyOptional({
@@ -186,15 +170,11 @@ export class CreatePurchaseDto {
     description:
       'Nom libre du fournisseur (« Marché de Madina »), sans fiche. Ignoré si `supplierId` est donné.',
   })
-  @IsOptional()
-  @IsString()
-  @Length(1, 120)
+  @CommercialName({ optional: true })
   fournisseurLibre?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
+  @LongText({ optional: true, empty: 'allow', multiline: true })
   notes?: string;
 
   @ApiProperty({ type: PurchaseLineInputDto, isArray: true })
@@ -231,8 +211,7 @@ export class UpdatePurchaseDto {
     example: '2026-12-02',
     description: 'Défaut : la date actuelle de l’achat.',
   })
-  @IsOptional()
-  @IsISO8601({ strict: true })
+  @BusinessDate({ optional: true, allowTime: true })
   date?: string;
 
   @ApiPropertyOptional({
@@ -246,15 +225,11 @@ export class UpdatePurchaseDto {
   @ApiPropertyOptional({
     description: 'Nom libre du fournisseur, ignoré si `supplierId` est donné.',
   })
-  @IsOptional()
-  @IsString()
-  @Length(1, 120)
+  @CommercialName({ optional: true })
   fournisseurLibre?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
+  @LongText({ optional: true, empty: 'allow', multiline: true })
   notes?: string;
 
   @ApiProperty({ type: PurchaseLineInputDto, isArray: true })

@@ -1,6 +1,10 @@
-import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import {
+  SYNC_REFUSAL_PREFIX,
+  toFieldErrors,
+  validationException,
+} from '../../common/validation/validation-error';
 import type { PushOperationDto } from './dto/sync.dto';
 
 export type Constructor<T> = new () => T;
@@ -22,8 +26,12 @@ export async function parse<T extends object>(
     forbidNonWhitelisted: true,
   });
   if (errors.length > 0) {
-    const messages = errors.flatMap((e) => Object.values(e.constraints ?? {}));
-    throw new BadRequestException(messages.join(' ; '));
+    const fields = toFieldErrors(errors);
+    // Les codes disent quoi corriger ; jamais la valeur saisie.
+    throw validationException(
+      fields,
+      `${SYNC_REFUSAL_PREFIX} : ${fields.map((f) => `${f.field} (${f.code})`).join(', ')}.`,
+    );
   }
   return instance;
 }

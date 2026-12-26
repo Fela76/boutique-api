@@ -2,16 +2,13 @@
  * Ajout rapide (ADR 0011) : produit + stock de départ, ajout de stock, « À compléter »,
  * coût inconnu et bénéfice. Stock et argent : base PostgreSQL de test, vidée au démarrage.
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetDatabase } from './helpers/reset-database';
 
@@ -83,13 +80,7 @@ describe('Ajout rapide (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
@@ -259,12 +250,12 @@ describe('Ajout rapide (e2e)', () => {
       await quickCreate({
         nom: 'Thé vert',
         quantite: 5,
-        codeBarres: '6001234567890',
+        codeBarres: '6010000000089',
       }).expect(201);
       const res = await quickCreate({
         nom: 'Thé noir',
         quantite: 5,
-        codeBarres: '6001234567890',
+        codeBarres: '6010000000089',
       });
       expect(res.status).toBe(409);
       expect(code(res)).toBe('BARCODE_ALREADY_USED');
@@ -694,7 +685,7 @@ describe('Ajout rapide (e2e)', () => {
           nom: 'Piles Duracell',
           unitId,
           quantite: 6,
-          codeBarres: '5000394000011',
+          codeBarres: '6010000000010',
         },
         '00000000-0000-4000-8000-00000000cc03',
       );

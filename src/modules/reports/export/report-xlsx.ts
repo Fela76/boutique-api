@@ -1,4 +1,5 @@
 import writeExcelFile from 'write-excel-file/node';
+import { safeCell } from '../../../common/validation/export-safe';
 import type { Cell, CellKind, ReportDocument } from './report-document';
 
 const MONEY = '#,##0';
@@ -21,7 +22,7 @@ type XlsxCell = {
 function toCell(value: Cell, kind: CellKind, bold = false): XlsxCell {
   if (value === null) return null;
   const style = bold ? { fontWeight: 'bold' as const } : {};
-  if (typeof value === 'string') return { value, ...style };
+  if (typeof value === 'string') return { value: safeCell(value), ...style };
   return {
     value,
     type: Number,

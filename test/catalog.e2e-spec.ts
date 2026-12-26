@@ -6,16 +6,13 @@
  *   docker compose -f docker-compose.dev.yml up -d
  *   npx prisma migrate deploy && npm run test:e2e
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetDatabase } from './helpers/reset-database';
 
@@ -76,13 +73,7 @@ describe('Catalogue pour l’appareil (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
@@ -171,7 +162,7 @@ describe('Catalogue pour l’appareil (e2e)', () => {
           nom: 'Carton',
           quantiteBase: 24,
           prixVente: 58000n,
-          codeBarres: '6009999999990',
+          codeBarres: '6010000000126',
         },
         {
           id: '00000000-0000-4000-8000-0000000003e2',
@@ -249,7 +240,7 @@ describe('Catalogue pour l’appareil (e2e)', () => {
         prixVente: 58000,
         prixMin: null,
         prixMinGros: null,
-        codeBarres: '6009999999990',
+        codeBarres: '6010000000126',
       },
     ]);
     expect(body.data.find((item) => item.id === id(2))?.stock).toBe(0);

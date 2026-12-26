@@ -6,11 +6,11 @@ import {
   IsArray,
   IsDateString,
   IsIn,
-  IsObject,
   IsOptional,
   IsUUID,
   ValidateNested,
 } from 'class-validator';
+import { BoundedObject } from '../../../common/validation';
 
 /** Les opérations que l'appareil peut envoyer (`OperationType` côté web). */
 export const SYNC_OPERATION_TYPES = [
@@ -93,7 +93,7 @@ export class PushOperationDto {
     description:
       'Le corps de l’opération, comme celui de la route HTTP équivalente.',
   })
-  @IsObject()
+  @BoundedObject(200_000)
   payload!: Record<string, unknown>;
 
   @ApiProperty({

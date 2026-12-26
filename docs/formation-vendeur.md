@@ -4,7 +4,7 @@ Boutik sert à vendre vite, même quand Internet est coupé.
 
 ## Se connecter
 
-Ouvrez Boutik depuis l'icône de l'écran d'accueil. Entrez votre identifiant et votre mot de passe. À la première fois, on vous demande de choisir un nouveau mot de passe : gardez-le pour vous.
+Ouvrez Boutik depuis l'icône de l'écran d'accueil. Entrez votre identifiant et votre mot de passe. À la première fois, on vous demande de choisir un nouveau mot de passe : gardez-le pour vous. Il doit avoir au moins 8 caractères, avec au moins une lettre et un chiffre.
 
 ## Le petit voyant en haut
 
