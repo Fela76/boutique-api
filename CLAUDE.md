@@ -18,6 +18,7 @@ Commandes Claude Code du projet : `/tache <id>` (réaliser une tâche), `/verifi
 
 - **Quoi faire, dans quel ordre** : `docs/roadmap.md`. Une session = une tâche.
 - **Ce que veut le commerçant** : `docs/reference/cahier-des-charges-v1.md` ; stories et règles RG-xx : `docs/reference/prd.md` ; architecture complète : `docs/reference/architecture-v1.md`.
+- **Règles de saisie** : `docs/reference/regles-saisie.md` (une règle par type de champ ; exemples communs dans `regles-saisie.exemples.json`).
 - **Règles de code** : `docs/coding-rules.md` ; décisions : `docs/adr/` (0004 stock par mouvements, 0007 conditionnements, 0008 réceptions et coût de revient).
 - **Module modèle** à imiter : `src/modules/users/` (controller, service, dto/, repositories/ port + adapter, tests).
 - **Calculs métier déjà écrits et testés** (à réutiliser, pas à réécrire) :
@@ -49,7 +50,7 @@ Commandes Claude Code du projet : `/tache <id>` (réaliser une tâche), `/verifi
 - Toute requête d'un repository filtre par `boutiqueId` (règle ESLint `boutique/require-boutique-id-filter`). Une exception se justifie par `// eslint-disable-next-line … -- <raison>`.
 - Une route renvoie un DTO de réponse explicite, jamais un modèle Prisma brut. Les coûts n'apparaissent qu'avec `products.read-cost`.
 - Chaque route porte `@RequirePermission(...)` avec une clé de `common/access/permission-catalog.ts`.
-- Chaque DTO naît avec ses décorateurs Swagger et sa validation `class-validator`.
+- Chaque DTO naît avec ses décorateurs Swagger et sa validation `class-validator`, **pris dans `src/common/validation/`** : jamais de règle de saisie écrite à la main dans un DTO (ADR 0012).
 - Une erreur sur laquelle le web doit agir porte un `ErrorCode` (`common/errors/error-code.ts`) et figure dans `docs/error-codes.md`.
 - Journaux par Pino, jamais `console.log`.
 - 400 lignes maximum par fichier ; découper plutôt que relever le seuil.

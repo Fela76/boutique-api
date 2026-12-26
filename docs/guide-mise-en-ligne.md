@@ -77,7 +77,7 @@ $env:DIRECT_URL = "URL_DIRECTE"
 $env:SEED_BOUTIQUE_NOM = "Nom de la boutique"
 $env:SEED_ADMIN_NOM = "Nom de l'administrateur"
 $env:SEED_ADMIN_IDENTIFIANT = "identifiant"
-$env:SEED_ADMIN_MOT_DE_PASSE = "mot-de-passe-provisoire"
+$env:SEED_ADMIN_MOT_DE_PASSE = "Provisoire2026"
 npm run seed
 ```
 

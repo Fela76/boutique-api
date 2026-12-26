@@ -15,3 +15,4 @@ Une décision structurante = un fichier `NNNN-titre.md` : contexte, décision, c
 | [0009](0009-reglages-de-la-boutique.md)                      | Réglages de la boutique                          | Accepté |
 | [0010](0010-tarifs-detail-gros.md)                           | Tarifs détail et gros                            | Accepté |
 | [0011](0011-ajout-rapide-entree-de-stock-et-cout-inconnu.md) | Ajout rapide, entrée de stock et coût inconnu    | Accepté |
+| [0012](0012-controle-des-saisies.md)                         | Contrôle des saisies                             | Accepté |

@@ -1,0 +1,1138 @@
+{
+  "description": "Exemples communs des règles de saisie. Ce fichier est IDENTIQUE dans boutique-api et boutique-web (docs/reference/) : chaque dépôt le rejoue dans ses tests et doit rendre le même verdict. Une règle qui change = ce fichier change des deux côtés.",
+  "version": 1,
+  "now": "2026-12-26T10:00:00.000Z",
+  "rules": {
+    "phone": "téléphone ; normalized = forme enregistrée +224…",
+    "identifiant": "identifiant de connexion (nettoyé puis normalisé) ; normalized = forme enregistrée",
+    "password": "NOUVEAU mot de passe ; identifiant facultatif",
+    "amount": "montant en GNF (nombre) ; min 0 ou 1",
+    "quantity": "quantité (nombre) ; min positive ou zero",
+    "percent": "pourcentage 0–100",
+    "barcode": "code-barres ; ok / invalid / checksum",
+    "personName": "nom d'une personne ; normalized = texte nettoyé",
+    "commercialName": "nom commercial (produit, client, fournisseur, catégorie)",
+    "shortText": "texte court d'une ligne (motif…)",
+    "longText": "texte long facultatif (observations)",
+    "email": "e-mail ; normalized = minuscules",
+    "legalId": "RCCM / NIF ; normalized = majuscules",
+    "businessDate": "date d'une opération (pas future, pas avant 2020)",
+    "filterDate": "date d'un filtre (futur permis jusqu'en 2100)",
+    "expiryDate": "date de péremption (10 ans au plus)",
+    "period": "« du » ne vient pas après « au »"
+  },
+  "cases": [
+    {
+      "rule": "phone",
+      "input": "622 00 00 01",
+      "valid": true,
+      "normalized": "+224622000001"
+    },
+    {
+      "rule": "phone",
+      "input": "622000001",
+      "valid": true,
+      "normalized": "+224622000001"
+    },
+    {
+      "rule": "phone",
+      "input": "+224 622 00 00 01",
+      "valid": true,
+      "normalized": "+224622000001"
+    },
+    {
+      "rule": "phone",
+      "input": "00224622000001",
+      "valid": true,
+      "normalized": "+224622000001"
+    },
+    {
+      "rule": "phone",
+      "input": "224622000001",
+      "valid": true,
+      "normalized": "+224622000001"
+    },
+    {
+      "rule": "phone",
+      "input": "(622) 00-00-01",
+      "valid": true,
+      "normalized": "+224622000001"
+    },
+    {
+      "rule": "phone",
+      "input": "322000001",
+      "valid": true,
+      "normalized": "+224322000001"
+    },
+    {
+      "rule": "phone",
+      "input": "+221 77 123 45 67",
+      "valid": true,
+      "normalized": "+221771234567"
+    },
+    {
+      "rule": "phone",
+      "input": "+33 1 23 45 67 89",
+      "valid": true,
+      "normalized": "+33123456789"
+    },
+    {
+      "rule": "phone",
+      "input": "622.00.00.01",
+      "valid": true,
+      "normalized": "+224622000001"
+    },
+    {
+      "rule": "phone",
+      "input": "522000001",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "12345",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "abc",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "+224 522000001",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "6220000011",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "+0123456789",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "+1234567",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "+1234567890123456",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "622 00 00 0a",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "Tél : 622000001",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "phone",
+      "input": "+224 622 00 00 01 99",
+      "valid": false,
+      "code": "phone.invalid"
+    },
+    {
+      "rule": "identifiant",
+      "input": "Fatou.Diallo",
+      "valid": true,
+      "normalized": "fatou.diallo"
+    },
+    {
+      "rule": "identifiant",
+      "input": "622 00 00 01",
+      "valid": true,
+      "normalized": "622000001"
+    },
+    {
+      "rule": "identifiant",
+      "input": "+224 622 00 00 01",
+      "valid": true,
+      "normalized": "622000001"
+    },
+    {
+      "rule": "identifiant",
+      "input": "+221771234567",
+      "valid": true,
+      "normalized": "+221771234567"
+    },
+    {
+      "rule": "identifiant",
+      "input": "fatou_d-1",
+      "valid": true,
+      "normalized": "fatou_d-1"
+    },
+    {
+      "rule": "identifiant",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true,
+      "normalized": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "rule": "identifiant",
+      "input": "  Mamadou  ",
+      "valid": true,
+      "normalized": "mamadou"
+    },
+    {
+      "rule": "identifiant",
+      "input": "VENDEUR390",
+      "valid": true,
+      "normalized": "vendeur390"
+    },
+    {
+      "rule": "identifiant",
+      "input": "ab",
+      "valid": false,
+      "code": "identifiant.invalid"
+    },
+    {
+      "rule": "identifiant",
+      "input": "fatou diallo",
+      "valid": false,
+      "code": "identifiant.invalid"
+    },
+    {
+      "rule": "identifiant",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false,
+      "code": "identifiant.invalid"
+    },
+    {
+      "rule": "identifiant",
+      "input": "é-fatou",
+      "valid": false,
+      "code": "identifiant.invalid"
+    },
+    {
+      "rule": "identifiant",
+      "input": "fa/tou",
+      "valid": false,
+      "code": "identifiant.invalid"
+    },
+    {
+      "rule": "identifiant",
+      "input": "",
+      "valid": false,
+      "code": "identifiant.invalid"
+    },
+    {
+      "rule": "identifiant",
+      "input": "fatou@mail",
+      "valid": false,
+      "code": "identifiant.invalid"
+    },
+    {
+      "rule": "password",
+      "input": "boutik2026",
+      "valid": true
+    },
+    {
+      "rule": "password",
+      "input": " boutik2026 ",
+      "valid": true
+    },
+    {
+      "rule": "password",
+      "input": "Motdepasse-1",
+      "valid": true
+    },
+    {
+      "rule": "password",
+      "input": "abc123",
+      "valid": false,
+      "code": "password.too-short"
+    },
+    {
+      "rule": "password",
+      "input": "        ",
+      "valid": false,
+      "code": "password.only-spaces"
+    },
+    {
+      "rule": "password",
+      "input": "abcdefgh",
+      "valid": false,
+      "code": "password.weak"
+    },
+    {
+      "rule": "password",
+      "input": "12345678",
+      "valid": false,
+      "code": "password.weak"
+    },
+    {
+      "rule": "password",
+      "input": "fatou1234",
+      "identifiant": "FATOU1234",
+      "valid": false,
+      "code": "password.same-as-login"
+    },
+    {
+      "rule": "password",
+      "input": "a1bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "valid": false,
+      "code": "password.too-long"
+    },
+    {
+      "rule": "password",
+      "input": "a1bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "valid": true
+    },
+    {
+      "rule": "amount",
+      "input": 12000,
+      "min": 1,
+      "valid": true
+    },
+    {
+      "rule": "amount",
+      "input": 1,
+      "min": 1,
+      "valid": true
+    },
+    {
+      "rule": "amount",
+      "input": 1000000000000,
+      "min": 1,
+      "valid": true
+    },
+    {
+      "rule": "amount",
+      "input": 0,
+      "min": 0,
+      "valid": true
+    },
+    {
+      "rule": "amount",
+      "input": 0,
+      "min": 1,
+      "valid": false,
+      "code": "amount.min"
+    },
+    {
+      "rule": "amount",
+      "input": -5,
+      "min": 1,
+      "valid": false,
+      "code": "amount.min"
+    },
+    {
+      "rule": "amount",
+      "input": -5,
+      "min": 0,
+      "valid": false,
+      "code": "amount.min"
+    },
+    {
+      "rule": "amount",
+      "input": 1.5,
+      "min": 1,
+      "valid": false,
+      "code": "amount.invalid"
+    },
+    {
+      "rule": "amount",
+      "input": 1000000000001,
+      "min": 1,
+      "valid": false,
+      "code": "amount.max"
+    },
+    {
+      "rule": "amount",
+      "input": 9007199254740992,
+      "min": 1,
+      "valid": false,
+      "code": "amount.invalid"
+    },
+    {
+      "rule": "quantity",
+      "input": 2.5,
+      "min": "positive",
+      "valid": true
+    },
+    {
+      "rule": "quantity",
+      "input": 0.001,
+      "min": "positive",
+      "valid": true
+    },
+    {
+      "rule": "quantity",
+      "input": 1000000,
+      "min": "positive",
+      "valid": true
+    },
+    {
+      "rule": "quantity",
+      "input": 12,
+      "min": "positive",
+      "valid": true
+    },
+    {
+      "rule": "quantity",
+      "input": 0,
+      "min": "zero",
+      "valid": true
+    },
+    {
+      "rule": "quantity",
+      "input": 0,
+      "min": "positive",
+      "valid": false,
+      "code": "quantity.min"
+    },
+    {
+      "rule": "quantity",
+      "input": -1,
+      "min": "zero",
+      "valid": false,
+      "code": "quantity.min"
+    },
+    {
+      "rule": "quantity",
+      "input": 0.0001,
+      "min": "positive",
+      "valid": false,
+      "code": "quantity.decimals"
+    },
+    {
+      "rule": "quantity",
+      "input": 1e-7,
+      "min": "positive",
+      "valid": false,
+      "code": "quantity.decimals"
+    },
+    {
+      "rule": "quantity",
+      "input": 1000001,
+      "min": "positive",
+      "valid": false,
+      "code": "quantity.max"
+    },
+    {
+      "rule": "percent",
+      "input": 0,
+      "valid": true
+    },
+    {
+      "rule": "percent",
+      "input": 12.5,
+      "valid": true
+    },
+    {
+      "rule": "percent",
+      "input": 100,
+      "valid": true
+    },
+    {
+      "rule": "percent",
+      "input": 0.01,
+      "valid": true
+    },
+    {
+      "rule": "percent",
+      "input": 100.5,
+      "valid": false,
+      "code": "percent.invalid"
+    },
+    {
+      "rule": "percent",
+      "input": 1.234,
+      "valid": false,
+      "code": "percent.invalid"
+    },
+    {
+      "rule": "percent",
+      "input": -1,
+      "valid": false,
+      "code": "percent.invalid"
+    },
+    {
+      "rule": "percent",
+      "input": 101,
+      "valid": false,
+      "code": "percent.invalid"
+    },
+    {
+      "rule": "barcode",
+      "input": "6001234567899",
+      "valid": true
+    },
+    {
+      "rule": "barcode",
+      "input": "CODE-777",
+      "valid": true
+    },
+    {
+      "rule": "barcode",
+      "input": "12345670",
+      "valid": true
+    },
+    {
+      "rule": "barcode",
+      "input": "ABC-123",
+      "valid": true
+    },
+    {
+      "rule": "barcode",
+      "input": "5449000000996",
+      "valid": true
+    },
+    {
+      "rule": "barcode",
+      "input": "6001234567890",
+      "valid": false,
+      "code": "barcode.checksum"
+    },
+    {
+      "rule": "barcode",
+      "input": "12345678",
+      "valid": false,
+      "code": "barcode.checksum"
+    },
+    {
+      "rule": "barcode",
+      "input": "ab",
+      "valid": false,
+      "code": "barcode.invalid"
+    },
+    {
+      "rule": "barcode",
+      "input": "12 34",
+      "valid": false,
+      "code": "barcode.invalid"
+    },
+    {
+      "rule": "barcode",
+      "input": "ÉCLAIR1",
+      "valid": false,
+      "code": "barcode.invalid"
+    },
+    {
+      "rule": "barcode",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false,
+      "code": "barcode.invalid"
+    },
+    {
+      "rule": "barcode",
+      "input": "abc_def",
+      "valid": false,
+      "code": "barcode.invalid"
+    },
+    {
+      "rule": "barcode",
+      "input": "",
+      "valid": false,
+      "code": "barcode.invalid"
+    },
+    {
+      "rule": "barcode",
+      "input": "a;b",
+      "valid": false,
+      "code": "barcode.invalid"
+    },
+    {
+      "rule": "personName",
+      "input": "Fatoumata Camara",
+      "valid": true,
+      "normalized": "Fatoumata Camara"
+    },
+    {
+      "rule": "personName",
+      "input": "N'Zérékoré Camara",
+      "valid": true,
+      "normalized": "N'Zérékoré Camara"
+    },
+    {
+      "rule": "personName",
+      "input": "Aïssatou  Barry ",
+      "valid": true,
+      "normalized": "Aïssatou Barry"
+    },
+    {
+      "rule": "personName",
+      "input": "Jean-Paul",
+      "valid": true,
+      "normalized": "Jean-Paul"
+    },
+    {
+      "rule": "personName",
+      "input": "O’Brien",
+      "valid": true,
+      "normalized": "O’Brien"
+    },
+    {
+      "rule": "personName",
+      "input": "Fa​tou",
+      "valid": true,
+      "normalized": "Fatou"
+    },
+    {
+      "rule": "personName",
+      "input": "Mamadou\tDiallo",
+      "valid": true,
+      "normalized": "Mamadou Diallo"
+    },
+    {
+      "rule": "personName",
+      "input": "Ibrahima S. Sow",
+      "valid": true,
+      "normalized": "Ibrahima S. Sow"
+    },
+    {
+      "rule": "personName",
+      "input": "A",
+      "valid": false,
+      "code": "text.too-short"
+    },
+    {
+      "rule": "personName",
+      "input": "",
+      "valid": false,
+      "code": "text.required"
+    },
+    {
+      "rule": "personName",
+      "input": "   ",
+      "valid": false,
+      "code": "text.required"
+    },
+    {
+      "rule": "personName",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false,
+      "code": "text.too-long"
+    },
+    {
+      "rule": "personName",
+      "input": "Fatou3",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "personName",
+      "input": "=SUM(A1)",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "personName",
+      "input": "😀😀",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "personName",
+      "input": "Fatou@mail",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "personName",
+      "input": "<b>Fatou</b>",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "personName",
+      "input": "-Fatou",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "personName",
+      "input": ". .",
+      "valid": false,
+      "code": "name.no-letter"
+    },
+    {
+      "rule": "commercialName",
+      "input": "Lait 1,5 L (UHT)",
+      "valid": true,
+      "normalized": "Lait 1,5 L (UHT)"
+    },
+    {
+      "rule": "commercialName",
+      "input": "Savon 100% pur & doux",
+      "valid": true,
+      "normalized": "Savon 100% pur & doux"
+    },
+    {
+      "rule": "commercialName",
+      "input": "Jus \"Orange\" #1: 50°",
+      "valid": true,
+      "normalized": "Jus \"Orange\" #1: 50°"
+    },
+    {
+      "rule": "commercialName",
+      "input": "Eau 1,5 l",
+      "valid": true,
+      "normalized": "Eau 1,5 l"
+    },
+    {
+      "rule": "commercialName",
+      "input": "Riz  parfumé\n5 kg",
+      "valid": true,
+      "normalized": "Riz parfumé 5 kg"
+    },
+    {
+      "rule": "commercialName",
+      "input": "T-shirt 2×",
+      "valid": true,
+      "normalized": "T-shirt 2×"
+    },
+    {
+      "rule": "commercialName",
+      "input": "=SUM(A1)",
+      "valid": false,
+      "code": "name.formula"
+    },
+    {
+      "rule": "commercialName",
+      "input": "+224",
+      "valid": false,
+      "code": "name.formula"
+    },
+    {
+      "rule": "commercialName",
+      "input": "-5",
+      "valid": false,
+      "code": "name.formula"
+    },
+    {
+      "rule": "commercialName",
+      "input": "@x",
+      "valid": false,
+      "code": "name.formula"
+    },
+    {
+      "rule": "commercialName",
+      "input": "=cmd|' /C calc'!A0",
+      "valid": false,
+      "code": "name.formula"
+    },
+    {
+      "rule": "commercialName",
+      "input": "12345",
+      "valid": false,
+      "code": "name.no-letter"
+    },
+    {
+      "rule": "commercialName",
+      "input": "a",
+      "valid": false,
+      "code": "text.too-short"
+    },
+    {
+      "rule": "commercialName",
+      "input": "",
+      "valid": false,
+      "code": "text.required"
+    },
+    {
+      "rule": "commercialName",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false,
+      "code": "text.too-long"
+    },
+    {
+      "rule": "commercialName",
+      "input": "Riz <b>",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "commercialName",
+      "input": ";DROP TABLE",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "commercialName",
+      "input": "Café – crème",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "commercialName",
+      "input": "a|b",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "commercialName",
+      "input": "a\\b",
+      "valid": false,
+      "code": "name.invalid-char"
+    },
+    {
+      "rule": "shortText",
+      "input": "Saisie en double",
+      "valid": true,
+      "normalized": "Saisie en double"
+    },
+    {
+      "rule": "shortText",
+      "input": "a < b",
+      "valid": true,
+      "normalized": "a < b"
+    },
+    {
+      "rule": "shortText",
+      "input": "Ligne1\nLigne2",
+      "valid": true,
+      "normalized": "Ligne1 Ligne2"
+    },
+    {
+      "rule": "shortText",
+      "input": "Erreur de prix !",
+      "valid": true,
+      "normalized": "Erreur de prix !"
+    },
+    {
+      "rule": "shortText",
+      "input": "ab",
+      "valid": false,
+      "code": "text.too-short"
+    },
+    {
+      "rule": "shortText",
+      "input": "   ",
+      "valid": false,
+      "code": "text.required"
+    },
+    {
+      "rule": "shortText",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false,
+      "code": "text.too-long"
+    },
+    {
+      "rule": "shortText",
+      "input": "<script>alert(1)</script>",
+      "valid": false,
+      "code": "text.tags"
+    },
+    {
+      "rule": "shortText",
+      "input": "<b>x</b>",
+      "valid": false,
+      "code": "text.tags"
+    },
+    {
+      "rule": "shortText",
+      "input": "<!-- x -->",
+      "valid": false,
+      "code": "text.tags"
+    },
+    {
+      "rule": "shortText",
+      "input": "<?php x",
+      "valid": false,
+      "code": "text.tags"
+    },
+    {
+      "rule": "longText",
+      "input": "",
+      "valid": true,
+      "normalized": ""
+    },
+    {
+      "rule": "longText",
+      "input": "Paie le vendredi.\nÀ rappeler.",
+      "valid": true,
+      "normalized": "Paie le vendredi.\nÀ rappeler."
+    },
+    {
+      "rule": "longText",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true
+    },
+    {
+      "rule": "longText",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false,
+      "code": "text.too-long"
+    },
+    {
+      "rule": "longText",
+      "input": "<img src=x>",
+      "valid": false,
+      "code": "text.tags"
+    },
+    {
+      "rule": "email",
+      "input": "Fatou@Mail.COM",
+      "valid": true,
+      "normalized": "fatou@mail.com"
+    },
+    {
+      "rule": "email",
+      "input": "a@b.gn",
+      "valid": true,
+      "normalized": "a@b.gn"
+    },
+    {
+      "rule": "email",
+      "input": "  x@y.org ",
+      "valid": true,
+      "normalized": "x@y.org"
+    },
+    {
+      "rule": "email",
+      "input": "prenom.nom@exemple.gn",
+      "valid": true,
+      "normalized": "prenom.nom@exemple.gn"
+    },
+    {
+      "rule": "email",
+      "input": "pas-un-mail",
+      "valid": false,
+      "code": "email.invalid"
+    },
+    {
+      "rule": "email",
+      "input": "a@b",
+      "valid": false,
+      "code": "email.invalid"
+    },
+    {
+      "rule": "email",
+      "input": "fa tou@mail.com",
+      "valid": false,
+      "code": "email.invalid"
+    },
+    {
+      "rule": "email",
+      "input": "a@@b.com",
+      "valid": false,
+      "code": "email.invalid"
+    },
+    {
+      "rule": "email",
+      "input": "a..b@mail.com",
+      "valid": false,
+      "code": "email.invalid"
+    },
+    {
+      "rule": "email",
+      "input": "@mail.com",
+      "valid": false,
+      "code": "email.invalid"
+    },
+    {
+      "rule": "email",
+      "input": "a@mail.",
+      "valid": false,
+      "code": "email.invalid"
+    },
+    {
+      "rule": "email",
+      "input": "",
+      "valid": false,
+      "code": "text.required"
+    },
+    {
+      "rule": "email",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.gn",
+      "valid": false,
+      "code": "email.invalid"
+    },
+    {
+      "rule": "legalId",
+      "input": "gn.tcc/2020/b/1234",
+      "valid": true,
+      "normalized": "GN.TCC/2020/B/1234"
+    },
+    {
+      "rule": "legalId",
+      "input": "RCCM GN-KAL 2020",
+      "valid": true,
+      "normalized": "RCCM GN-KAL 2020"
+    },
+    {
+      "rule": "legalId",
+      "input": "  nif 123456 ",
+      "valid": true,
+      "normalized": "NIF 123456"
+    },
+    {
+      "rule": "legalId",
+      "input": "ab",
+      "valid": false,
+      "code": "legal-id.invalid"
+    },
+    {
+      "rule": "legalId",
+      "input": "RC<>123",
+      "valid": false,
+      "code": "legal-id.invalid"
+    },
+    {
+      "rule": "legalId",
+      "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "valid": false,
+      "code": "legal-id.invalid"
+    },
+    {
+      "rule": "legalId",
+      "input": "RC;123",
+      "valid": false,
+      "code": "legal-id.invalid"
+    },
+    {
+      "rule": "businessDate",
+      "input": "2026-12-26",
+      "valid": true
+    },
+    {
+      "rule": "businessDate",
+      "input": "2026-12-27",
+      "valid": true
+    },
+    {
+      "rule": "businessDate",
+      "input": "2020-01-01",
+      "valid": true
+    },
+    {
+      "rule": "businessDate",
+      "input": "2026-12-28",
+      "valid": false,
+      "code": "date.future"
+    },
+    {
+      "rule": "businessDate",
+      "input": "2019-12-31",
+      "valid": false,
+      "code": "date.too-old"
+    },
+    {
+      "rule": "businessDate",
+      "input": "2026-02-31",
+      "valid": false,
+      "code": "date.invalid"
+    },
+    {
+      "rule": "businessDate",
+      "input": "26/12/2026",
+      "valid": false,
+      "code": "date.invalid"
+    },
+    {
+      "rule": "businessDate",
+      "input": "",
+      "valid": false,
+      "code": "date.invalid"
+    },
+    {
+      "rule": "businessDate",
+      "input": "2026-13-01",
+      "valid": false,
+      "code": "date.invalid"
+    },
+    {
+      "rule": "filterDate",
+      "input": "2026-12-31",
+      "valid": true
+    },
+    {
+      "rule": "filterDate",
+      "input": "2100-12-31",
+      "valid": true
+    },
+    {
+      "rule": "filterDate",
+      "input": "2101-01-01",
+      "valid": false,
+      "code": "date.range"
+    },
+    {
+      "rule": "filterDate",
+      "input": "2019-01-01",
+      "valid": false,
+      "code": "date.too-old"
+    },
+    {
+      "rule": "filterDate",
+      "input": "2026-04-31",
+      "valid": false,
+      "code": "date.invalid"
+    },
+    {
+      "rule": "expiryDate",
+      "input": "2030-01-01",
+      "valid": true
+    },
+    {
+      "rule": "expiryDate",
+      "input": "2036-12-26",
+      "valid": true
+    },
+    {
+      "rule": "expiryDate",
+      "input": "2036-12-27",
+      "valid": false,
+      "code": "date.range"
+    },
+    {
+      "rule": "expiryDate",
+      "input": "2020-01-01",
+      "valid": true
+    },
+    {
+      "rule": "expiryDate",
+      "input": "2019-12-31",
+      "valid": false,
+      "code": "date.too-old"
+    },
+    {
+      "rule": "expiryDate",
+      "input": "demain",
+      "valid": false,
+      "code": "date.invalid"
+    },
+    {
+      "rule": "period",
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "valid": true
+    },
+    {
+      "rule": "period",
+      "from": "2026-12-31",
+      "to": "2026-01-01",
+      "valid": false
+    },
+    {
+      "rule": "period",
+      "from": "2026-05-05",
+      "to": "2026-05-05",
+      "valid": true
+    }
+  ]
+}
