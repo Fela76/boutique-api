@@ -1,19 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsBoolean,
-  IsDateString,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import {
+  CommercialName,
+  LongText,
+  Reference,
+  Phone,
+  Gnf,
+  BusinessDate,
+  SearchText,
+} from '../../../common/validation';
 
 export const CUSTOMER_SORT_KEYS = ['nom', 'dette'] as const;
 export type CustomerSortKey = (typeof CUSTOMER_SORT_KEYS)[number];
@@ -24,24 +21,15 @@ export const CUSTOMER_PAYMENT_METHODS = [
 ] as const;
 export type CustomerPaymentMethod = (typeof CUSTOMER_PAYMENT_METHODS)[number];
 
-/** Plafond de bon sens pour un montant en GNF (mille milliards). */
-const MAX_AMOUNT = 1_000_000_000_000;
-
 function toBoolean({ value }: { value: unknown }): unknown {
   if (value === 'true') return true;
   if (value === 'false') return false;
   return value;
 }
 
-/** Un texte facultatif : vide = pas de valeur. */
-const emptyToNull = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'string' && value.trim() === '' ? null : value;
-
 export class ListCustomersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Nom, quartier ou téléphone.' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({ description: 'Absent : actifs et désactivés.' })
@@ -80,8 +68,7 @@ export class CreateCustomerDto {
   id?: string;
 
   @ApiProperty({ example: 'Mariam Camara' })
-  @IsString()
-  @Length(2, 120)
+  @CommercialName()
   nom!: string;
 
   @ApiPropertyOptional({
@@ -89,67 +76,41 @@ export class CreateCustomerDto {
     nullable: true,
     type: String,
   })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(30)
+  @Phone({ optional: true, empty: 'null' })
   telephone?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(120)
+  @LongText({ optional: true, empty: 'null', max: 120 })
   quartier?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(250)
+  @LongText({ optional: true, empty: 'null' })
   adresse?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(500)
+  @LongText({ optional: true, empty: 'null', multiline: true })
   observations?: string | null;
 }
 
 export class UpdateCustomerDto {
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(2, 120)
+  @CommercialName({ optional: true })
   nom?: string;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(30)
+  @Phone({ optional: true, empty: 'null' })
   telephone?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(120)
+  @LongText({ optional: true, empty: 'null', max: 120 })
   quartier?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(250)
+  @LongText({ optional: true, empty: 'null' })
   adresse?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(500)
+  @LongText({ optional: true, empty: 'null', multiline: true })
   observations?: string | null;
 
   @ApiPropertyOptional({
@@ -175,9 +136,7 @@ export class CreateCustomerPaymentDto {
     example: 50000,
     description: 'GNF, au plus la dette (RG-19).',
   })
-  @IsInt()
-  @Min(1)
-  @Max(MAX_AMOUNT)
+  @Gnf()
   montant!: number;
 
   @ApiProperty({ enum: CUSTOMER_PAYMENT_METHODS })
@@ -185,18 +144,14 @@ export class CreateCustomerPaymentDto {
   moyen!: CustomerPaymentMethod;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(100)
+  @Reference({ optional: true, empty: 'null' })
   reference?: string | null;
 
   @ApiPropertyOptional({
     example: '2026-12-02T09:00:00.000Z',
     description: 'Heure réelle du remboursement (appareil hors ligne).',
   })
-  @IsOptional()
-  @IsDateString()
+  @BusinessDate({ optional: true, allowTime: true })
   occurredAt?: string;
 }
 

@@ -9,6 +9,8 @@ import type { User } from '@prisma/client';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
 import { PaginatedResult } from '../../common/pagination/paginated-result';
+import { checkNewPassword } from '../../common/validation/password';
+import { validationException } from '../../common/validation/validation-error';
 import type { AuthenticatedUser } from '../../types/auth';
 import { PasswordHasher } from '../auth/password-hasher';
 import {
@@ -113,6 +115,16 @@ export class UsersService {
     id: string,
     dto: ResetPasswordDto,
   ): Promise<void> {
+    const target = await this.repository.findById(id, current.boutiqueId);
+    if (target === null) {
+      throw new NotFoundException('Compte introuvable.');
+    }
+    const weak = checkNewPassword(dto.motDePasseProvisoire, target.identifiant);
+    if (weak !== null) {
+      throw validationException([
+        { field: 'motDePasseProvisoire', code: weak },
+      ]);
+    }
     const hash = await this.hasher.hash(dto.motDePasseProvisoire);
     const done = await this.repository.setTemporaryPassword(
       id,

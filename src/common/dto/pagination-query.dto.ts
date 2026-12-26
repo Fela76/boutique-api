@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 
 export const MAX_PAGE_SIZE = 100;
 
@@ -23,7 +23,8 @@ export class PaginationQueryDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  // Un nom de clé de tri (« nom », « dette »…) : jamais autre chose que des lettres. Chaque liste fixe sa liste blanche.
+  @Matches(/^[A-Za-z]{1,30}$/, { message: 'field.invalid' })
   sortBy?: string;
 
   @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'desc' })

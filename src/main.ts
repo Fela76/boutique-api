@@ -1,4 +1,4 @@
-import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -6,6 +6,7 @@ import * as Sentry from '@sentry/node';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
+import { createValidationPipe } from './common/validation/validation-error';
 import { setupSwagger } from './common/swagger/setup-swagger';
 import type { Env } from './config/env.validation';
 
@@ -40,13 +41,7 @@ async function bootstrap(): Promise<void> {
   // Toute route sans version explicite répond sur /api/v1/… ; `health` reste
   // hors versionnage.
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(createValidationPipe());
   // L'API n'est appelée que par le proxy Next.js ; CORS limité à son origine.
   app.enableCors({
     origin: config.get('WEB_ORIGIN', { infer: true }),

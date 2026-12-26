@@ -3,20 +3,20 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
-  IsInt,
   IsNumber,
   IsOptional,
-  IsString,
   IsUUID,
-  Length,
   Max,
-  Min,
   ValidateNested,
 } from 'class-validator';
+import {
+  UnitName,
+  Gnf,
+  Barcode,
+  MAX_QUANTITY,
+} from '../../../common/validation';
 
 export const MAX_PACKAGINGS = 10;
-const MAX_AMOUNT = 1_000_000_000_000;
-
 export class PackagingInputDto {
   @ApiPropertyOptional({
     format: 'uuid',
@@ -41,16 +41,16 @@ export class PackagingInputDto {
     description:
       'Unique pour ce produit, sans tenir compte de la casse ni des accents.',
   })
-  @IsString()
-  @Length(1, 40)
+  @UnitName()
   nom!: string;
 
   @ApiProperty({
     example: 24,
     description: 'Nombre d’unités de base : entier, supérieur à 1 (RG-21).',
   })
+  // Le contrôle métier (entier supérieur à 1, RG-21) est dans le service : il répond `PACKAGING_INVALID_QUANTITY`.
   @IsNumber()
-  @Max(1_000_000)
+  @Max(MAX_QUANTITY)
   quantiteBase!: number;
 
   @ApiPropertyOptional({
@@ -59,10 +59,7 @@ export class PackagingInputDto {
     description:
       'Prix de gros du conditionnement, en GNF. Absent : le prix de l’unité de base × la quantité.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixVente?: number | null;
 
   @ApiPropertyOptional({
@@ -71,10 +68,7 @@ export class PackagingInputDto {
     description:
       'Prix minimum du conditionnement, en GNF. Absent : le minimum de l’unité de base × la quantité.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixMin?: number | null;
 
   @ApiPropertyOptional({
@@ -82,16 +76,11 @@ export class PackagingInputDto {
     type: Number,
     description: 'Prix minimum GROS, en GNF. `null` : pas de minimum gros.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixMinGros?: number | null;
 
   @ApiPropertyOptional({ example: '6009999999990', nullable: true })
-  @IsOptional()
-  @IsString()
-  @Length(3, 64)
+  @Barcode({ optional: true })
   codeBarres?: string | null;
 }
 

@@ -13,7 +13,7 @@ const EXAMPLES: readonly (readonly string[])[] = [
     'Hygiène et beauté',
     '5',
     '31/03/2027',
-    '6001234567890',
+    '6001234567899',
   ],
   ['Riz en vrac', 'kg', '12000', '11000', '9000', 'Alimentation', '10', '', ''],
 ];

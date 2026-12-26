@@ -76,6 +76,9 @@ export const MessageCode = {
   dateTooOld: 'date.too-old',
   dateFuture: 'date.future',
   dateRange: 'date.range',
+  imageInvalid: 'image.invalid',
+  imageTooLarge: 'image.too-large',
+  objectTooLarge: 'object.too-large',
 } as const;
 
 export type MessageCodeValue = (typeof MessageCode)[keyof typeof MessageCode];

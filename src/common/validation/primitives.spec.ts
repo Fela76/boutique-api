@@ -1,4 +1,5 @@
 import { checkBarcode, hasValidGs1Checksum } from './barcode';
+import { safeCell } from './export-safe';
 import { checkBusinessDate, checkExpiryDate, isOrderedPeriod } from './dates';
 import { checkIdentifiant, normalizeIdentifiant } from './identifiant';
 import { checkAmount, checkPercent, checkQuantity } from './numbers';
@@ -363,5 +364,23 @@ describe('dates', () => {
     expect(isOrderedPeriod('2026-01-02', '2026-01-02')).toBe(true);
     expect(isOrderedPeriod('2026-01-03', '2026-01-02')).toBe(false);
     expect(isOrderedPeriod(undefined, '2026-01-02')).toBe(true);
+  });
+});
+
+describe('export : cellules neutralisées', () => {
+  it.each([
+    '=HYPERLINK("http://x","y")',
+    '+33612345678',
+    '-2+3',
+    '@SUM(A1)',
+    '\t=1+1',
+  ])('préfixe une apostrophe : %j', (text) => {
+    expect(safeCell(text)).toBe(`'${text}`);
+  });
+
+  it('laisse un texte normal tel quel', () => {
+    expect(safeCell('Mamadou Diallo')).toBe('Mamadou Diallo');
+    expect(safeCell('')).toBe('');
+    expect(safeCell('Riz 50 kg - parfumé')).toBe('Riz 50 kg - parfumé');
   });
 });

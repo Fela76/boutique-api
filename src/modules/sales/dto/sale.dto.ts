@@ -5,18 +5,18 @@ import {
   ArrayMinSize,
   IsArray,
   IsIn,
-  IsInt,
-  IsISO8601,
-  IsNumber,
   IsOptional,
-  IsString,
   IsUUID,
   Matches,
-  Max,
   MaxLength,
-  Min,
   ValidateNested,
 } from 'class-validator';
+import {
+  Reference,
+  Gnf,
+  Quantity,
+  BusinessDate,
+} from '../../../common/validation';
 
 export const SALE_PAYMENT_METHODS = [
   'ESPECES',
@@ -25,11 +25,6 @@ export const SALE_PAYMENT_METHODS = [
 ] as const;
 export const SALE_STATUSES = ['VALIDEE', 'ANNULEE'] as const;
 export const SALE_TARIFS = ['DETAIL', 'GROS'] as const;
-
-/** Plafond de bon sens pour un montant en GNF (mille milliards). */
-const MAX_AMOUNT = 1_000_000_000_000;
-/** Plafond de bon sens pour une quantité saisie. */
-const MAX_QUANTITY = 1_000_000;
 
 export class SaleLineInputDto {
   @ApiProperty({ format: 'uuid' })
@@ -50,9 +45,7 @@ export class SaleLineInputDto {
     example: 2,
     description: 'Quantité dans l’unité choisie (2 cartons, ou 1,5 kg).',
   })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0.001)
-  @Max(MAX_QUANTITY)
+  @Quantity()
   quantiteSaisie!: number;
 
   @ApiPropertyOptional({
@@ -60,10 +53,7 @@ export class SaleLineInputDto {
     description:
       'Prix négocié d’une unité saisie (pièce ou carton), GNF. Absent : le prix indicatif. Un vendeur ne descend pas sous le prix minimum (RG-26).',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(1_000_000_000_000)
+  @Gnf({ min: 0, optional: true })
   prixUnitaire?: number;
 
   @ApiPropertyOptional({
@@ -86,17 +76,13 @@ export class SalePaymentInputDto {
     example: 25000,
     description: 'Montant réglé par ce moyen, GNF.',
   })
-  @IsInt()
-  @Min(1)
-  @Max(MAX_AMOUNT)
+  @Gnf()
   montant!: number;
 
   @ApiPropertyOptional({
     description: 'Référence de la transaction mobile (facultatif).',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
+  @Reference({ optional: true })
   reference?: string;
 }
 
@@ -116,6 +102,7 @@ export class CreateSaleDto {
       'Numéro de reçu déjà attribué par un appareil hors ligne ; absent : le serveur le donne (RG-18).',
   })
   @IsOptional()
+  @MaxLength(40)
   @Matches(/^[A-Z0-9]{1,4}-\d{6,}$/)
   numero?: string;
 
@@ -133,10 +120,7 @@ export class CreateSaleDto {
     description:
       'Remise sur la vente, GNF. Le vendeur est limité par le plafond de la boutique ; l’admin peut le dépasser (RG-04).',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   remise?: number;
 
   @ApiProperty({ type: SaleLineInputDto, isArray: true })
@@ -164,18 +148,14 @@ export class CreateSaleDto {
     description:
       'Billets donnés par le client, pour calculer la monnaie rendue (RG-07).',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   especesDonnees?: number;
 
   @ApiPropertyOptional({
     description:
       'Heure réelle de la vente, pour une vente faite hors ligne ; défaut : maintenant.',
   })
-  @IsOptional()
-  @IsISO8601()
+  @BusinessDate({ optional: true, allowTime: true })
   occurredAt?: string;
 }
 

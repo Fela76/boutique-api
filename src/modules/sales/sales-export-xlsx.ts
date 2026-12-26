@@ -1,4 +1,5 @@
 import writeExcelFile from 'write-excel-file/node';
+import { safeCell } from '../../common/validation/export-safe';
 import type { SalesExportContent } from './sales-export-pdf';
 
 const MONEY = '#,##0';
@@ -30,11 +31,11 @@ export async function buildSalesXlsx(
     format: MONEY,
   });
   const rows = content.rows.map((row) => [
-    row.numero,
+    safeCell(row.numero),
     { value: row.occurredAt, type: Date, format: 'dd/mm/yyyy hh:mm' },
     row.statut === 'ANNULEE' ? 'Annulée' : 'Validée',
-    row.vendeur,
-    row.client ?? '',
+    safeCell(row.vendeur),
+    safeCell(row.client ?? ''),
     { value: row.articles, type: Number },
     money(row.total),
     money(row.montantRegle),

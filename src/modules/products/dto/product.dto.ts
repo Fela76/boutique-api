@@ -1,25 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsBoolean,
-  IsDateString,
-  IsIn,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import {
+  CommercialName,
+  Gnf,
+  Threshold,
+  Barcode,
+  ExpiryDate,
+  SearchText,
+  ImageData,
+} from '../../../common/validation';
 
-/** Plafond de bon sens pour un montant en GNF (mille milliards). */
-const MAX_AMOUNT = 1_000_000_000_000;
-/** Une photo réduite côté web (« data:image/jpeg;base64,… ») tient largement là-dedans. */
-const MAX_IMAGE_LENGTH = 60_000;
 export const STOCK_STATES = ['NORMAL', 'FAIBLE', 'EPUISE', 'NEGATIF'] as const;
 export const PRODUCT_SORT_KEYS = ['nom', 'prixVente', 'createdAt'] as const;
 
@@ -34,8 +26,7 @@ export class CreateProductDto {
   id?: string;
 
   @ApiProperty({ example: 'Savon Lux 125 g' })
-  @IsString()
-  @Length(2, 120)
+  @CommercialName()
   nom!: string;
 
   @ApiProperty({
@@ -53,10 +44,7 @@ export class CreateProductDto {
     description:
       'Prix de vente indicatif de l’unité de base, en GNF. Absent : le prix se fixe à la vente.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixVente?: number | null;
 
   @ApiPropertyOptional({
@@ -66,10 +54,7 @@ export class CreateProductDto {
     description:
       'Prix sous lequel un vendeur ne peut pas vendre, en GNF. Absent : pas de minimum.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixMin?: number | null;
 
   @ApiPropertyOptional({
@@ -77,10 +62,7 @@ export class CreateProductDto {
     type: Number,
     description: 'Prix minimum GROS, en GNF. `null` : pas de minimum gros.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixMinGros?: number | null;
 
   @ApiPropertyOptional({
@@ -88,10 +70,7 @@ export class CreateProductDto {
     default: 0,
     description: 'Prix d’achat de référence, en GNF.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixAchat?: number;
 
   @ApiPropertyOptional({ format: 'uuid', nullable: true })
@@ -114,24 +93,19 @@ export class CreateProductDto {
     description:
       'Seuil d’alerte, en unité de base. Décimal seulement pour une unité décimale (RG-17).',
   })
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
+  @Threshold({ optional: true })
   seuilAlerte?: number;
 
   @ApiPropertyOptional({ example: '2027-03-31', nullable: true })
-  @IsOptional()
-  @IsDateString({ strict: true })
+  @ExpiryDate({ optional: true, allowTime: true })
   datePeremption?: string | null;
 
   @ApiPropertyOptional({
-    example: '6001234567890',
+    example: '6001234567899',
     nullable: true,
     description: 'Code du fabricant ou code interne.',
   })
-  @IsOptional()
-  @IsString()
-  @Length(3, 64)
+  @Barcode({ optional: true })
   codeBarres?: string | null;
 
   @ApiPropertyOptional({
@@ -140,18 +114,14 @@ export class CreateProductDto {
     description:
       'Image du produit : un chemin du web ou une adresse. `null` l’efface.',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(MAX_IMAGE_LENGTH)
+  @ImageData({ maxLength: 60_000, allowUrl: true }, { optional: true })
   imageUrl?: string | null;
 }
 
 /** L'unité ne se modifie pas. Tous les champs sont facultatifs. */
 export class UpdateProductDto {
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(2, 120)
+  @CommercialName({ optional: true })
   nom?: string;
 
   @ApiPropertyOptional({
@@ -175,10 +145,7 @@ export class UpdateProductDto {
   @ApiPropertyOptional({
     description: 'Un changement de prix est ajouté à l’historique.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixVente?: number | null;
 
   @ApiPropertyOptional({
@@ -186,10 +153,7 @@ export class UpdateProductDto {
     type: Number,
     description: '`null` enlève le prix minimum.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixMin?: number | null;
 
   @ApiPropertyOptional({
@@ -197,42 +161,31 @@ export class UpdateProductDto {
     type: Number,
     description: 'Prix minimum GROS, en GNF. `null` : pas de minimum gros.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixMinGros?: number | null;
 
   @ApiPropertyOptional({
     description: 'Un changement de prix est ajouté à l’historique.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixAchat?: number;
 
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
+  @Threshold({ optional: true })
   seuilAlerte?: number;
 
   @ApiPropertyOptional({
     nullable: true,
     description: '`null` efface la date.',
   })
-  @IsOptional()
-  @IsDateString({ strict: true })
+  @ExpiryDate({ optional: true, allowTime: true })
   datePeremption?: string | null;
 
   @ApiPropertyOptional({
     nullable: true,
     description: '`null` efface le code.',
   })
-  @IsOptional()
-  @IsString()
-  @Length(3, 64)
+  @Barcode({ optional: true })
   codeBarres?: string | null;
 
   @ApiPropertyOptional({
@@ -241,9 +194,7 @@ export class UpdateProductDto {
     description:
       'Image du produit : un chemin du web ou une adresse. `null` l’efface.',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(MAX_IMAGE_LENGTH)
+  @ImageData({ maxLength: 60_000, allowUrl: true }, { optional: true })
   imageUrl?: string | null;
 
   @ApiPropertyOptional({
@@ -266,9 +217,7 @@ export class ListProductsQueryDto extends PaginationQueryDto {
     description:
       'Nom (début ou milieu), code-barres du produit ou de son conditionnement.',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })

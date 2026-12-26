@@ -21,7 +21,7 @@ const reference: ImportReference = {
     { id: 'c-hyg', nom: 'Hygiène et beauté', actif: true },
     { id: 'c-old', nom: 'Ancienne', actif: false },
   ],
-  usedBarcodes: new Map([['6000000000001', 'Eau 1,5 l']]),
+  usedBarcodes: new Map([['6000000000004', 'Eau 1,5 l']]),
 };
 
 function row(line: number, values: RawRow['values']): RawRow {
@@ -68,7 +68,7 @@ describe('validateRows — lignes valides', () => {
         categorie: 'hygiene et BEAUTE',
         seuilAlerte: '5',
         datePeremption: '31/03/2027',
-        codeBarres: '6001234567890',
+        codeBarres: '6001234567899',
       }),
     );
 
@@ -76,7 +76,7 @@ describe('validateRows — lignes valides', () => {
       prixAchat: 1800n,
       categoryId: 'c-hyg',
       seuilAlerte: 5,
-      codeBarres: '6001234567890',
+      codeBarres: '6001234567899',
     });
     expect(valid[0]?.product.datePeremption?.toISOString()).toBe(
       '2027-03-31T00:00:00.000Z',
@@ -149,15 +149,15 @@ describe('validateRows — lignes en erreur', () => {
   });
 
   it('RG-15 : refuse un code déjà utilisé, avec le nom du produit', () => {
-    expect(messageOf({ ...base, codeBarres: '6000000000001' })).toBe(
+    expect(messageOf({ ...base, codeBarres: '6000000000004' })).toBe(
       'Ce code-barres est déjà utilisé par « Eau 1,5 l ».',
     );
   });
 
   it('RG-15 : refuse un code présent deux fois dans le fichier, en citant la première ligne', () => {
     const { valid, errors } = run(
-      row(2, { ...base, codeBarres: '6001111111111' }),
-      row(3, { ...base, nom: 'Autre', codeBarres: '6001111111111' }),
+      row(2, { ...base, codeBarres: '6001111111115' }),
+      row(3, { ...base, nom: 'Autre', codeBarres: '6001111111115' }),
     );
 
     expect(valid).toHaveLength(1);
@@ -176,9 +176,9 @@ describe('validateRows — lignes en erreur', () => {
         ...base,
         nom: 'Produit A',
         unite: 'planche',
-        codeBarres: '6002222222222',
+        codeBarres: '6002222222226',
       }),
-      row(3, { ...base, nom: 'Produit B', codeBarres: '6002222222222' }),
+      row(3, { ...base, nom: 'Produit B', codeBarres: '6002222222226' }),
     );
 
     expect(errors.map((e) => e.ligne)).toEqual([2]);

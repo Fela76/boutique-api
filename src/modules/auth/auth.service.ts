@@ -9,6 +9,8 @@ import type { User } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AppException } from '../../common/errors/app-exception';
 import { ErrorCode } from '../../common/errors/error-code';
+import { checkNewPassword } from '../../common/validation/password';
+import { validationException } from '../../common/validation/validation-error';
 import type { AuthenticatedUser } from '../../types/auth';
 import type {
   AttachDeviceResponseDto,
@@ -153,6 +155,10 @@ export class AuthService {
       throw new BadRequestException(
         'Le nouveau mot de passe doit être différent de l’actuel.',
       );
+    }
+    const weak = checkNewPassword(dto.nouveauMotDePasse, user.identifiant);
+    if (weak !== null) {
+      throw validationException([{ field: 'nouveauMotDePasse', code: weak }]);
     }
     const passwordHash = await this.hasher.hash(dto.nouveauMotDePasse);
     await this.repository.updatePassword(user.id, passwordHash);

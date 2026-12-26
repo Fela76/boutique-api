@@ -1,31 +1,28 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
-import {
-  IsBoolean,
-  IsEnum,
-  IsOptional,
-  IsString,
-  Length,
-} from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import {
+  PersonName,
+  Identifiant,
+  NewPassword,
+  SearchText,
+} from '../../../common/validation';
 
 export class CreateUserDto {
   @ApiProperty({ example: 'Mamadou Diallo' })
-  @IsString()
-  @Length(2, 80)
+  @PersonName()
   nom!: string;
 
   @ApiProperty({ example: '622000001', description: 'Souvent le téléphone.' })
-  @IsString()
-  @Length(3, 64)
+  @Identifiant()
   identifiant!: string;
 
   @ApiProperty({
     minLength: 6,
     description: 'Mot de passe provisoire, à changer à la première connexion.',
   })
-  @IsString()
-  @Length(6, 128)
+  @NewPassword({ loginField: 'identifiant' })
   motDePasseProvisoire!: string;
 
   @ApiProperty({ enum: Role })
@@ -35,9 +32,7 @@ export class CreateUserDto {
 
 export class UpdateUserDto {
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @Length(2, 80)
+  @PersonName({ optional: true })
   nom?: string;
 
   @ApiPropertyOptional({ enum: Role })
@@ -53,8 +48,7 @@ export class UpdateUserDto {
 
 export class ResetPasswordDto {
   @ApiProperty({ minLength: 6 })
-  @IsString()
-  @Length(6, 128)
+  @NewPassword()
   motDePasseProvisoire!: string;
 }
 
@@ -62,8 +56,7 @@ export class ListUsersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Recherche sur le nom ou l’identifiant.',
   })
-  @IsOptional()
-  @IsString()
+  @SearchText()
   search?: string;
 }
 

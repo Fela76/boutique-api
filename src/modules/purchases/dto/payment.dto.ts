@@ -1,20 +1,16 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, Max, Min } from 'class-validator';
+import { IsIn } from 'class-validator';
 import { SupplierDto } from '../../suppliers/dto/supplier.dto';
 import { PAYMENT_METHODS } from './purchase.dto';
-
-/** Plafond de bon sens pour un montant en GNF (mille milliards). */
-const MAX_AMOUNT = 1_000_000_000_000;
+import { Gnf } from '../../../common/validation';
 
 export class CreatePaymentDto {
   @ApiProperty({
     example: 500000,
     description: 'Montant payé, GNF : au plus le reste dû (ACH-04).',
   })
-  @IsInt()
-  @Min(1)
-  @Max(MAX_AMOUNT)
+  @Gnf()
   montant!: number;
 
   @ApiProperty({ enum: PAYMENT_METHODS })

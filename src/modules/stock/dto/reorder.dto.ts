@@ -1,13 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsBoolean,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-} from 'class-validator';
+import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
 import { STOCK_STATES, StockCategoryDto, StockUnitDto } from './stock.dto';
+import { SearchText } from '../../../common/validation';
 
 function toBoolean({ value }: { value: unknown }): unknown {
   if (value === 'true') return true;
@@ -17,9 +12,7 @@ function toBoolean({ value }: { value: unknown }): unknown {
 
 export class ReorderQueryDto {
   @ApiPropertyOptional({ description: 'Nom du produit ou du fournisseur.' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })

@@ -6,16 +6,13 @@
  *   docker compose -f docker-compose.dev.yml up -d
  *   npx prisma migrate deploy && npm run test:e2e
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { StockLedger } from '../src/modules/stock/stock-ledger';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetDatabase } from './helpers/reset-database';
@@ -123,13 +120,7 @@ describe('Sorties et corrections de stock (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     ledger = app.get(StockLedger);

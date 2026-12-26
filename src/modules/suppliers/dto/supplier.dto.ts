@@ -1,16 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsBoolean,
-  IsEmail,
-  IsIn,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  MaxLength,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import {
+  CommercialName,
+  LongText,
+  Phone,
+  Email,
+  SearchText,
+} from '../../../common/validation';
 
 export const SUPPLIER_SORT_KEYS = ['nom', 'dette'] as const;
 export type SupplierSortKey = (typeof SUPPLIER_SORT_KEYS)[number];
@@ -25,9 +23,7 @@ export class ListSuppliersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Nom, contact, quartier ou téléphone (chiffres seulement).',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({ description: 'Absent : actifs et désactivés.' })
@@ -55,10 +51,6 @@ export class ListSuppliersQueryDto extends PaginationQueryDto {
   override sortOrder: 'asc' | 'desc' = 'asc';
 }
 
-/** Un texte facultatif : vide = pas de valeur. */
-const emptyToNull = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'string' && value.trim() === '' ? null : value;
-
 export class CreateSupplierDto {
   @ApiPropertyOptional({
     format: 'uuid',
@@ -73,8 +65,7 @@ export class CreateSupplierDto {
     example: 'Grossiste Diallo',
     description: 'Nom de l’entreprise.',
   })
-  @IsString()
-  @Length(2, 120)
+  @CommercialName()
   nom!: string;
 
   @ApiPropertyOptional({
@@ -82,10 +73,7 @@ export class CreateSupplierDto {
     nullable: true,
     type: String,
   })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(120)
+  @CommercialName({ optional: true, empty: 'null' })
   contact?: string | null;
 
   @ApiPropertyOptional({
@@ -93,39 +81,25 @@ export class CreateSupplierDto {
     nullable: true,
     type: String,
   })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(30)
+  @Phone({ optional: true, empty: 'null' })
   telephone?: string | null;
 
   @ApiPropertyOptional({ example: 'Madina', nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(120)
+  @LongText({ optional: true, empty: 'null', max: 120 })
   quartier?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(250)
+  @LongText({ optional: true, empty: 'null' })
   adresse?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsEmail()
-  @MaxLength(120)
+  @Email({ optional: true, empty: 'null' })
   email?: string | null;
 }
 
 export class UpdateSupplierDto {
   @ApiPropertyOptional({ example: 'Grossiste Diallo' })
-  @IsOptional()
-  @IsString()
-  @Length(2, 120)
+  @CommercialName({ optional: true })
   nom?: string;
 
   @ApiPropertyOptional({
@@ -133,38 +107,23 @@ export class UpdateSupplierDto {
     type: String,
     description: '`null` ou vide efface la valeur.',
   })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(120)
+  @CommercialName({ optional: true, empty: 'null' })
   contact?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(30)
+  @Phone({ optional: true, empty: 'null' })
   telephone?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(120)
+  @LongText({ optional: true, empty: 'null', max: 120 })
   quartier?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsString()
-  @MaxLength(250)
+  @LongText({ optional: true, empty: 'null' })
   adresse?: string | null;
 
   @ApiPropertyOptional({ nullable: true, type: String })
-  @IsOptional()
-  @Transform(emptyToNull)
-  @IsEmail()
-  @MaxLength(120)
+  @Email({ optional: true, empty: 'null' })
   email?: string | null;
 
   @ApiPropertyOptional({

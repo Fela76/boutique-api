@@ -19,13 +19,14 @@ Référence pour `boutique-web`. Source : `src/common/errors/error-code.ts`.
 }
 ```
 
-- `message` est une chaîne, ou un tableau pour une erreur de validation.
+- `message` est une chaîne. Une saisie refusée porte `code: "VALIDATION_ERROR"` et `details.fields` (voir « Codes de message de saisie » plus bas).
 - `code` et `details` n'existent que lorsque l'interface peut agir grâce à eux. Brancher le comportement sur `code`, jamais sur le texte de `message`.
 
 ## Codes
 
 | Code                         | Statut    | `details`                       | Réaction attendue de l'interface                                                                  |
 | ---------------------------- | --------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `VALIDATION_ERROR`           | 400       | `fields` : `[{ field, code }]`  | Afficher le message de chaque code sous son champ ; mettre le focus sur le premier                |
 | `LOGIN_TEMPORARILY_LOCKED`   | 429       | `retryAfter` (s)                | Afficher le temps d'attente                                                                       |
 | `ACCOUNT_DISABLED`           | 403 / 401 | —                               | Connexion : dire que le compte est désactivé. Session en cours : prévenir, déconnecter dans 60 s  |
 | `MUST_CHANGE_PASSWORD`       | 403       | —                               | Ouvrir l'écran de changement de mot de passe                                                      |
@@ -62,3 +63,43 @@ Référence pour `boutique-web`. Source : `src/common/errors/error-code.ts`.
 Un code publié est un contrat : on ne le renomme pas.
 
 `SUPPLIER_REQUIRED_FOR_CREDIT` a été retiré avant toute publication : le fournisseur est facultatif partout (RG-23), un achat non soldé sans fournisseur reçoit un simple avertissement côté interface.
+
+## Codes de message de saisie
+
+Dans `details.fields[].code` d'une erreur `VALIDATION_ERROR`. Un code publié ne se renomme pas : le web les traduit (`messages/fr.json`). `field` est le chemin du champ (`lignes.0.quantiteSaisie`). L'API ne renvoie jamais la valeur saisie.
+
+- `text.type`
+- `text.required`
+- `text.too-short`
+- `text.too-long`
+- `text.tags`
+- `name.invalid-char`
+- `name.no-letter`
+- `name.formula`
+- `phone.invalid`
+- `identifiant.invalid`
+- `password.too-short`
+- `password.too-long`
+- `password.only-spaces`
+- `password.weak`
+- `password.same-as-login`
+- `amount.invalid`
+- `amount.min`
+- `amount.max`
+- `quantity.invalid`
+- `quantity.min`
+- `quantity.max`
+- `quantity.decimals`
+- `percent.invalid`
+- `barcode.invalid`
+- `barcode.checksum`
+- `email.invalid`
+- `legal-id.invalid`
+- `date.invalid`
+- `date.too-old`
+- `date.future`
+- `date.range`
+- `image.invalid`
+- `image.too-large`
+- `object.too-large`
+- Contrôles génériques : `field.unknown` (champ inconnu), `id.invalid`, `choice.invalid`, `boolean.invalid`, `list.invalid`, `list.size`, `list.duplicate`, `object.invalid`, `field.invalid`.

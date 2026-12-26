@@ -5,17 +5,14 @@
  *   docker compose -f docker-compose.dev.yml up -d
  *   npx prisma migrate deploy && npm run test:e2e
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { Response } from 'superagent';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { isInternalEan13 } from '../src/modules/products/ean13';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { buildXlsx } from '../src/testing/build-xlsx';
@@ -109,13 +106,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
@@ -165,7 +156,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
           unitId,
           nom: 'Riz 25 kg',
           prixVente: 250000n,
-          codeBarres: '6000000000003',
+          codeBarres: '6010000000041',
         },
         { id: p(4), boutiqueId, unitId, nom: 'Pain', prixVente: 500n },
         { id: p(5), boutiqueId, unitId, nom: 'Lait', prixVente: 3000n },
@@ -222,7 +213,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
       const unchanged = await prisma.product.findFirstOrThrow({
         where: { id: p(3) },
       });
-      expect(unchanged.codeBarres).toBe('6000000000003');
+      expect(unchanged.codeBarres).toBe('6010000000041');
     });
 
     it('un produit désactivé garde son numéro : le suivant ne le reprend pas', async () => {
@@ -250,7 +241,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
       await request(server)
         .patch(`/api/v1/products/${p(5)}`)
         .set(auth(admin))
-        .send({ codeBarres: '6009876543210' })
+        .send({ codeBarres: '6010000000119' })
         .expect(200);
 
       const product = await prisma.product.findFirstOrThrow({
@@ -314,7 +305,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
           nom: 'Carton',
           quantiteBase: 6,
           prixVente: 22000n,
-          codeBarres: '6009999999990',
+          codeBarres: '6010000000126',
         },
       });
 
@@ -373,11 +364,11 @@ describe('Code interne, étiquettes et import (e2e)', () => {
 
     const goodRows = [
       header,
-      'Lait en poudre;pièce;8000;6000;Hygiène et beauté;5;31/03/2027;6007770000001',
+      'Lait en poudre;pièce;8000;6000;Hygiène et beauté;5;31/03/2027;6010000000096',
       'Sucre en vrac;kg;9000;7000;;2,5;;',
       'Ligne cassée;planche;abc;;;;;',
-      'Doublon de code;pièce;1000;;;;;6007770000001',
-      'Code déjà pris;pièce;1000;;;;;6000000000003',
+      'Doublon de code;pièce;1000;;;;;6010000000096',
+      'Code déjà pris;pièce;1000;;;;;6010000000041',
     ].join('\r\n');
 
     it('en simulation : rapporte tout, enregistre rien', async () => {
@@ -421,7 +412,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
         prixMin: 8000n,
         prixMinGros: null,
         prixAchat: 6000n,
-        codeBarres: '6007770000001',
+        codeBarres: '6010000000096',
         categoryId: '00000000-0000-4000-8000-0000000000c1',
       });
       expect(milk.seuilAlerte.toString()).toBe('5');
@@ -461,7 +452,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
     it('lit un fichier Excel (.xlsx), nombres et textes', async () => {
       const xlsx = buildXlsx([
         ['Nom', 'Unité', 'Prix minimum', 'Code-barres'],
-        ['Thé vert', 'pièce', 1500, 6008880000001],
+        ['Thé vert', 'pièce', 1500, 6010000000102],
         ['Thé noir', 'pièce', 1600, null],
       ]);
 
@@ -474,7 +465,7 @@ describe('Code interne, étiquettes et import (e2e)', () => {
       const tea = await prisma.product.findFirstOrThrow({
         where: { nom: 'Thé vert' },
       });
-      expect(tea.codeBarres).toBe('6008880000001');
+      expect(tea.codeBarres).toBe('6010000000102');
     });
 
     it('refuse un fichier illisible ou sans les colonnes obligatoires, sans rien enregistrer', async () => {

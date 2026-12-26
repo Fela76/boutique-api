@@ -1,11 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsBoolean,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-} from 'class-validator';
+import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
+import { CommercialName } from '../../../common/validation';
 
 export class CreateCategoryDto {
   @ApiPropertyOptional({
@@ -22,16 +17,13 @@ export class CreateCategoryDto {
     description:
       'Nom affiché. Unique dans la boutique, sans tenir compte de la casse ni des accents.',
   })
-  @IsString()
-  @Length(1, 60)
+  @CommercialName({ max: 60 })
   nom!: string;
 }
 
 export class UpdateCategoryDto {
   @ApiPropertyOptional({ example: 'Boissons', description: 'Nouveau nom.' })
-  @IsOptional()
-  @IsString()
-  @Length(1, 60)
+  @CommercialName({ optional: true, max: 60 })
   nom?: string;
 
   @ApiPropertyOptional({

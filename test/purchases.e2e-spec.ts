@@ -5,16 +5,13 @@
  *   docker compose -f docker-compose.dev.yml up -d
  *   npx prisma migrate deploy && npm run test:e2e
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetDatabase } from './helpers/reset-database';
 
@@ -113,13 +110,7 @@ describe('Achats (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
@@ -538,7 +529,8 @@ describe('Achats (e2e)', () => {
       const day = await list('?from=2026-12-01&to=2026-12-01');
 
       expect(day.data.map((p) => p.numero)).toEqual(['ACH-0001']);
-      expect((await list('?from=2026-12-02&to=2026-12-01')).data).toEqual([]);
+      // Une période à l'envers est une erreur de saisie (règle « du » ≤ « au »), plus une liste vide.
+      await get('?from=2026-12-02&to=2026-12-01').expect(400);
     });
 
     it('cherche par numéro, fournisseur, nom libre et produit acheté', async () => {

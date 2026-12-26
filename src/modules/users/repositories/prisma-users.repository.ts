@@ -49,7 +49,9 @@ export class PrismaUsersRepository implements IUsersRepository {
 
   async identifiantExists(identifiant: string): Promise<boolean> {
     // eslint-disable-next-line boutique/require-boutique-id-filter -- l'identifiant est unique sur toute la plateforme
-    const count = await this.prisma.user.count({ where: { identifiant } });
+    const count = await this.prisma.user.count({
+      where: { identifiant: { equals: identifiant, mode: 'insensitive' } },
+    });
     return count > 0;
   }
 

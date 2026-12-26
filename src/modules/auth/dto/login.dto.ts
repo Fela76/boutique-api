@@ -1,15 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsOptional, IsString, IsUUID, Matches } from 'class-validator';
+import { LoginPassword, LoginIdentifiant } from '../../../common/validation';
 
 export class LoginDto {
   @ApiProperty({ example: '622000000', description: 'Souvent le téléphone.' })
-  @IsString()
-  @Length(3, 64)
+  @LoginIdentifiant()
   identifiant!: string;
 
   @ApiProperty({ minLength: 6, maxLength: 128 })
-  @IsString()
-  @Length(6, 128)
+  @LoginPassword()
   motDePasse!: string;
 
   @ApiPropertyOptional({

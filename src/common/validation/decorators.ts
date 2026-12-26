@@ -11,9 +11,11 @@ import { checkBarcode } from './barcode';
 import {
   checkBusinessDate,
   checkExpiryDate,
+  checkFilterDate,
   isOrderedPeriod,
   type DateOptions,
 } from './dates';
+import { checkImage, type ImageRule } from './image';
 import { checkIdentifiant, normalizeIdentifiant } from './identifiant';
 import { checkAmount, checkPercent, checkQuantity } from './numbers';
 import { checkNewPassword } from './password';
@@ -310,6 +312,18 @@ export function BusinessDate(
   );
 }
 
+/** Date d'un filtre de liste (« du … au … ») : réelle, 2020 à 2100, le futur est permis. */
+export function FilterDate(
+  options: FieldOptions & DateOptions = {},
+): PropertyDecorator {
+  return applyDecorators(
+    ...optionalIf(options),
+    rule('filterDate', (value) =>
+      checkFilterDate(value, { allowTime: options.allowTime === true }),
+    ),
+  );
+}
+
 /** Date de péremption : réelle, ≥ 2020-01-01, dans 10 ans au plus. */
 export function ExpiryDate(
   options: FieldOptions & DateOptions = {},
@@ -345,4 +359,49 @@ export function SearchText(): PropertyDecorator {
       return value.length <= LIMITS.search.max ? null : MessageCode.textTooLong;
     }),
   );
+}
+
+/**
+ * Identifiant saisi À LA CONNEXION : nettoyé et mis sous la même forme que ceux qu'on enregistre
+ * (« 622 00 00 01 » = « +224622000001 »), 3 à 64 caractères. Aucune autre exigence : un compte
+ * existant doit toujours pouvoir se connecter.
+ */
+export function LoginIdentifiant(): PropertyDecorator {
+  return applyDecorators(
+    Transform(({ value }: { value: unknown }) => normalizeIdentifiant(value), {
+      toClassOnly: true,
+    }),
+    rule('loginIdentifiant', (value) => {
+      if (typeof value !== 'string') {
+        return MessageCode.textType;
+      }
+      if (value.length < 3) {
+        return MessageCode.textTooShort;
+      }
+      return value.length > 64 ? MessageCode.textTooLong : null;
+    }),
+  );
+}
+
+/** Image envoyée en « data: » : jpg, png ou webp vérifiés par leurs octets, SVG refusé. */
+export function ImageData(
+  imageRule: ImageRule,
+  options: FieldOptions = {},
+): PropertyDecorator {
+  return applyDecorators(
+    ...optionalIf(options),
+    rule('image', (value) => checkImage(value, imageRule)),
+  );
+}
+
+/** Un objet JSON de taille bornée (le corps d'une opération de synchronisation). */
+export function BoundedObject(maxChars: number): PropertyDecorator {
+  return rule('boundedObject', (value) => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      return MessageCode.textType;
+    }
+    return JSON.stringify(value).length <= maxChars
+      ? null
+      : MessageCode.objectTooLarge;
+  });
 }

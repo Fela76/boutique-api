@@ -5,33 +5,28 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
-  IsDateString,
   IsIn,
-  IsNumber,
   IsOptional,
-  IsString,
   IsUUID,
-  Max,
-  MaxLength,
-  Min,
   ValidateNested,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { StockCategoryDto } from '../../stock/dto/stock.dto';
+import {
+  LongText,
+  Quantity,
+  BusinessDate,
+  SearchText,
+} from '../../../common/validation';
 
 export const INVENTORY_STATUSES = ['EN_COURS', 'VALIDE', 'ABANDONNE'] as const;
 export type InventoryStatusValue = (typeof INVENTORY_STATUSES)[number];
-
-/** Plafond de bon sens pour une quantité (un million d'unités). */
-const MAX_QUANTITY = 1_000_000;
 
 export class ListInventoriesQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Numéro (INV-003), note ou nom d’un produit compté.',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @SearchText()
   search?: string;
 
   @ApiPropertyOptional({ enum: INVENTORY_STATUSES })
@@ -49,9 +44,7 @@ export class CreateInventoryDto {
   @ApiPropertyOptional({
     description: 'Libellé libre : « Inventaire de fin d’année ».',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
+  @LongText({ optional: true, empty: 'null', max: 200 })
   note?: string;
 }
 
@@ -61,9 +54,7 @@ export class SetCountDto {
     description:
       'Quantité comptée, en unité de base. Entière si l’unité du produit ne se divise pas.',
   })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
-  @Max(MAX_QUANTITY)
+  @Quantity({ min: 'zero' })
   quantiteComptee!: number;
 }
 
@@ -71,21 +62,17 @@ export class RecordedCountDto {
   @IsUUID()
   productId!: string;
 
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
-  @Max(MAX_QUANTITY)
+  @Quantity({ min: 'zero' })
   quantiteComptee!: number;
 
   /** L'heure du comptage sur l'appareil. */
-  @IsDateString()
+  @BusinessDate({ allowTime: true })
   compteLe!: string;
 }
 
 /** Corps de l'opération `inventory.record` : pas de route HTTP. */
 export class RecordInventoryDto {
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
+  @LongText({ optional: true, empty: 'null', max: 200 })
   note?: string;
 
   @IsArray()

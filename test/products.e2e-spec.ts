@@ -5,16 +5,13 @@
  *   docker compose -f docker-compose.dev.yml up -d
  *   npx prisma migrate deploy && npm run test:e2e
  */
-import {
-  INestApplication,
-  ValidationPipe,
-  VersioningType,
-} from '@nestjs/common';
+import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { createValidationPipe } from '../src/common/validation/validation-error';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resetDatabase } from './helpers/reset-database';
 
@@ -92,13 +89,7 @@ describe('Produits (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
     server = app.getHttpServer() as App;
@@ -166,7 +157,7 @@ describe('Produits (e2e)', () => {
       seuilAlerte: 5,
       categoryId,
       supplierId,
-      codeBarres: '6001234567890',
+      codeBarres: '6010000000089',
       datePeremption: '2027-03-31',
     });
     expect(savon).toMatchObject({
@@ -194,7 +185,7 @@ describe('Produits (e2e)', () => {
 
   it('refuse un code-barres déjà porté par un produit actif, avec son identifiant', async () => {
     const owner = await prisma.product.findFirstOrThrow({
-      where: { codeBarres: '6001234567890' },
+      where: { codeBarres: '6010000000089' },
     });
     const res = await request(server)
       .post('/api/v1/products')
@@ -203,7 +194,7 @@ describe('Produits (e2e)', () => {
         nom: 'Doublon',
         unitId: pieceId,
         prixVente: 1,
-        codeBarres: '6001234567890',
+        codeBarres: '6010000000089',
       })
       .expect(409);
     const body = res.body as Envelope<null>;
@@ -213,7 +204,7 @@ describe('Produits (e2e)', () => {
 
   it("un changement de prix s'ajoute à l'historique, un renommage non", async () => {
     const owner = await prisma.product.findFirstOrThrow({
-      where: { codeBarres: '6001234567890' },
+      where: { codeBarres: '6010000000089' },
     });
     await request(server)
       .patch(`/api/v1/products/${owner.id}`)
@@ -257,7 +248,7 @@ describe('Produits (e2e)', () => {
 
   it('by-barcode trouve le produit, ou le produit d’un conditionnement', async () => {
     const owner = await prisma.product.findFirstOrThrow({
-      where: { codeBarres: '6001234567890' },
+      where: { codeBarres: '6010000000089' },
     });
     await prisma.productPackaging.create({
       data: {
@@ -267,12 +258,12 @@ describe('Produits (e2e)', () => {
         nom: 'Carton',
         quantiteBase: 24,
         prixVente: 55000n,
-        codeBarres: '6009999999990',
+        codeBarres: '6010000000126',
       },
     });
 
     const direct = await request(server)
-      .get('/api/v1/products/by-barcode/6001234567890')
+      .get('/api/v1/products/by-barcode/6010000000089')
       .set(auth(vendeur))
       .expect(200);
     expect(
@@ -281,7 +272,7 @@ describe('Produits (e2e)', () => {
     ).toBeNull();
 
     const carton = await request(server)
-      .get('/api/v1/products/by-barcode/6009999999990')
+      .get('/api/v1/products/by-barcode/6010000000126')
       .set(auth(vendeur))
       .expect(200);
     const data = (
@@ -314,7 +305,7 @@ describe('Produits (e2e)', () => {
         nom: 'Autre',
         unitId: pieceId,
         prixVente: 1,
-        codeBarres: '6009999999990',
+        codeBarres: '6010000000126',
       })
       .expect(409);
     expect((res.body as Envelope<null>).error?.code).toBe(
@@ -332,7 +323,7 @@ describe('Produits (e2e)', () => {
       .expect(200);
 
     expect(await names('search=lux')).toEqual(['Savon Lux 125 g (promo)']);
-    expect(await names('search=6009999999990')).toEqual([
+    expect(await names('search=6010000000126')).toEqual([
       'Savon Lux 125 g (promo)',
     ]);
     expect(await names(`categoryId=${categoryId}`)).toEqual([

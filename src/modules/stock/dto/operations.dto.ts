@@ -1,15 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsIn,
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsIn, IsOptional, IsUUID } from 'class-validator';
 import { MovementDto } from './movement.dto';
+import { LongText, Quantity } from '../../../common/validation';
 
 /** Motifs d'une sortie hors vente (RG-24), les mêmes que `allowedReasons('SORTIE')`. */
 export const EXIT_REASONS = [
@@ -31,9 +23,6 @@ export const CORRECTION_REASONS = [
   'AUTRE',
 ] as const;
 
-/** Plafond de bon sens pour une quantité (un million d'unités). */
-const MAX_QUANTITY = 1_000_000;
-
 export class CreateExitDto {
   @ApiPropertyOptional({
     format: 'uuid',
@@ -53,9 +42,7 @@ export class CreateExitDto {
     description:
       'Quantité sortie, en unité de base, positive. Entière si l’unité du produit ne se divise pas.',
   })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0.001)
-  @Max(MAX_QUANTITY)
+  @Quantity()
   quantite!: number;
 
   @ApiProperty({ enum: EXIT_REASONS })
@@ -65,9 +52,7 @@ export class CreateExitDto {
   @ApiPropertyOptional({
     description: 'Obligatoire quand le motif est « Autre » (REASON_INVALID).',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
+  @LongText({ optional: true, empty: 'null', max: 200 })
   precision?: string;
 
   @ApiPropertyOptional({
@@ -89,9 +74,7 @@ export class CreateCorrectionDto {
     description:
       'Quantité comptée, en unité de base. L’écart avec le stock du moment est calculé par l’API.',
   })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
-  @Max(MAX_QUANTITY)
+  @Quantity({ min: 'zero' })
   quantiteComptee!: number;
 
   @ApiProperty({ enum: CORRECTION_REASONS })
@@ -101,9 +84,7 @@ export class CreateCorrectionDto {
   @ApiPropertyOptional({
     description: 'Obligatoire quand le motif est « Autre » (REASON_INVALID).',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
+  @LongText({ optional: true, empty: 'null', max: 200 })
   precision?: string;
 }
 

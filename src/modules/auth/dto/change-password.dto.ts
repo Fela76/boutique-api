@@ -1,14 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, Length } from 'class-validator';
+import { NewPassword, LoginPassword } from '../../../common/validation';
 
 export class ChangePasswordDto {
   @ApiProperty()
-  @IsString()
-  @Length(6, 128)
+  @LoginPassword()
   motDePasseActuel!: string;
 
   @ApiProperty({ minLength: 6, maxLength: 128 })
-  @IsString()
-  @Length(6, 128)
+  @NewPassword()
   nouveauMotDePasse!: string;
 }

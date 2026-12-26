@@ -1,20 +1,9 @@
 import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsUUID,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { CreateProductDto } from '../../products/dto/product.dto';
-
-const MAX_QUANTITY = 1_000_000_000;
-const MAX_AMOUNT = 1_000_000_000_000;
+import { Gnf, Quantity, Threshold } from '../../../common/validation';
 
 /**
  * Ajouter un produit : les champs de la fiche complète (mêmes règles), plus « combien j'en ai ».
@@ -40,9 +29,7 @@ export class QuickCreateProductDto extends PickType(CreateProductDto, [
       'Combien il y en a en boutique, dans l’unité de base. 0 permis : aucun mouvement n’est alors écrit.',
     example: 30,
   })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
-  @Max(MAX_QUANTITY)
+  @Quantity({ min: 'zero' })
   quantite!: number;
 
   @ApiPropertyOptional({
@@ -73,9 +60,7 @@ export class QuickAddStockDto {
       'Combien entrent, dans l’unité ou dans le conditionnement choisi (5 cartons, ou 60 litres).',
     example: 5,
   })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0.001)
-  @Max(MAX_QUANTITY)
+  @Quantity()
   quantite!: number;
 
   @ApiPropertyOptional({
@@ -92,10 +77,7 @@ export class QuickAddStockDto {
     description:
       'Prix payé pour 1 unité (ou 1 conditionnement), GNF. Patron seulement : refusé pour un vendeur, même envoyé à la main. Sans prix, le stock entre en « Arrivage » et le produit va dans « À compléter ».',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(MAX_AMOUNT)
+  @Gnf({ min: 0, optional: true })
   prixUnitaire?: number;
 
   @ApiPropertyOptional({
@@ -174,9 +156,7 @@ export class QuickAddSettingsDto {
       'Seuil d’alerte proposé aux produits ajoutés sans seuil (0 : aucun). Dans l’unité de base du produit.',
     example: 5,
   })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
-  @Max(MAX_QUANTITY)
+  @Threshold()
   seuilParDefaut!: number;
 }
 

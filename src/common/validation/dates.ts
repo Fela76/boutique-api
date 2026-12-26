@@ -12,6 +12,7 @@ const DATE_TIME =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
 const DAY_MS = 86_400_000;
 const EARLIEST = Date.parse(EARLIEST_BUSINESS_DATE);
+const LATEST_FILTER = Date.UTC(2100, 11, 31, 23, 59, 59);
 
 /** Lit « AAAA-MM-JJ » : le jour doit exister (pas de 31 février). */
 function parseDay(text: string): number | null {
@@ -76,6 +77,27 @@ export function checkBusinessDate(
     ? startOfDay(now) + (FUTURE_TOLERANCE_DAYS + 1) * DAY_MS
     : now.getTime() + FUTURE_TOLERANCE_DAYS * DAY_MS + 1;
   return moment >= limit ? MessageCode.dateFuture : null;
+}
+
+/**
+ * Date d'un FILTRE de liste (« du … au … ») : réelle, entre 2020-01-01 et 2100-12-31. Contrairement à
+ * la date d'une opération, elle peut être dans le futur (« ce mois-ci » finit dans quelques jours).
+ */
+export function checkFilterDate(
+  value: unknown,
+  options: DateOptions = {},
+): MessageCodeValue | null {
+  if (typeof value !== 'string') {
+    return MessageCode.dateInvalid;
+  }
+  const moment = parseMoment(value, options.allowTime === true);
+  if (moment === null) {
+    return MessageCode.dateInvalid;
+  }
+  if (moment < EARLIEST) {
+    return MessageCode.dateTooOld;
+  }
+  return moment > LATEST_FILTER ? MessageCode.dateRange : null;
 }
 
 /** Date de péremption : réelle, pas avant 2020-01-01, dans 10 ans au plus. */
