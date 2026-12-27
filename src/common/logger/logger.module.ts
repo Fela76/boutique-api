@@ -22,6 +22,9 @@ import type { Env } from '../../config/env.validation';
               'req.body.motDePasse',
               'req.body.nouveauMotDePasse',
               'req.body.refreshToken',
+              // Récupération du mot de passe : jeton du lien, code reçu par e-mail.
+              'req.body.jeton',
+              'req.body.code',
             ],
             ...(isDev
               ? {

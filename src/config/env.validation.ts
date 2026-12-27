@@ -21,6 +21,12 @@ export interface Env {
   CLOUDINARY_CLOUD_NAME: string;
   CLOUDINARY_API_KEY: string;
   CLOUDINARY_API_SECRET: string;
+  MAIL_PROVIDER: 'console' | 'brevo';
+  BREVO_API_KEY: string;
+  MAIL_FROM_EMAIL: string;
+  MAIL_FROM_NAME: string;
+  /** Adresse publique du site, pour les liens des e-mails (jamais l'en-tête Host). */
+  WEB_URL: string;
 }
 
 const NODE_ENVS = ['development', 'test', 'production'] as const;
@@ -79,6 +85,13 @@ function readNodeEnv(raw: Raw, errors: string[]): Env['NODE_ENV'] {
   return match;
 }
 
+function readMailProvider(raw: Raw, errors: string[]): Env['MAIL_PROVIDER'] {
+  const value = readOptionalString(raw, 'MAIL_PROVIDER') || 'console';
+  if (value === 'console' || value === 'brevo') return value;
+  errors.push('MAIL_PROVIDER doit valoir console ou brevo.');
+  return 'console';
+}
+
 export function validateEnv(raw: Raw): Env {
   const errors: string[] = [];
   const nodeEnv = readNodeEnv(raw, errors);
@@ -103,7 +116,29 @@ export function validateEnv(raw: Raw): Env {
     CLOUDINARY_CLOUD_NAME: readOptionalString(raw, 'CLOUDINARY_CLOUD_NAME'),
     CLOUDINARY_API_KEY: readOptionalString(raw, 'CLOUDINARY_API_KEY'),
     CLOUDINARY_API_SECRET: readOptionalString(raw, 'CLOUDINARY_API_SECRET'),
+    MAIL_PROVIDER: readMailProvider(raw, errors),
+    BREVO_API_KEY: readOptionalString(raw, 'BREVO_API_KEY'),
+    MAIL_FROM_EMAIL: readOptionalString(raw, 'MAIL_FROM_EMAIL'),
+    MAIL_FROM_NAME: readOptionalString(raw, 'MAIL_FROM_NAME') || 'Boutik',
+    WEB_URL: '',
   };
+  env.WEB_URL = (readOptionalString(raw, 'WEB_URL') || env.WEB_ORIGIN).replace(
+    /\/+$/,
+    '',
+  );
+
+  if (env.MAIL_PROVIDER === 'brevo') {
+    if (env.BREVO_API_KEY === '') {
+      errors.push(
+        'BREVO_API_KEY est obligatoire quand MAIL_PROVIDER vaut brevo.',
+      );
+    }
+    if (env.MAIL_FROM_EMAIL === '') {
+      errors.push(
+        'MAIL_FROM_EMAIL est obligatoire quand MAIL_PROVIDER vaut brevo.',
+      );
+    }
+  }
 
   if (
     env.JWT_ACCESS_SECRET !== '' &&

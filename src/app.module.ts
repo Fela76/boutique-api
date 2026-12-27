@@ -9,6 +9,7 @@ import { PermissionGuard } from './common/guards/permission.guard';
 import { SessionActiveGuard } from './common/guards/session-active.guard';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { LoggerModule } from './common/logger/logger.module';
+import { MailModule } from './common/mail/mail.module';
 import { validateEnv, type Env } from './config/env.validation';
 import { AnomaliesModule } from './modules/anomalies/anomalies.module';
 import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
@@ -33,8 +34,12 @@ import { UnitsModule } from './modules/units/units.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 import {
+  FORGOT_LIMIT_PER_IP_PER_HOUR,
+  HOUR_MS,
   isLoginRequest,
   LOGIN_LIMIT_PER_IP,
+  pathEndsWith,
+  RESET_LIMIT_PER_IP_PER_HOUR,
   userOrIpTracker,
 } from './common/throttling/trackers';
 
@@ -42,6 +47,7 @@ import {
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     LoggerModule,
+    MailModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => [
@@ -57,6 +63,18 @@ import {
           ttl: 60_000,
           limit: LOGIN_LIMIT_PER_IP,
           skipIf: (context) => !isLoginRequest(context),
+        },
+        {
+          name: 'forgotIp',
+          ttl: HOUR_MS,
+          limit: FORGOT_LIMIT_PER_IP_PER_HOUR,
+          skipIf: (context) => !pathEndsWith(context, '/auth/forgot-password'),
+        },
+        {
+          name: 'resetIp',
+          ttl: HOUR_MS,
+          limit: RESET_LIMIT_PER_IP_PER_HOUR,
+          skipIf: (context) => !pathEndsWith(context, '/auth/reset-password'),
         },
       ],
     }),

@@ -4,6 +4,8 @@ export * from './decorators';
 export * from './identifiant';
 export * from './image';
 export * from './numbers';
+export * from './one-time-code';
+export * from './recovery-fields';
 export * from './password';
 export * from './phone';
 export * from './rules';

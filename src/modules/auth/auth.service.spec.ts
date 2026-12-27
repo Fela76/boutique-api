@@ -187,6 +187,8 @@ function makeUser(overrides: Partial<User> = {}): User {
     doitChangerMdp: false,
     echecsConnexion: 0,
     bloqueJusqua: null,
+    email: null,
+    emailVerifiedAt: null,
     createdAt: NOW,
     updatedAt: NOW,
     ...overrides,
