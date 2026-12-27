@@ -59,6 +59,13 @@ Référence pour `boutique-web`. Source : `src/common/errors/error-code.ts`.
 | `IMAGE_TOO_LARGE`            | 413       | `maxKo`                         | Choisir une image plus légère                                                                     |
 | `IMAGE_INVALID`              | 422       | —                               | Choisir une image jpg, png ou webp                                                                |
 | `WRONG_PASSWORD`             | 403       | —                               | Redemander le mot de passe actuel                                                                 |
+| `EMAIL_NOT_ALLOWED`          | 403       | —                               | Cacher le champ e-mail (réservé au patron)                                                        |
+| `EMAIL_ALREADY_USED`         | 409       | —                               | Surligner le champ e-mail                                                                         |
+| `EMAIL_CODE_INVALID`         | 400       | `restants`                      | Afficher « Code incorrect, X essais restants »                                                    |
+| `EMAIL_CODE_EXPIRED`         | 410       | —                               | Proposer « Recevoir un nouveau code »                                                             |
+| `EMAIL_CODE_TOO_MANY`        | 429       | —                               | Proposer « Recevoir un nouveau code »                                                             |
+| `MAIL_UNAVAILABLE`           | 502       | —                               | « L'e-mail n'a pas pu partir, réessayez dans un instant »                                         |
+| `RESET_LINK_INVALID`         | 410       | —                               | Message clair et bouton « Recevoir un nouveau lien »                                              |
 
 Un code publié est un contrat : on ne le renomme pas.
 

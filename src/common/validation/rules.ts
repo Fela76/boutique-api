@@ -71,6 +71,7 @@ export const MessageCode = {
   barcodeInvalid: 'barcode.invalid',
   barcodeChecksum: 'barcode.checksum',
   emailInvalid: 'email.invalid',
+  codeInvalid: 'code.invalid',
   legalIdInvalid: 'legal-id.invalid',
   dateInvalid: 'date.invalid',
   dateTooOld: 'date.too-old',

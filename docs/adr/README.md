@@ -17,3 +17,4 @@ Une décision structurante = un fichier `NNNN-titre.md` : contexte, décision, c
 | [0011](0011-ajout-rapide-entree-de-stock-et-cout-inconnu.md) | Ajout rapide, entrée de stock et coût inconnu    | Accepté |
 | [0012](0012-controle-des-saisies.md)                         | Contrôle des saisies                             | Accepté |
 | [0013](0013-profils-de-boutique-et-suggestions.md)           | Profils de boutique et suggestions de noms       | Accepté |
+| [0014](0014-recuperation-mot-de-passe-par-email.md)          | Récupération du mot de passe par e-mail (patron) | Accepté |

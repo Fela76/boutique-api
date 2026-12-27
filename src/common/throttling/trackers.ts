@@ -4,6 +4,7 @@
  */
 import type { ExecutionContext } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { normalizeIdentifiant } from '../validation/identifiant';
 
 export interface TrackedRequest {
   ip?: string;
@@ -16,6 +17,13 @@ export interface TrackedRequest {
 export const LOGIN_LIMIT_PER_ACCOUNT = 5;
 /** Plafond par adresse, tous comptes confondus : freine qui essaie beaucoup d'identifiants. */
 export const LOGIN_LIMIT_PER_IP = 30;
+
+/** « Mot de passe oublié » : 3 demandes par heure pour un même compte, 10 par heure par adresse. */
+export const FORGOT_LIMIT_PER_ACCOUNT_PER_HOUR = 3;
+export const FORGOT_LIMIT_PER_IP_PER_HOUR = 10;
+/** Réinitialisation par lien : 10 par heure par adresse. */
+export const RESET_LIMIT_PER_IP_PER_HOUR = 10;
+export const HOUR_MS = 3_600_000;
 
 const jwt = new JwtService();
 
@@ -49,4 +57,20 @@ export function loginTracker(req: TrackedRequest): string {
 export function isLoginRequest(context: ExecutionContext): boolean {
   const req = context.switchToHttp().getRequest<TrackedRequest>();
   return req.path?.endsWith('/auth/login') === true;
+}
+
+/** Le compte visé par « mot de passe oublié », sous sa forme enregistrée : « 622 00 00 01 » = « 622000001 ». */
+export function forgotAccountTracker(req: TrackedRequest): string {
+  const body = req.body as { identifiant?: unknown } | undefined;
+  const normalized = normalizeIdentifiant(body?.identifiant);
+  const key = typeof normalized === 'string' ? normalized.slice(0, 120) : '';
+  return `forgot:${key}`;
+}
+
+export function pathEndsWith(
+  context: ExecutionContext,
+  suffix: string,
+): boolean {
+  const req = context.switchToHttp().getRequest<TrackedRequest>();
+  return req.path?.endsWith(suffix) === true;
 }

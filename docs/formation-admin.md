@@ -62,6 +62,14 @@ Réglages est une liste de sections (sur ordinateur, la liste est à gauche et l
 - **Détail et gros** : le rapport des ventes sépare ce qui s'est vendu au détail, en gros, et « Non classé » (les ventes faites avant l'arrivée des tarifs). Les prix pratiqués montrent, par produit, le tarif, le prix le plus bas, le plus haut et le prix moyen. Le PDF et l'Excel les reprennent.
   Écran Rapports : ventes, meilleures ventes, stock, dépenses, dettes. Export **PDF** ou **Excel** par le bouton de téléchargement. Le bénéfice affiché est estimé au prix d'achat.
 
+## Mot de passe oublié (patron)
+
+- **Ajoutez votre e-mail dès maintenant** : Réglages > Mon profil > « E-mail de récupération ». Saisissez l'adresse et votre mot de passe actuel, puis le code à 6 chiffres reçu par e-mail (valable 10 minutes, 5 essais). Tant que l'adresse n'est pas vérifiée, l'accueil vous le rappelle. **Sans e-mail vérifié, personne ne peut vous aider** si vous oubliez votre mot de passe.
+- **Si vous l'oubliez** : écran de connexion > « Mot de passe oublié ? » > votre identifiant ou votre e-mail. Un lien arrive par e-mail (regardez aussi les **spams**), valable 30 minutes et une seule fois. Touchez-le, choisissez le nouveau mot de passe, puis connectez-vous.
+- L'application répond toujours la même chose, que l'adresse existe ou non : c'est voulu, pour ne rien révéler à un inconnu.
+- Après le changement, **tous vos appareils sont déconnectés** et vous recevez un e-mail de confirmation. Si ce n'est pas vous, appelez le numéro de la boutique indiqué dans l'e-mail. Un téléphone resté hors ligne peut encore accepter l'ancien mot de passe jusqu'à sa prochaine connexion à Internet (7 jours au plus).
+- **Vos vendeurs** n'ont pas d'e-mail : s'ils oublient leur mot de passe, réinitialisez-le vous-même (Réglages > Équipe).
+
 ## Sauvegardes et sécurité
 
 - Les sauvegardes tournent chaque nuit (voir `mise-en-service.md`). **Chaque mois**, faites le test de restauration.

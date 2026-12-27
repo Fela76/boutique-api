@@ -13,14 +13,19 @@ Guide pour mettre l'application en ligne, une seule fois, puis la garder en vie.
 
 API (`boutique-api/.env`, modèle : `.env.example`) :
 
-| Variable                | Rôle                                                           |
-| ----------------------- | -------------------------------------------------------------- |
-| `NODE_ENV=production`   | mode production                                                |
-| `DATABASE_URL`          | adresse **poolée** Neon (contient `-pooler`)                   |
-| `DIRECT_URL`            | adresse **directe** Neon (sans `-pooler`), pour les migrations |
-| `JWT_ACCESS_SECRET`     | longue phrase au hasard (32 caractères ou plus)                |
-| `WEB_ORIGIN`            | `https://` + le domaine                                        |
-| `SWAGGER_ENABLED=false` | cacher la documentation technique                              |
+| Variable                | Rôle                                                                       |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `NODE_ENV=production`   | mode production                                                            |
+| `DATABASE_URL`          | adresse **poolée** Neon (contient `-pooler`)                               |
+| `DIRECT_URL`            | adresse **directe** Neon (sans `-pooler`), pour les migrations             |
+| `JWT_ACCESS_SECRET`     | longue phrase au hasard (32 caractères ou plus)                            |
+| `WEB_ORIGIN`            | `https://` + le domaine                                                    |
+| `SWAGGER_ENABLED=false` | cacher la documentation technique                                          |
+| `MAIL_PROVIDER`         | `brevo` pour envoyer de vrais e-mails ; `console` sinon (défaut)           |
+| `BREVO_API_KEY`         | clé API Brevo (obligatoire avec `brevo`)                                   |
+| `MAIL_FROM_EMAIL`       | adresse d'expédition vérifiée chez Brevo (obligatoire avec `brevo`)        |
+| `MAIL_FROM_NAME`        | nom affiché (défaut « Boutik »)                                            |
+| `WEB_URL`               | adresse publique du site, pour les liens des e-mails (vide : `WEB_ORIGIN`) |
 
 Web (`boutique-web/.env.local`) : `BACKEND_URL=http://api:3000`.
 
@@ -59,6 +64,34 @@ Pour chaque client :
 - Le profil ne se change pas dans l'application et ne se corrige pas par une simple modification en base : les listes de départ ne suivraient pas. Une erreur de profil se répare en refaisant une base neuve, tant qu'elle est vide.
 - Une mise à jour de l'application est la même pour tous les profils ; elle ne touche pas aux catégories ni aux unités du client.
 
+## 3 ter. E-mails de récupération du mot de passe (Brevo)
+
+Le patron qui oublie son mot de passe reçoit un lien par e-mail (ADR 0014). Sans configuration, `MAIL_PROVIDER=console` : **aucun e-mail ne part** ; le code ou le lien est écrit dans les journaux de l'API (utile seulement pour essayer). Pour de vrais e-mails :
+
+1. **Créer un compte Brevo** (brevo.com, offre gratuite : environ 300 e-mails par jour, largement assez).
+2. **Vérifier l'expéditeur** : Brevo > Expéditeurs, domaines et IP dédiées > Ajouter un expéditeur. Brevo envoie un e-mail de confirmation à cette adresse ; cliquez sur le lien.
+3. **Créer la clé API** : Brevo > SMTP et API > Clés API > Générer une clé. Copiez-la tout de suite (elle ne s'affiche qu'une fois) et ne l'envoyez à personne.
+4. **Sur l'API** (Render en développement, `.env` sur le VPS du client), ajouter :
+
+   | Variable          | Valeur                                                                                     |
+   | ----------------- | ------------------------------------------------------------------------------------------ |
+   | `MAIL_PROVIDER`   | `brevo`                                                                                    |
+   | `BREVO_API_KEY`   | la clé de l'étape 3                                                                        |
+   | `MAIL_FROM_EMAIL` | l'adresse vérifiée à l'étape 2                                                             |
+   | `MAIL_FROM_NAME`  | le nom de la boutique (facultatif)                                                         |
+   | `WEB_URL`         | l'adresse du site web (Vercel aujourd'hui, le vrai domaine à la livraison), sans `/` final |
+
+   Le site web (Vercel) **n'a aucune variable à ajouter** : c'est l'API qui écrit les liens.
+
+5. Redémarrer l'API : sans clé ou sans expéditeur, elle **refuse de démarrer** avec un message qui nomme la variable manquante.
+6. Essayer : Réglages > Mon profil > « E-mail de récupération » ; le code arrive par e-mail ; puis « Mot de passe oublié ? » sur l'écran de connexion.
+
+**Avant la livraison d'un client : un nom de domaine à lui, avec SPF, DKIM et DMARC.** Sans domaine vérifié, les e-mails partent d'une adresse « gratuite » et risquent d'arriver **dans les spams**, voire d'être refusés. Brevo > Expéditeurs, domaines > Domaines : il affiche les trois lignes DNS à copier chez le vendeur du nom de domaine. Tant que ce n'est pas fait, dites au patron de regarder dans les spams.
+
+À savoir sur la version de développement : Render (offre gratuite) s'endort ; la première demande peut mettre une minute, l'écran affiche « Envoi en cours… » pendant ce temps. Sur Vercel et Render, l'API voit l'adresse du serveur web et non celle du visiteur : la limite de 10 demandes par heure est partagée entre tous les visiteurs. Sur le VPS du client (Caddy devant l'API), elle redevient par visiteur.
+
+Le lien de réinitialisation est de la forme `WEB_URL/reinitialiser-mot-de-passe#jeton=…` : le jeton est après le « # » et n'arrive donc jamais dans les journaux du serveur web ni de Vercel.
+
 ## 4. Sauvegardes (tous les jours)
 
 Commande (sur le serveur ou une machine de confiance, avec `pg_dump` installé) :
@@ -93,8 +126,9 @@ Le script refuse d'écraser une base qui contient déjà des données, sauf avec
 
 ## 7. En cas de problème
 
-| Symptôme                          | À faire                                                                           |
-| --------------------------------- | --------------------------------------------------------------------------------- |
-| `/api/health` ne répond pas       | `docker compose logs api` ; vérifier `DATABASE_URL`                               |
-| Les ventes restent « en attente » | vérifier le réseau du téléphone, puis l'écran Synchronisation                     |
-| Base abîmée                       | restaurer la dernière sauvegarde dans une base neuve, puis changer `DATABASE_URL` |
+| Symptôme                          | À faire                                                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/health` ne répond pas       | `docker compose logs api` ; vérifier `DATABASE_URL`                                                                                   |
+| Les ventes restent « en attente » | vérifier le réseau du téléphone, puis l'écran Synchronisation                                                                         |
+| Base abîmée                       | restaurer la dernière sauvegarde dans une base neuve, puis changer `DATABASE_URL`                                                     |
+| Le patron ne reçoit pas l'e-mail  | regarder les spams ; `MAIL_PROVIDER=brevo` ? expéditeur vérifié chez Brevo ? `docker compose logs api` (erreur d'envoi, sans le lien) |

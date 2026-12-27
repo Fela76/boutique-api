@@ -71,7 +71,7 @@ La V1 couvre la vente au quotidien et ce qu'il faut pour qu'elle soit juste : pr
 
 ## 5. User stories et critères d'acceptation
 
-63 stories réparties en 9 modules. Priorité P1 = indispensable au lancement, P2 = attendu en V1 mais peut arriver en fin de V1. Admin = administrateur.
+71 stories réparties en 9 modules. Priorité P1 = indispensable au lancement, P2 = attendu en V1 mais peut arriver en fin de V1. Admin = administrateur.
 
 ### 5.1 Comptes et accès
 
@@ -82,6 +82,21 @@ La V1 couvre la vente au quotidien et ce qu'il faut pour qu'elle soit juste : pr
 | CPT-03 | En tant qu'admin, je crée, modifie et désactive un compte vendeur.                                  | Un compte désactivé ne peut plus se connecter, même hors ligne après la prochaine synchronisation. Ses ventes passées restent. | P1   |
 | CPT-04 | En tant qu'admin, je réinitialise le mot de passe d'un vendeur.                                     | Le vendeur doit changer le mot de passe à la connexion suivante.                                                               | P1   |
 | CPT-05 | En tant que vendeur, je ne vois que les écrans de mon profil.                                       | Les accès sont vérifiés par le serveur, pas seulement masqués dans l'interface.                                                | P1   |
+
+### 5.1 bis Récupération du mot de passe du patron
+
+Seul le **patron** (compte administrateur) peut avoir un e-mail de récupération. Les vendeurs n'en ont pas : le patron les débloque (CPT-04). Pas de codes de secours. Décision : ADR 0014.
+
+| ID     | Story                                                                       | Critères d'acceptation                                                                                                                                                                                                                                                                                         | Prio |
+| ------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| REC-01 | En tant que patron, j'ajoute un e-mail de récupération.                     | Réglages > Mon profil. Le mot de passe actuel est exigé. Un code à 6 chiffres part vers la nouvelle adresse (valable 10 minutes, 5 essais, puis nouveau code). L'adresse ne sert qu'une fois vérifiée. Une adresse appartient à un seul compte. L'API refuse un e-mail sur un compte vendeur.                  | P1   |
+| REC-02 | En tant que patron, je change mon e-mail de récupération en sécurité.       | Mot de passe actuel et nouveau code exigés. Un message d'avertissement part vers l'ANCIENNE adresse vérifiée (sans écrire la nouvelle en clair).                                                                                                                                                               | P1   |
+| REC-03 | En tant que patron sans e-mail vérifié, je suis invité à en ajouter un.     | Rappel discret sur l'accueil : « Ajoutez un e-mail pour pouvoir récupérer votre mot de passe. » Il disparaît dès que l'adresse est vérifiée. Rien pour un vendeur.                                                                                                                                             | P2   |
+| REC-04 | En tant que patron, je demande un lien si j'ai oublié mon mot de passe.     | Écran de connexion > « Mot de passe oublié ? », page publique. Identifiant ou e-mail. Réponse TOUJOURS identique (compte inconnu, vendeur, sans e-mail, non vérifié, désactivé). L'e-mail ne part que pour un patron actif avec un e-mail vérifié. Limites : 3 par heure par compte, 10 par heure par adresse. | P1   |
+| REC-05 | En tant que patron, je choisis un nouveau mot de passe avec le lien.        | Le lien vaut 30 minutes et sert une seule fois ; un lien plus récent remplace les anciens. Règle du nouveau mot de passe du catalogue. Lien expiré, utilisé ou faux : message clair et bouton « Recevoir un nouveau lien ».                                                                                    | P1   |
+| REC-06 | En tant que patron, mon compte est protégé après le changement.             | Toutes les sessions sont fermées et les liens en attente annulés ; l'obligation de changer le mot de passe est levée ; un e-mail de confirmation (date, heure, téléphone de la boutique) part ; l'action est inscrite au journal d'audit, sans donnée sensible. Retour à la connexion avec un message.         | P1   |
+| REC-07 | En tant que patron, un autre appareil ne garde pas mon ancien mot de passe. | Un appareil resté hors ligne accepte l'ancien mot de passe jusqu'à sa prochaine connexion au réseau (7 jours au plus). Dès qu'il parle au serveur, la session est refusée et la copie locale du mot de passe est effacée.                                                                                      | P1   |
+| REC-08 | En tant qu'exploitant, je choisis comment les e-mails partent.              | `MAIL_PROVIDER=console` (développement : l'e-mail est écrit dans les journaux) ou `brevo` (API HTTP). `brevo` sans clé : l'API refuse de démarrer, avec un message clair. Les liens utilisent `WEB_URL`, jamais l'en-tête Host.                                                                                | P1   |
 
 ### 5.2 Produits, catégories et codes-barres
 
