@@ -37,6 +37,12 @@ Un produit n'est pas dans l'application ? Vous pouvez l'ajouter vous-même, en m
 
 Vous n'avez pas à écrire de prix : le patron le complétera. Il verra dans sa liste « À compléter » ce que vous avez ajouté.
 
+**Les noms vous sont proposés** (boutique d’électronique et d’électroménager) : tapez les deux ou trois premières lettres du nom, par exemple **char**. Une liste apparaît sous le champ : touchez **Chargeur Samsung 25 W** et le nom _et la catégorie_ se remplissent tout seuls. Vous pouvez ensuite changer le nom (la taille, la marque…). Ce ne sont que des idées de noms : aucun prix, aucun stock n’est ajouté. Cela marche aussi sans Internet. Les produits que vous avez déjà créés sont proposés en premier.
+
+![Les noms proposés pendant la frappe](images/suggestions-noms.png)
+
+Si le nom existe déjà, l’application vous propose d’**ajouter du stock à ce produit** plutôt que d’en créer un deuxième.
+
 **Plusieurs produits à la suite** : cochez cette case pour ranger tout un rayon. L'écran se vide après chaque produit ; touchez **Terminer** à la fin pour voir le résumé.
 
 ### Un produit manque pendant une vente

@@ -53,6 +53,7 @@ export class UnitsService {
       code,
       nom,
       decimale: dto.decimale,
+      ordre: nextOrder(units),
     });
     return toResponse(unit);
   }
@@ -110,6 +111,15 @@ function assertNameFree(
   }
 }
 
+/**
+ * Une boutique dont les unités ont un ordre (profil ELECTRONIQUE, ADR 0013) met la nouvelle à la
+ * suite ; sans ordre (profil GENERAL) elle reste à 0 et le tri par nom d’avant continue.
+ */
+function nextOrder(units: readonly Unit[]): number {
+  const highest = Math.max(0, ...units.map((unit) => unit.ordre));
+  return highest > 0 ? highest + 1 : 0;
+}
+
 function toResponse(unit: Unit): UnitResponseDto {
   return {
     id: unit.id,
@@ -117,5 +127,6 @@ function toResponse(unit: Unit): UnitResponseDto {
     nom: unit.nom,
     decimale: unit.decimale,
     actif: unit.actif,
+    ordre: unit.ordre,
   };
 }

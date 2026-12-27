@@ -145,16 +145,23 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
         nom: string;
         decimale: boolean;
         actif: boolean;
+        ordre: number;
         seq: string;
       }[]
     >(Prisma.sql`
-      SELECT "id", "nom", "decimale", "actif", "change_seq"::text AS "seq"
+      SELECT "id", "nom", "decimale", "actif", "ordre", "change_seq"::text AS "seq"
       FROM "units"
       WHERE "boutique_id" = ${b}::uuid AND "change_seq" > ${since}
       ORDER BY "change_seq" ASC LIMIT ${limit}`);
     return rows.map((r) => ({
       seq: big(r.seq),
-      row: { id: r.id, nom: r.nom, decimale: r.decimale, actif: r.actif },
+      row: {
+        id: r.id,
+        nom: r.nom,
+        decimale: r.decimale,
+        actif: r.actif,
+        ordre: r.ordre,
+      },
     }));
   }
 
@@ -238,6 +245,7 @@ export class PrismaSyncPullRepository implements ISyncPullRepository {
     if (row === null) return null;
     return {
       nom: row.nom,
+      profil: row.profil,
       adresse: row.adresse,
       telephone: row.telephone,
       plafondRemisePct: row.plafondRemisePct,

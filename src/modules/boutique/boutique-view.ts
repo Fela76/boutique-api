@@ -19,6 +19,7 @@ export function toBoutiqueResponse(
   return {
     id: boutique.id,
     nom: boutique.nom,
+    profil: boutique.profil,
     slogan: boutique.slogan,
     adresse: boutique.adresse,
     quartier: boutique.quartier,

@@ -78,8 +78,11 @@ $env:SEED_BOUTIQUE_NOM = "Nom de la boutique"
 $env:SEED_ADMIN_NOM = "Nom de l'administrateur"
 $env:SEED_ADMIN_IDENTIFIANT = "identifiant"
 $env:SEED_ADMIN_MOT_DE_PASSE = "Provisoire2026"
+$env:SEED_PROFIL = "ELECTRONIQUE"
 npm run seed
 ```
+
+**`SEED_PROFIL`** choisit les unités, catégories et dépenses de départ (ADR 0013). **Pour le client (électronique et électroménager) : `ELECTRONIQUE`.** Pour une alimentation générale : `GENERAL` (ou ne rien mettre). Le profil ne se change plus ensuite ; le patron peut en revanche tout renommer, désactiver ou compléter.
 
 3. Fermez la fenêtre PowerShell. L'administrateur changera ce mot de passe à sa première connexion.
 

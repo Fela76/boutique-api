@@ -62,4 +62,11 @@ export class UnitResponseDto {
 
   @ApiProperty()
   actif!: boolean;
+
+  @ApiProperty({
+    example: 1,
+    description:
+      'Position d’affichage (1, 2, 3…) ; 0 = pas d’ordre voulu, tri par nom.',
+  })
+  ordre!: number;
 }

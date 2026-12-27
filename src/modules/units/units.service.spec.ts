@@ -37,7 +37,7 @@ class InMemoryUnitsRepository implements IUnitsRepository {
     return Promise.resolve(
       this.units
         .filter((unit) => unit.boutiqueId === boutiqueId)
-        .sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
+        .sort((a, b) => a.ordre - b.ordre || a.nom.localeCompare(b.nom, 'fr')),
     );
   }
 
@@ -68,6 +68,7 @@ class InMemoryUnitsRepository implements IUnitsRepository {
       id,
       boutiqueId,
       ...data,
+      ordre: data.ordre ?? 0,
       actif: true,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -121,6 +122,32 @@ describe('UnitsService', () => {
         decimale: false,
         actif: true,
       });
+    });
+
+    it('garde ordre 0 quand la boutique n’a pas d’ordre (profil GENERAL)', async () => {
+      repository.seed(BOUTIQUE, 'SAC', 'sac');
+      const unit = await service.create(admin, {
+        nom: 'planche',
+        decimale: false,
+      });
+
+      expect(unit.ordre).toBe(0);
+    });
+
+    it('met la nouvelle unité à la suite quand la boutique a un ordre (profil ELECTRONIQUE)', async () => {
+      const first = repository.seed(BOUTIQUE, 'PIECE', 'pièce');
+      first.ordre = 1;
+      const second = repository.seed(BOUTIQUE, 'PAIRE', 'paire');
+      second.ordre = 2;
+
+      const unit = await service.create(admin, {
+        nom: 'planche',
+        decimale: false,
+      });
+      const listed = await service.list(admin);
+
+      expect(unit.ordre).toBe(3);
+      expect(listed.map((u) => u.nom)).toEqual(['pièce', 'paire', 'planche']);
     });
 
     it('garde le choix décimal', async () => {
