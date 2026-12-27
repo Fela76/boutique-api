@@ -162,6 +162,11 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Web : suggestions de noms (fichier local d’articles courants, recherche sans accents, nom + catégorie remplis) dans « Ajouter un produit », « Créer ce produit » pendant une vente et la série « plusieurs produits à la suite », pour le profil `ELECTRONIQUE` seulement, sans Internet ; puces « Vendu par » dans l’ordre du profil.
   - À la mise en ligne : appliquer la migration sur Neon (`prisma migrate deploy`), puis fermer et rouvrir l’application sur les téléphones. Le client est créé par le seed avec `SEED_PROFIL=ELECTRONIQUE`.
 
+- [x] **MP-01 — Récupération du mot de passe du patron par e-mail** · API + Web (ADR 0014, PRD REC-01 à REC-08)
+  - API : colonnes additives `users.email` et `users.email_verified_at`, tables `email_verifications` et `password_reset_tokens` (migration `20261227120000_mot_de_passe_oublie`) ; `MailPort` (adaptateurs `console` et `brevo`) ; `GET`/`POST /auth/me/email` et `/auth/me/email/verification` ; `POST /auth/forgot-password`, `/auth/reset-password/check` et `/auth/reset-password` (publics, limités) ; jeton haché (SHA-256), lien dans le fragment `#jeton=`, `WEB_URL`.
+  - Web : carte « E-mail de récupération » (Mon profil), rappel sur l'accueil, « Mot de passe oublié ? », pages publiques `/mot-de-passe-oublie` et `/reinitialiser-mot-de-passe` (`Referrer-Policy: no-referrer`), copie hors ligne de l'ancien mot de passe effacée quand le serveur refuse la session.
+  - À la mise en ligne : appliquer la migration sur Neon (`prisma migrate deploy`, additive), configurer Brevo (`mise-en-service.md`, section 3 ter), puis fermer et rouvrir l'application sur les téléphones.
+
 ## Décisions à confirmer avec le commerçant
 
 - Quantité proposée dans « À commander » : de quoi remonter à 2 × le seuil (`stock-rules.ts`). À ajuster après essai.

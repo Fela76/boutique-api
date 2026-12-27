@@ -188,11 +188,17 @@ model User {
   doitChangerMdp  Boolean   @default(false) @map("doit_changer_mdp")
   echecsConnexion Int       @default(0) @map("echecs_connexion")
   bloqueJusqua    DateTime? @map("bloque_jusqua")
+  /// E-mail de récupération du mot de passe : ADMIN seulement, unique sur la plateforme, en minuscules.
+  /// Rempli seulement une fois l'adresse vérifiée (un code en attente vit dans `email_verifications`).
+  email           String?   @unique
+  emailVerifiedAt DateTime? @map("email_verified_at")
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  boutique Boutique      @relation(fields: [boutiqueId], references: [id])
-  sessions UserSession[]
+  boutique           Boutique             @relation(fields: [boutiqueId], references: [id])
+  sessions           UserSession[]
+  emailVerifications EmailVerification[]
+  passwordResets     PasswordResetToken[]
 
   @@index([boutiqueId])
   @@map("users")
@@ -238,6 +244,38 @@ model UserSession {
   @@index([userId])
   @@index([deviceId])
   @@map("user_sessions")
+}
+
+/// Code à 6 chiffres envoyé à une adresse en attente de vérification. Un seul par compte ;
+/// seule l'empreinte (HMAC) du code est gardée.
+model EmailVerification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  newEmail  String   @map("new_email")
+  codeHash  String   @map("code_hash")
+  attempts  Int      @default(0)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verifications")
+}
+
+/// Lien de réinitialisation du mot de passe (patron). Seule l'empreinte SHA-256 du jeton est gardée.
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 // ─── Catalogue et stock ──────────────────────────────────────────────────────

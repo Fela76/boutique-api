@@ -81,6 +81,22 @@ export const ErrorCode = {
   /** Mot de passe actuel faux (changement d'identifiant). */
   WRONG_PASSWORD: 'WRONG_PASSWORD',
 
+  // ── E-mail de récupération (patron) ──
+  /** Un vendeur n'a pas d'e-mail de récupération (403). */
+  EMAIL_NOT_ALLOWED: 'EMAIL_NOT_ALLOWED',
+  /** Adresse déjà utilisée par un autre compte (409). */
+  EMAIL_ALREADY_USED: 'EMAIL_ALREADY_USED',
+  /** `details.restants` : essais restants avant d'annuler le code (400). */
+  EMAIL_CODE_INVALID: 'EMAIL_CODE_INVALID',
+  /** Code expiré ou absent : en demander un nouveau (410). */
+  EMAIL_CODE_EXPIRED: 'EMAIL_CODE_EXPIRED',
+  /** 5 essais ratés : le code est annulé, en demander un nouveau (429). */
+  EMAIL_CODE_TOO_MANY: 'EMAIL_CODE_TOO_MANY',
+  /** Lien de réinitialisation expiré, déjà utilisé, remplacé ou faux (410) : en demander un nouveau. */
+  RESET_LINK_INVALID: 'RESET_LINK_INVALID',
+  /** L'e-mail n'a pas pu partir (502) : réessayer plus tard. */
+  MAIL_UNAVAILABLE: 'MAIL_UNAVAILABLE',
+
   // ── Suppressions ──
   /** `details.blockers` : ce qui empêche la suppression (ventes, achats, stock…). */
   CANNOT_DELETE_HAS_HISTORY: 'CANNOT_DELETE_HAS_HISTORY',
