@@ -28,9 +28,36 @@ Web (`boutique-web/.env.local`) : `BACKEND_URL=http://api:3000`.
 
 1. `docker network create boutique`
 2. Construire et lancer l'API : `docker compose -f docker-compose.deploy.yml up -d`. Le conteneur applique tout seul les migrations (`prisma migrate deploy`) au démarrage : c'est ainsi que la base Neon reçoit ses tables.
-3. Créer le premier compte administrateur avec le seed (une seule fois), en renseignant `SEED_ADMIN_IDENTIFIANT`, `SEED_BOUTIQUE_NOM` et les autres variables `SEED_*` du `.env.example`. L'administrateur change son mot de passe à la première connexion.
+3. Créer le premier compte administrateur avec le seed (une seule fois), en renseignant `SEED_ADMIN_IDENTIFIANT`, `SEED_BOUTIQUE_NOM` et les autres variables `SEED_*` du `.env.example`. **Pour le client (électronique et électroménager) : `SEED_PROFIL=ELECTRONIQUE`** ; sans valeur, c’est `GENERAL` (alimentation générale). Le profil choisit les unités, catégories de produits et de dépenses de départ et le seuil d’alerte proposé (2) ; il active aussi les suggestions de noms de l’ajout rapide (ADR 0013). L'administrateur change son mot de passe à la première connexion.
 4. Dans `boutique-web/Caddyfile`, remplacer `app.example.com` par le vrai domaine, puis `docker compose -f docker-compose.deploy.yml up -d`. Caddy obtient le certificat HTTPS tout seul.
 5. Vérifier : `https://<domaine>/api/health` répond « ok » ; la page de connexion s'ouvre ; un téléphone propose « Ajouter à l'écran d'accueil ».
+
+## 3 bis. Livrer un client
+
+Un client = **un déploiement à lui** : son VPS (ou son dossier Docker), sa base Neon, son domaine, ses réglages `.env`. Les clients ne partagent jamais une base.
+
+Ce qui change d'un client à l'autre se joue en une seule fois, à la création de la boutique par le seed (étape 3 ci-dessus). Le reste (installation, HTTPS, sauvegardes, mises à jour) est identique.
+
+|                                                     | Boutique générale                  | Électronique et électroménager                                               |
+| --------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
+| `SEED_PROFIL`                                       | `GENERAL` (ou rien)                | `ELECTRONIQUE`                                                               |
+| Unités de départ                                    | kg, litre, bouteille, carton…      | pièce, paire, lot, boîte, paquet, carton, mètre, rouleau, kit, set, douzaine |
+| Catégories de produits                              | alimentation, boissons, entretien… | 15 catégories électronique et accessoires                                    |
+| Seuil d'alerte proposé                              | 0                                  | 2                                                                            |
+| Suggestions de noms (ajout rapide, nouveau produit) | non                                | oui                                                                          |
+
+Pour chaque client :
+
+1. Base Neon neuve (deux adresses : poolée et directe).
+2. `.env` de l'API : `DATABASE_URL`, `DIRECT_URL`, `JWT_ACCESS_SECRET` (**un secret différent par client**), `WEB_ORIGIN`.
+3. Lancer l'API : les tables se créent (`prisma migrate deploy`).
+4. Lancer le seed **une seule fois**, avec `SEED_PROFIL`, `SEED_BOUTIQUE_NOM`, `SEED_ADMIN_NOM`, `SEED_ADMIN_IDENTIFIANT` et `SEED_ADMIN_MOT_DE_PASSE` (mot de passe provisoire).
+5. Vérifier : la connexion marche, le patron change son mot de passe, les **catégories et les unités** correspondent au métier du client.
+
+À savoir :
+
+- Le profil ne se change pas dans l'application et ne se corrige pas par une simple modification en base : les listes de départ ne suivraient pas. Une erreur de profil se répare en refaisant une base neuve, tant qu'elle est vide.
+- Une mise à jour de l'application est la même pour tous les profils ; elle ne touche pas aux catégories ni aux unités du client.
 
 ## 4. Sauvegardes (tous les jours)
 

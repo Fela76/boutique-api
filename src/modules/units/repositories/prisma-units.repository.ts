@@ -15,7 +15,8 @@ export class PrismaUnitsRepository implements IUnitsRepository {
   list(boutiqueId: string): Promise<Unit[]> {
     return this.prisma.unit.findMany({
       where: { boutiqueId },
-      orderBy: { nom: 'asc' },
+      // `ordre` d'abord (profils ordonnés, ADR 0013) ; à 0 partout (profil GENERAL) le tri reste celui par nom.
+      orderBy: [{ ordre: 'asc' }, { nom: 'asc' }],
     });
   }
 

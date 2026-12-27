@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ProfilBoutique } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 
@@ -32,6 +33,14 @@ export class PullQueryDto {
 export class PullBoutiqueDto {
   @ApiProperty()
   nom!: string;
+
+  @ApiProperty({
+    enum: ProfilBoutique,
+    enumName: 'ProfilBoutique',
+    description:
+      'Profil de départ : l’appareil en déduit les suggestions de noms à proposer, même hors ligne.',
+  })
+  profil!: ProfilBoutique;
 
   @ApiProperty({ nullable: true, type: String })
   adresse!: string | null;
@@ -197,6 +206,12 @@ export class PullNamedDto {
 export class PullUnitDto extends PullNamedDto {
   @ApiProperty({ description: 'Autorise 2,5 (RG-17).' })
   decimale!: boolean;
+
+  @ApiProperty({
+    description:
+      'Position d’affichage (1, 2, 3…) ; 0 = pas d’ordre voulu, tri par nom.',
+  })
+  ordre!: number;
 }
 
 export class PullCustomerDto extends PullNamedDto {

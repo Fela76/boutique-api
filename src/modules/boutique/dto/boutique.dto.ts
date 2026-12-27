@@ -1,6 +1,6 @@
 import { IsString, Length } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { PaymentMethod } from '@prisma/client';
+import { PaymentMethod, ProfilBoutique } from '@prisma/client';
 import {
   ArrayMinSize,
   ArrayUnique,
@@ -159,6 +159,14 @@ export class BoutiqueResponseDto {
 
   @ApiProperty()
   nom!: string;
+
+  @ApiProperty({
+    enum: ProfilBoutique,
+    enumName: 'ProfilBoutique',
+    description:
+      'Profil de départ (unités, catégories, suggestions de noms). Non modifiable depuis l’interface en V1.',
+  })
+  profil!: ProfilBoutique;
 
   @ApiProperty({ nullable: true, type: String })
   slogan!: string | null;

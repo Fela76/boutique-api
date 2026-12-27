@@ -157,6 +157,11 @@ Ce fichier est **le même dans les deux dépôts** (`boutique-api` et `boutique-
   - Web : catalogue `src/lib/validation/` (mêmes règles), champs qui guident la frappe (`kind` sur `Input`), message sous le champ, erreur de l'API sur le bon champ, fiche produit qui n'envoie que les champs modifiés.
   - Fichier d'exemples commun `docs/reference/regles-saisie.exemples.json` (identique des deux côtés, rejoué par un test de chaque dépôt).
 
+- [x] **PE-01 — Profil de boutique « électronique et électroménager » et suggestions de noms** · API + Web (ADR 0013)
+  - API : profils `GENERAL` (listes d’avant, inchangées) et `ELECTRONIQUE` dans `prisma/default-data.ts` ; `SEED_PROFIL` ; colonnes additives `boutiques.profil` et `units.ordre` (migration `20261226120000_profil_boutique`) ; `profil` dans `GET /boutique` et `GET /sync/pull` ; unités triées par `ordre` puis par nom.
+  - Web : suggestions de noms (fichier local d’articles courants, recherche sans accents, nom + catégorie remplis) dans « Ajouter un produit », « Créer ce produit » pendant une vente et la série « plusieurs produits à la suite », pour le profil `ELECTRONIQUE` seulement, sans Internet ; puces « Vendu par » dans l’ordre du profil.
+  - À la mise en ligne : appliquer la migration sur Neon (`prisma migrate deploy`), puis fermer et rouvrir l’application sur les téléphones. Le client est créé par le seed avec `SEED_PROFIL=ELECTRONIQUE`.
+
 ## Décisions à confirmer avec le commerçant
 
 - Quantité proposée dans « À commander » : de quoi remonter à 2 × le seuil (`stock-rules.ts`). À ajuster après essai.

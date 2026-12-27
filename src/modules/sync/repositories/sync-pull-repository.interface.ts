@@ -1,10 +1,11 @@
-import type { PaymentMethod } from '@prisma/client';
+import type { PaymentMethod, ProfilBoutique } from '@prisma/client';
 
 export const SYNC_PULL_REPOSITORY = Symbol('SYNC_PULL_REPOSITORY');
 
 /** Ce que la boutique envoie à l'appareil pour vendre et imprimer hors ligne. */
 export interface PullBoutiqueRow {
   nom: string;
+  profil: ProfilBoutique;
   adresse: string | null;
   telephone: string | null;
   plafondRemisePct: number;
@@ -70,6 +71,7 @@ export interface NamedChange {
 
 export interface UnitChange extends NamedChange {
   decimale: boolean;
+  ordre: number;
 }
 
 export interface CustomerChange extends NamedChange {

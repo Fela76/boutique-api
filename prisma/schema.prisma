@@ -114,9 +114,17 @@ enum AnomalyType {
 
 // ─── Boutique et comptes ─────────────────────────────────────────────────────
 
+/// Profil de départ d'une boutique (ADR 0013) : choisit les unités, catégories et suggestions proposées. Jamais modifié depuis l'interface en V1.
+enum ProfilBoutique {
+  GENERAL
+  ELECTRONIQUE
+}
+
 model Boutique {
   id                    String          @id @default(uuid()) @db.Uuid
   nom                   String
+  /// Profil de départ ; les suggestions de noms de l'ajout rapide ne s'affichent que pour ELECTRONIQUE.
+  profil                ProfilBoutique  @default(GENERAL)
   adresse               String?
   telephone             String?
   logoUrl               String?         @map("logo_url")
@@ -243,6 +251,8 @@ model Unit {
   nom        String
   decimale   Boolean  @default(false)
   actif      Boolean  @default(true)
+  /// Position d'affichage (1, 2, 3…) ; 0 = pas d'ordre voulu, le tri retombe sur le nom (profil GENERAL).
+  ordre      Int      @default(0)
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
   /// Position dans le journal des changements (`GET /sync/pull`) : une séquence PostgreSQL, renouvelée à chaque modification par un déclencheur (migration O-02).

@@ -94,6 +94,7 @@ class FakeRepository implements ISyncPullRepository {
   boutique() {
     return Promise.resolve({
       nom: 'Chez Fodé',
+      profil: 'GENERAL' as const,
       adresse: null,
       telephone: null,
       plafondRemisePct: 5,

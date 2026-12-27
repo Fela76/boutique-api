@@ -15,6 +15,7 @@ function makeBoutique(overrides: Partial<Boutique> = {}): Boutique {
   return {
     id: BOUTIQUE_ID,
     nom: 'Chez Mariam',
+    profil: 'GENERAL',
     adresse: 'Marché Madina',
     telephone: '622000000',
     logoUrl: null,
@@ -112,6 +113,14 @@ describe('BoutiqueService', () => {
     const shown = await service.get(vendeur);
     expect(shown.rccm).toBe('RCCM-123');
     expect(shown.email).toBeNull();
+  });
+
+  it('renvoie le profil de la boutique, à l’admin comme au vendeur', async () => {
+    const repository = new FakeRepository();
+    repository.boutique = makeBoutique({ profil: 'ELECTRONIQUE' });
+    const service = new BoutiqueService(repository, storage);
+    expect((await service.get(admin)).profil).toBe('ELECTRONIQUE');
+    expect((await service.get(vendeur)).profil).toBe('ELECTRONIQUE');
   });
 
   it('transmet qui modifie pour le journal d’audit', async () => {

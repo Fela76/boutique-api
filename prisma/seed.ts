@@ -1,6 +1,8 @@
 /**
- * Amorçage : crée la boutique, ses unités et catégories de dépenses par
- * défaut, et son premier administrateur, une seule fois.
+ * Amorçage : crée la boutique, ses unités et catégories par défaut, et son
+ * premier administrateur, une seule fois. Le profil de la boutique (unités,
+ * catégories de produits et de dépenses, seuil d'alerte) vient de SEED_PROFIL :
+ * GENERAL (par défaut) ou ELECTRONIQUE (ADR 0013).
  * Les valeurs viennent de l'environnement (SEED_*) : rien en dur.
  *
  *   npm run seed
@@ -8,14 +10,10 @@
  * Le mot de passe est provisoire : il devra être changé à la première
  * connexion.
  */
-import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-import {
-  DEFAULT_EXPENSE_CATEGORIES,
-  DEFAULT_PRODUCT_CATEGORIES,
-  DEFAULT_UNITS,
-} from './default-data';
+import { parseShopProfile } from './default-data';
+import { createShopWithProfile } from './seed-shop';
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -31,35 +29,16 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
     const identifiant = required('SEED_ADMIN_IDENTIFIANT');
+    const profil = parseShopProfile(process.env['SEED_PROFIL']);
 
     const existing = await prisma.user.findUnique({ where: { identifiant } });
     if (existing !== null) {
       console.warn(`Le compte ${identifiant} existe déjà : rien à faire.`);
       return;
     }
-    const boutique = await prisma.boutique.create({
-      data: { nom: required('SEED_BOUTIQUE_NOM') },
-    });
-    await prisma.unit.createMany({
-      data: DEFAULT_UNITS.map((unit) => ({
-        id: randomUUID(),
-        boutiqueId: boutique.id,
-        ...unit,
-      })),
-    });
-    await prisma.category.createMany({
-      data: DEFAULT_PRODUCT_CATEGORIES.map((nom) => ({
-        id: randomUUID(),
-        boutiqueId: boutique.id,
-        nom,
-      })),
-    });
-    await prisma.expenseCategory.createMany({
-      data: DEFAULT_EXPENSE_CATEGORIES.map((nom) => ({
-        id: randomUUID(),
-        boutiqueId: boutique.id,
-        nom,
-      })),
+    const boutique = await createShopWithProfile(prisma, {
+      nom: required('SEED_BOUTIQUE_NOM'),
+      profil,
     });
     await prisma.user.create({
       data: {
@@ -75,7 +54,7 @@ async function main(): Promise<void> {
       },
     });
     console.warn(
-      `Boutique « ${boutique.nom} » et administrateur ${identifiant} créés.`,
+      `Boutique « ${boutique.nom} » (profil ${profil}) et administrateur ${identifiant} créés.`,
     );
   } finally {
     await prisma.$disconnect();
