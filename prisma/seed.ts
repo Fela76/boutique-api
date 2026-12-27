@@ -12,6 +12,10 @@
  */
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import {
+  checkIdentifiant,
+  normalizeIdentifiant,
+} from '../src/common/validation/identifiant';
 import { parseShopProfile } from './default-data';
 import { createShopWithProfile } from './seed-shop';
 
@@ -28,7 +32,22 @@ function required(name: string): string {
 async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
-    const identifiant = required('SEED_ADMIN_IDENTIFIANT');
+    // Même forme que celle qu'on enregistre et que l'API cherche à la connexion
+    // (minuscules, téléphone canonique) : « Admin » devient « admin ».
+    const typed = required('SEED_ADMIN_IDENTIFIANT');
+    const normalized = normalizeIdentifiant(typed);
+    if (
+      typeof normalized !== 'string' ||
+      checkIdentifiant(normalized) !== null
+    ) {
+      throw new Error(
+        `SEED_ADMIN_IDENTIFIANT « ${typed} » est invalide : 3 à 32 caractères a-z 0-9 . _ - ou un téléphone.`,
+      );
+    }
+    const identifiant = normalized;
+    if (identifiant !== typed) {
+      console.warn(`Identifiant enregistré sous la forme « ${identifiant} ».`);
+    }
     const profil = parseShopProfile(process.env['SEED_PROFIL']);
 
     const existing = await prisma.user.findUnique({ where: { identifiant } });
